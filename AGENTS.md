@@ -886,6 +886,10 @@ NOT in middleware — it's cookie-based inside `i18n/request.ts`.
   41. Updated all brand assets (`app/` favicons and social images,
      `public/icons/` PWA icons, and `public/brand/` in-site logos) to
      `medbl-brand-kit-v3` — done
+  42. Inverted PWA icons (`public/icons/icon-192.png`, `icon-512.png`,
+     `icon-maskable-192.png`, `icon-maskable-512.png`) and
+     `app/apple-icon.png` to `#2E2018` background with `#FBF3E6` mark;
+     `icon-monochrome-512.png` and `app/manifest.ts` kept unchanged — done
 
 ## Guidelines for future changes
 
