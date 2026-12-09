@@ -28,30 +28,31 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // IMPORTANT: do not run any code between createServerClient and
-  // supabase.auth.getUser() — a refresh token is only issued once.
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    for (const { name } of request.cookies.getAll()) {
-      if (name.startsWith("sb-") && name.includes("-auth-token")) {
-        supabaseResponse.cookies.delete(name);
-      }
-    }
-  }
+  // Keep this check here so refreshes are written to the response before
+  // the request reaches a Server Component.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
 
   if (
-    user &&
+    claims?.sub &&
     (request.nextUrl.pathname.startsWith("/login") ||
       request.nextUrl.pathname.startsWith("/signup"))
   ) {
     // signed-in users have no reason to see login/signup
     const url = request.nextUrl.clone();
     url.pathname = "/";
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+
+    for (const header of ["cache-control", "expires", "pragma"]) {
+      const value = supabaseResponse.headers.get(header);
+      if (value) redirectResponse.headers.set(header, value);
+    }
+
+    return redirectResponse;
   }
 
   return supabaseResponse;
