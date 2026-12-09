@@ -883,6 +883,9 @@ NOT in middleware — it's cookie-based inside `i18n/request.ts`.
       favicons, and shared current-color logo component across the site — done
   40. Removed the marketing landing page; `/` is now the app home and legacy
      `/home` permanently redirects to `/` — done
+  41. Updated all brand assets (`app/` favicons and social images,
+     `public/icons/` PWA icons, and `public/brand/` in-site logos) to
+     `medbl-brand-kit-v3` — done
 
 ## Guidelines for future changes
 
