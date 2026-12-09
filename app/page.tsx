@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import { getFavoriteCounts, getFavoritePoemIds } from "@/lib/favorites";
@@ -101,7 +102,19 @@ async function getFeaturedPoets(
     .slice(0, 5);
 }
 
-export default function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string; next?: string }>;
+}) {
+  const { code, next } = await searchParams;
+
+  if (code) {
+    const callbackParams = new URLSearchParams({ code });
+    if (next) callbackParams.set("next", next);
+    redirect(`/auth/callback?${callbackParams.toString()}`);
+  }
+
   return (
     <>
       <Suspense fallback={<HomeLoading />}>

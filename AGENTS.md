@@ -568,8 +568,9 @@ cookies, and forwards session cache-control headers on matched requests.
 It does not delete cookies on a failed or missing-session check. The OAuth
 callback exchanges the PKCE code using the shared server client, whose
 cookie adapter writes the session through Next.js's Route Handler cookie
-API. Locale detection is NOT in middleware — it's cookie-based inside
-`i18n/request.ts`.
+API. If Supabase returns an OAuth code to `/` instead of the callback path,
+the root page forwards it to `/auth/callback` before rendering. Locale
+detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
 
 ## TypeScript / project config notes
 
