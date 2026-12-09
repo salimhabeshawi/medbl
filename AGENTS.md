@@ -562,13 +562,16 @@ p_attribution_status, p_poet_id)` — resolves poet_id (provided,
 
 ## Auth session middleware
 
-`proxy.ts` (Next.js middleware) does exactly one thing: call
-`updateSession()` from `lib/supabase/middleware.ts`, which refreshes
-the Supabase auth cookies and forwards session cache-control headers on
-every matched request. The OAuth callback exchanges the PKCE code and
-writes session cookies and cache-control headers directly onto its
-redirect response. Locale detection is NOT in middleware — it's
-cookie-based inside `i18n/request.ts`.
+`proxy.ts` redirects the `medbl.et` and `medbl.vercel.app` aliases to
+the canonical `https://www.medbl.et` origin before calling
+`updateSession()` from `lib/supabase/middleware.ts`. The session
+middleware refreshes the Supabase auth cookies and forwards cache-control
+headers on every matched canonical request. Keeping OAuth on one origin
+ensures the PKCE verifier cookie and callback share the same origin. The
+OAuth callback exchanges the PKCE code and writes session cookies and
+cache-control headers directly onto its redirect response. Locale
+detection is NOT in middleware — it's cookie-based inside
+`i18n/request.ts`.
 
 ## TypeScript / project config notes
 
