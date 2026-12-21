@@ -1,0 +1,30 @@
+# Server Actions & Route Handlers Security Matrix
+
+All Server Actions are public POST endpoints. Every mutating action authenticates server-side, checks DB roles/RLS, validates input, and applies rate limits (`lib/rate-limit.ts`).
+
+| Action / Route | Auth Required | Role / Ownership Check | Input Validation | Rate Limited | Error Handling |
+|---|---|---|---|---|---|
+| `login` | No | Public auth | Email/password | `loginIp` (10/15m), `loginEmail` (8/15m) | `mapAuthError` + `logSecurityEvent` |
+| `signup` | No | Public auth | Email/password | `signupIp` (5/1h) | `mapAuthError` |
+| `signOut` | No | Session signout | None | No | Redirect `/` |
+| `requestPasswordReset` | No | Public (neutral response) | `emailSchema` | `passwordReset` (5/1h/IP) | Always neutral success |
+| `completePasswordReset` | Yes | Valid recovery session | Min 8 chars | Via Auth | `mapAuthError` |
+| `GET /auth/callback` | No | Exchanges PKCE code | Code length + `safeRedirectPath` | `oauthCallbackIp` (20/5m) | Fixed error message |
+| `POST /api/poems/[id]/view` | No | `Origin`/`Sec-Fetch-Site`, `isbot`, 6h `HttpOnly` cookie | UUID | `viewIncrement` (120/1h/IP) | Status-only JSON |
+| `GET /api/health` | No | Read-only DB ping (2.5s timeout) | None | Vercel WAF recommended | `{status:"ok"/"error"}` |
+| `searchPoets` | No | Public read | `searchQuerySchema` + `escapeLike` | `search` (60/1m/IP) | Returns `[]` |
+| `searchPoems` | No | Public read | `searchQuerySchema` + RPC escape | `search` (60/1m/IP) | Returns `[]` |
+| `toggleFavorite` | Yes | `user.id` + RLS (`not is_banned()`) | Poem ID | `toggleFavorite` (60/1m/user) | Generic error |
+| `submitPoem` | Yes | `user.id` + RLS + cap trigger (`not is_banned()`) | Category + XOR + DB CHECKs | `submitPoem` (10/1h/user) | Friendly error |
+| `updateMySubmission` | Yes | Own + `pending` + RLS (`not is_banned()`) | Category + XOR + DB CHECKs | `editSubmission` (30/15m/user) | Friendly error |
+| `cancelMySubmission` | Yes | Own + `pending` + RLS | Submission ID | `cancelSubmission` (20/15m/user) | Friendly error |
+| `reportPoem` | Yes | `user.id` + RLS (`auth.uid() = reported_by and not is_banned()`) | `reportSchema` | `reportPoem` (10/1h/user) | Friendly error |
+| `cancelMyReport` | Yes | Own + `open` + RLS | Poem ID | `cancelReport` (20/15m/user) | Friendly error |
+| `savePoetProfile` | Yes | `upsert_my_poet_profile` (`auth.uid()`) | Name/year + DB CHECKs | `profileUpdate` (10/1h/user) | Friendly error |
+| `changeEmail` | Yes | Authenticated + dual confirm | Email | `accountChange` (5/1h/user) | `mapAuthError` |
+| `changePassword` | Yes | Authenticated + current password | Password | `accountChange` (5/1h/user) | `mapAuthError` |
+| `exportMyData` | Yes | `export_my_data()` (`auth.uid()` only) | None | `accountExport` (5/1h/user) | `mapDbError` |
+| `deleteMyAccount` | Yes | `delete_my_account()` (refuses staff) | Typed `DELETE` | `accountDelete` (3/1h/user) | `mapDbError` + audit log |
+| `createCategory` / `updateCategory` / `deleteCategory` | Yes | `is_staff()` (server + RPC + RLS) | Required names + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |
+| `approveSubmission` / `rejectSubmission` / `updateSubmission` | Yes | `is_staff()` (server + RPC + RLS) | `rejectionReasonSchema` + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |
+| `markReportDisputed` / `republishDisputedPoem` / `removeDisputedPoem` | Yes | `is_staff()` (server + RLS) | Report ID | `moderationAction` (60/1m/user) | Friendly error |

@@ -465,6 +465,22 @@ bio (all optional except name_am). Prefilled from the user's linked
 creates the poet row and links it on first save, or updates the
 existing linked poet row on subsequent saves.
 
+## Security invariants & guidelines (added on `security-hardening`)
+
+- **No service-role / secret key in the app:** Medbl uses ONLY `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` plus the caller's session JWT. Never add `SUPABASE_SERVICE_ROLE_KEY` or `sb_secret_*` to app code or client env.
+- **Database is the primary security boundary:** RLS is enabled on every `public` table. `TRUNCATE`, `REFERENCES`, and `TRIGGER` are revoked from `public`, `anon`, and `authenticated` (with matching `ALTER DEFAULT PRIVILEGES`). `poems` has no `INSERT` grant. Trigger/internal functions (`handle_new_user`, `rls_auto_enable`, `log_audit_event`, `enforce_*_caps`) have no client `EXECUTE` grant.
+- **`SECURITY DEFINER` rules:** Always pin `search_path = public, pg_temp` (or `''` with schema-qualified names), check `is_staff()` / `is_admin()` / `auth.uid()` inside the body, clamp `p_limit` / `p_offset`, and escape `%`, `_`, `\` in `ILIKE`.
+- **Input limits & validation:** Single source of truth in `lib/limits.ts` + `lib/validation.ts` (Zod, Unicode NFC normalization, control/zero-width stripping), mirrored by DB `CHECK` constraints and `BEFORE INSERT` per-user cap triggers (max 10 pending submissions, 20 submissions/24h, 10 reports/24h).
+- **Rate limiting:** `lib/rate-limit.ts` backed by atomic Postgres `public.check_rate_limit` RPC (`20261221000000_rate_limits.sql`) with SHA-256 hashed keys and bounded in-memory fallback.
+- **Redirects & errors:** Always validate internal redirects through `lib/safe-redirect.ts`. Map errors via `lib/errors.ts` and log structured non-PII events via `lib/logger.ts`.
+- **Headers & CSP:** `next.config.ts` sets HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, `poweredByHeader: false`, `X-Robots-Tag: noindex` on private routes, and `Content-Security-Policy-Report-Only` (see `docs/security/csp.md`).
+- **Accountability & privacy:** Trigger-based `public.audit_log` (staff `SELECT` only, skips `view_count`-only updates), `profiles.banned_at`/`banned_reason` (`ban_user`, `unban_user`, enforced in write policies), `set_user_role` (admin-only, protects last admin), `export_my_data()`, and `delete_my_account()` (refuses staff).
+- **Env validation & boundaries:** `lib/env.ts` (`import "server-only"`) and `lib/env.client.ts` validate env vars via Zod. Add `import "server-only"` to new server-only modules.
+- **View counts:** Tracked post-mount via `POST /api/poems/[id]/view` (`isbot` check, 6h `HttpOnly` cookie dedupe, Origin/`Sec-Fetch-Site` check, rate limit).
+- **Guidelines for future changes:** Every new RLS policy or RPC should ship with a pgTAP assertion in `supabase/tests/`. Every new server action must authenticate, authorize against DB/RLS, validate input with Zod, whitelist fields, rate-limit, and avoid returning raw errors. Every new third-party script/origin requires a CSP review in `next.config.ts` and `docs/security/csp.md`.
+- **Contact:** `contact@medbl.et` · Canonical site: `https://medbl.et` (`NEXT_PUBLIC_SITE_URL`).
+- **Security docs:** `docs/security/` (`threat-model.md`, `findings.md`, `db-audit.md`, `csp.md`, `server-actions.md`, `environments.md`, `dependencies.md`, `manual-checklist.md`, `SECURITY-REPORT.md`), `docs/RUNBOOK.md`, `docs/INCIDENT-RESPONSE.md`.
+
 **2. Account settings** — change email, change password.
 
 - Email change: `supabase.auth.updateUser({ email })`. Supabase's
