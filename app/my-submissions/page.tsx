@@ -23,7 +23,10 @@ import {
   T,
 } from "@/components/i18n/localized";
 
-export const metadata: Metadata = { title: "My submissions" };
+export const metadata: Metadata = {
+  title: "My submissions",
+  robots: { index: false, follow: false },
+};
 
 function param(value?: string | string[]): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";

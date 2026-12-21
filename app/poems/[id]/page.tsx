@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { BackLink } from "@/components/back-link";
 import { ReadingToolbar } from "@/components/manuscript/reading-toolbar";
+import { PoemViewTracker } from "@/components/poem-view-tracker";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   LocalizedCategory,
@@ -85,11 +86,6 @@ export default async function PoemPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-
-  // Count this page load as a view — server-side, once per request, before the
-  // poem data is fetched so the displayed count already includes this visit.
-  // Refreshes count again by design; list/card contexts never call this.
-  await supabase.rpc("increment_poem_view", { p_poem_id: id });
 
   const { data: poem, error } = await supabase
     .from("poems")
@@ -240,6 +236,7 @@ export default async function PoemPage({
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
+      <PoemViewTracker poemId={poem.id} />
       <BackLink fallbackHref="/poems"><T ns="Common" k="back" /></BackLink>
       <Card className="border border-border bg-card shadow-none">
         <CardHeader className="gap-5 border-b border-border bg-accent/45 px-5 py-5 sm:px-8 sm:py-7">

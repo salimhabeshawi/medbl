@@ -6,17 +6,22 @@ import { getCurrentUser } from "@/lib/favorites";
 import { PoetDetailsForm } from "@/components/poet-details-form";
 import { ChangeEmailForm } from "@/components/change-email-form";
 import { ChangePasswordForm } from "@/components/change-password-form";
-import { UserRound, LockKeyhole } from "lucide-react";
+import { PrivacyDataPanel } from "@/components/privacy-data-panel";
+import { ShieldAlert, UserRound, LockKeyhole } from "lucide-react";
 import { StaticBackLink } from "@/components/back-link";
 import { T } from "@/components/i18n/localized";
 import { gcToEc } from "@/lib/calendar";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
-export const metadata: Metadata = { title: "Your profile" };
+export const metadata: Metadata = {
+  title: "Your profile",
+  robots: { index: false, follow: false },
+};
 
 function internalPath(value: string | null): string | null {
   if (!value) return null;
-  if (!value.startsWith("/") || value.startsWith("//")) return null;
-  return value;
+  const safe = safeRedirectPath(value, "");
+  return safe || null;
 }
 
 export default async function ProfilePage({
@@ -138,8 +143,33 @@ export default async function ProfilePage({
         </div>
         <div className="flex flex-col gap-6">
           <ChangeEmailForm currentEmail={user.email ?? ""} />
-          <ChangePasswordForm />
+          {Array.isArray(user.app_metadata?.providers) &&
+          user.app_metadata.providers.length === 1 &&
+          user.app_metadata.providers[0] === "google" ? (
+            <p className="rounded-lg border border-border bg-card px-4 py-4 text-sm text-muted-foreground">
+              <T ns="PrivacyData" k="googleOnlyNote" />
+            </p>
+          ) : (
+            <ChangePasswordForm />
+          )}
         </div>
+      </section>
+
+      <section className="mt-12">
+        <div className="mb-5 flex items-start gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <ShieldAlert className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-xl font-semibold">
+              <T ns="PrivacyData" k="heading" />
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              <T ns="PrivacyData" k="intro" />
+            </p>
+          </div>
+        </div>
+        <PrivacyDataPanel />
       </section>
     </div>
   );

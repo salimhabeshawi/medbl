@@ -73,7 +73,16 @@ export default async function LoginPage({
               </SubmitButton>
             </form>
 
-            <p className="mt-6 text-center text-sm text-muted-foreground">
+            <p className="mt-4 text-center text-sm">
+              <Link
+                href="/forgot-password"
+                className="text-muted-foreground underline underline-offset-4 hover:text-primary"
+              >
+                <T ns="Recovery" k="forgotLink" />
+              </Link>
+            </p>
+
+            <p className="mt-4 text-center text-sm text-muted-foreground">
               <T ns="Auth" k="noAccount" />{" "}
               <Link href="/signup" className="font-medium underline">
                 <T ns="Auth" k="signup" />

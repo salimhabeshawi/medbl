@@ -10,7 +10,10 @@ import { ListFilters } from "@/components/list-filters";
 import { BackLink } from "@/components/back-link";
 import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 
-export const metadata: Metadata = { title: "My favorites" };
+export const metadata: Metadata = {
+  title: "My favorites",
+  robots: { index: false, follow: false },
+};
 
 type CategoryRow = {
   id: string;

@@ -482,6 +482,44 @@
     "copyright": "All rights reserved.",
     "medbl": "Medbl"
   },
+  "Errors": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred while loading this page. Please try again.",
+    "retry": "Try again",
+    "backHome": "Back to home"
+  },
+  "Recovery": {
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your email address and we'll send you a reset link if an account exists.",
+    "forgotBtn": "Send reset link",
+    "forgotSuccess": "If an account exists for that email, a password reset link has been sent.",
+    "forgotLink": "Forgot password?",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Enter a strong new password for your Medbl account.",
+    "resetBtn": "Update password",
+    "resetSuccess": "Your password has been updated. You can now sign in.",
+    "confirmPasswordLabel": "Confirm new password",
+    "passwordMismatch": "Passwords do not match.",
+    "backToLogin": "Back to sign in"
+  },
+  "PrivacyData": {
+    "heading": "Privacy & data",
+    "intro": "Download a copy of your account data or permanently delete your account.",
+    "exportBtn": "Download my data (JSON)",
+    "exportError": "Could not export your data.",
+    "deleteHeading": "Delete account",
+    "deleteDesc": "Permanently deletes your profile, favorites, and submissions. Published poems stay anonymized. Staff accounts cannot self-delete.",
+    "deleteConfirmLabel": "Type DELETE to confirm",
+    "deleteBtn": "Delete my account",
+    "googleOnlyNote": "You signed in with Google and have no password set. Use Forgot Password on the sign-in screen if you'd like to add one."
+  },
+  "Audit": {
+    "nav": "Audit log",
+    "title": "Audit log",
+    "subtitle": "Read-only trigger-recorded history of content, moderation, role, and ban changes.",
+    "emptyTitle": "No audit entries yet",
+    "emptyDesc": "Changes to poems, submissions, poets, categories, reports, and roles will appear here."
+  },
   "Common": {
     "save": "Save",
     "cancel": "Cancel",

@@ -486,6 +486,48 @@
     "copyright": "መብቱ በህግ የተጠልቀ ነው።",
     "medbl": "መድብል"
   },
+  "Errors": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "title": "የሆነ ችግር ተፈጥሯል",
+    "description": "ይህን ገጽ ሲጫን ያልተጠበቀ ስህተት ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
+    "retry": "እንደገና ይሞክሩ",
+    "backHome": "ወደ መነሻ ተመለስ"
+  },
+  "Recovery": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "forgotTitle": "የይለፍ ቃልዎን ይቀይሩ",
+    "forgotSubtitle": "የኢሜይል አድራሻዎን ያስገቡ፤ መለያ ካለ የመቀየሪያ ማስፈንጠሪያ እንልካለን።",
+    "forgotBtn": "የመቀየሪያ ማስፈንጠሪያ ላክ",
+    "forgotSuccess": "በዚህ ኢሜይል መለያ ካለ የይለፍ ቃል መቀየሪያ ማስፈንጠሪያ ተልኳል።",
+    "forgotLink": "የይለፍ ቃልዎን ረስተዋል?",
+    "resetTitle": "አዲስ የይለፍ ቃል ይምረጡ",
+    "resetSubtitle": "ለመድብል መለያዎ ጠንካራ አዲስ የይለፍ ቃል ያስገቡ።",
+    "resetBtn": "የይለፍ ቃል አዘምን",
+    "resetSuccess": "የይለፍ ቃልዎ ተዘምኗል። አሁን መግባት ይችላሉ።",
+    "confirmPasswordLabel": "አዲሱን የይለፍ ቃል ያረጋግጡ",
+    "passwordMismatch": "የይለፍ ቃሎቹ አልተዛመዱም።",
+    "backToLogin": "ወደ መግቢያ ተመለስ"
+  },
+  "PrivacyData": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "heading": "ግላዊነት እና መረጃ",
+    "intro": "የመለያ መረጃዎን ቅጂ ያውርዱ ወይም መለያዎን በቋሚነት ይሰርዙ።",
+    "exportBtn": "መረጃዬን አውርድ (JSON)",
+    "exportError": "መረጃዎን ማውረድ አልተቻለም።",
+    "deleteHeading": "መለያ ሰርዝ",
+    "deleteDesc": "መገለጫዎን፣ ተወዳጆችዎን እና ማስገቢያዎችዎን በቋሚነት ይሰርዛል። የታተሙ ግጥሞች ስም ሳይጠቀስ ይቆያሉ። የሰራተኛ መለያዎች በራሳቸው መሰረዝ አይችሉም።",
+    "deleteConfirmLabel": "ለማረጋገጥ DELETE ብለው ይጻፉ",
+    "deleteBtn": "መለያዬን ሰርዝ",
+    "googleOnlyNote": "በGoogle ስለገቡ የይለፍ ቃል አልተዘጋጀም። ለመጨመር በመግቢያ ገጹ ላይ የይለፍ ቃል ረስቻለሁ የሚለውን ይጠቀሙ።"
+  },
+  "Audit": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "nav": "የክትትል መዝገብ",
+    "title": "የክትትል መዝገብ",
+    "subtitle": "በግጥሞች፣ ማስገቢያዎች፣ ገጣሚያን፣ መደቦች፣ ቅሬታዎች እና ሚናዎች ላይ የተደረጉ ለውጦች ዝርዝር።",
+    "emptyTitle": "እስካሁን ምንም መዝገብ የለም",
+    "emptyDesc": "ለውጦች ሲደረጉ እዚህ ይታያሉ።"
+  },
   "Common": {
     "save": "አስቀምጥ",
     "cancel": "ተወው",

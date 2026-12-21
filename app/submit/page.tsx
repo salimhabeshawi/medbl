@@ -11,7 +11,10 @@ import { BackLink } from "@/components/back-link";
 import { type CategorySelectRecord } from "@/components/category-select";
 import { LocalizedOwnIntro, T } from "@/components/i18n/localized";
 
-export const metadata: Metadata = { title: "Submit a poem" };
+export const metadata: Metadata = {
+  title: "Submit a poem",
+  robots: { index: false, follow: false },
+};
 
 function param(value?: string | string[]): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";

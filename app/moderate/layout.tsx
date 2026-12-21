@@ -6,7 +6,10 @@ import { EmptyState } from "@/components/empty-state";
 import { ModerateNav } from "@/components/moderate-nav";
 import { T } from "@/components/i18n/localized";
 
-export const metadata: Metadata = { title: "Moderation" };
+export const metadata: Metadata = {
+  title: "Moderation",
+  robots: { index: false, follow: false },
+};
 
 export default async function ModerateLayout({
   children,
