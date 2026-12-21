@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ListFilterOption } from "@/lib/filter-options";
 import { ListSortSelect, type ListSort } from "./list-sort-select";
 import {
@@ -49,8 +49,16 @@ export function ListFilters({
   sortOptions?: ListSort[];
   className?: string;
 }) {
+  const locale = useLocale();
   const tFilters = useTranslations("Filters");
   const tSort = useTranslations("Sort");
+
+  function optionLabel(option: ListFilterOption) {
+    if (option.labelAm || option.labelEn) {
+      return (locale === "am" ? option.labelAm || option.labelEn : option.labelEn || option.labelAm) || option.label;
+    }
+    return option.label;
+  }
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -128,7 +136,7 @@ export function ListFilters({
                     </SelectItem>
                     {categoryOptions.map((option) => (
                       <SelectItem key={option.id} value={option.id}>
-                        {option.label}
+                        {optionLabel(option)}
                       </SelectItem>
                     ))}
                   </SelectContent>

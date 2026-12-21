@@ -1,6 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import {
+  checkRateLimit,
+  formatRateLimitMessage,
+  getClientIp,
+} from "@/lib/rate-limit";
 
 // Only allow same-app relative paths as redirect targets.
 function internalPath(value: string | null): string | null {
@@ -27,6 +32,17 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
+  const ip = await getClientIp();
+  const limit = await checkRateLimit(supabase, "oauthCallbackIp", ip);
+  if (!limit.allowed) {
+    const response = errorRedirect(
+      origin,
+      formatRateLimitMessage(limit.retryAfterSeconds),
+    );
+    response.headers.set("Retry-After", String(limit.retryAfterSeconds));
+    return response;
+  }
+
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
@@ -36,6 +52,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const target = internalPath(next) ?? "/";
+  const target = internalPath(next) ?? "/home";
   return NextResponse.redirect(`${origin}${target}`);
 }

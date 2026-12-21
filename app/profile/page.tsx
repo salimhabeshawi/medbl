@@ -8,7 +8,7 @@ import { ChangeEmailForm } from "@/components/change-email-form";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { UserRound, LockKeyhole } from "lucide-react";
 import { StaticBackLink } from "@/components/back-link";
-import { getTranslations } from "next-intl/server";
+import { T } from "@/components/i18n/localized";
 import { gcToEc } from "@/lib/calendar";
 
 export const metadata: Metadata = { title: "Your profile" };
@@ -26,7 +26,6 @@ export default async function ProfilePage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const tProfile = await getTranslations("Profile");
 
   const params = await searchParams;
   const rawRedirect = Array.isArray(params.redirect)
@@ -74,24 +73,24 @@ export default async function ProfilePage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <StaticBackLink href={cameFrom ?? "/"}>
-        {tProfile("back")}
+      <StaticBackLink href={cameFrom ?? "/home"}>
+        <T ns="Profile" k="back" />
       </StaticBackLink>
       <div className="mb-10 max-w-2xl">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          {tProfile("eyebrow")}
+          <T ns="Profile" k="eyebrow" />
         </p>
         <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {tProfile("title")}
+          <T ns="Profile" k="title" />
         </h1>
         <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-          {tProfile("poetIntro")}
+          <T ns="Profile" k="poetIntro" />
         </p>
       </div>
 
       {redirectTo?.startsWith("/submit") ? (
         <p className="mb-8 rounded-lg border border-primary/25 bg-accent/40 px-4 py-4 text-sm leading-6 text-foreground">
-          {tProfile("redirectNotice")}
+          <T ns="Profile" k="redirectNotice" />
         </p>
       ) : null}
 
@@ -102,10 +101,10 @@ export default async function ProfilePage({
           </div>
           <div>
             <h2 className="text-xl font-semibold">
-              {tProfile("poetDetailsHeading")}
+              <T ns="Profile" k="poetDetailsHeading" />
             </h2>
             <p className="text-sm text-muted-foreground">
-              {tProfile("poetDetailsIntro")}
+              <T ns="Profile" k="poetDetailsIntro" />
             </p>
           </div>
         </div>
@@ -119,7 +118,7 @@ export default async function ProfilePage({
           }}
           linked={Boolean(profile?.poet_id)}
           redirectTo={redirectTo}
-          cameFrom={cameFrom ?? "/"}
+          cameFrom={cameFrom ?? "/home"}
         />
       </section>
 
@@ -130,10 +129,10 @@ export default async function ProfilePage({
           </div>
           <div>
             <h2 className="text-xl font-semibold">
-              {tProfile("accountHeading")}
+              <T ns="Profile" k="accountHeading" />
             </h2>
             <p className="text-sm text-muted-foreground">
-              {tProfile("accountIntro")}
+              <T ns="Profile" k="accountIntro" />
             </p>
           </div>
         </div>

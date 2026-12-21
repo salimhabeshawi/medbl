@@ -33,14 +33,20 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
 
+  const pathname = request.nextUrl.pathname;
+  const isOAuthCallbackAtRoot =
+    pathname === "/" && request.nextUrl.searchParams.has("code");
+
   if (
     claims?.sub &&
-    (request.nextUrl.pathname.startsWith("/login") ||
-      request.nextUrl.pathname.startsWith("/signup"))
+    !isOAuthCallbackAtRoot &&
+    (pathname === "/" ||
+      pathname.startsWith("/login") ||
+      pathname.startsWith("/signup"))
   ) {
-    // signed-in users have no reason to see login/signup
+    // signed-in users go straight to app home instead of guest-only routes
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/home";
     const redirectResponse = NextResponse.redirect(url);
 
     for (const cookie of supabaseResponse.cookies.getAll()) {

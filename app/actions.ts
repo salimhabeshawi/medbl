@@ -4,6 +4,21 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ecToGc } from "@/lib/calendar";
+import {
+  checkRateLimit,
+  formatRateLimitMessage,
+  getClientIp,
+  type RateLimitName,
+} from "@/lib/rate-limit";
+
+async function enforceRateLimit(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  name: RateLimitName,
+  identifier: string,
+): Promise<string | null> {
+  const result = await checkRateLimit(supabase, name, identifier);
+  return result.allowed ? null : formatRateLimitMessage(result.retryAfterSeconds);
+}
 
 // Translate raw Supabase Auth errors into plain language before showing
 // them to users. Unknown errors fall through unchanged.
@@ -33,6 +48,9 @@ function humanAuthError(
   if (/invalid login credentials/i.test(msg)) {
     return "Email or password is incorrect.";
   }
+  if (/rate.?limit|too many requests/i.test(msg)) {
+    return "Too many attempts. Please wait a moment and try again.";
+  }
   if (/email not confirmed/i.test(msg)) {
     return "Please confirm your email address first — check your inbox for the confirmation link.";
   }
@@ -56,6 +74,23 @@ export async function login(formData: FormData) {
   };
   const next = authInternalPath(String(formData.get("next") ?? ""));
 
+  const ip = await getClientIp();
+  const [ipLimit, emailLimit] = await Promise.all([
+    checkRateLimit(supabase, "loginIp", ip),
+    data.email.trim()
+      ? checkRateLimit(supabase, "loginEmail", data.email)
+      : Promise.resolve({ allowed: true, remaining: 1, retryAfterSeconds: 0 }),
+  ]);
+  if (!ipLimit.allowed || !emailLimit.allowed) {
+    const retryAfter = Math.max(
+      ipLimit.allowed ? 0 : ipLimit.retryAfterSeconds,
+      emailLimit.allowed ? 0 : emailLimit.retryAfterSeconds,
+    );
+    redirect(
+      `/login?error=${encodeURIComponent(formatRateLimitMessage(retryAfter))}`,
+    );
+  }
+
   const { error } = await supabase.auth.signInWithPassword(data);
 
   if (error) {
@@ -63,7 +98,7 @@ export async function login(formData: FormData) {
   }
 
   revalidatePath("/", "layout");
-  redirect(next ?? "/");
+  redirect(next ?? "/home");
 }
 
 export async function signup(formData: FormData) {
@@ -74,6 +109,12 @@ export async function signup(formData: FormData) {
     password: String(formData.get("password") ?? ""),
   };
   const next = authInternalPath(String(formData.get("next") ?? ""));
+
+  const ip = await getClientIp();
+  const rateLimitErr = await enforceRateLimit(supabase, "signupIp", ip);
+  if (rateLimitErr) {
+    redirect(`/signup?error=${encodeURIComponent(rateLimitErr)}`);
+  }
 
   const { data: signUpData, error } = await supabase.auth.signUp(data);
 
@@ -104,7 +145,7 @@ export async function signup(formData: FormData) {
     );
   }
 
-  redirect(next ?? "/");
+  redirect(next ?? "/home");
 }
 
 export async function signOut() {
@@ -124,6 +165,15 @@ export async function toggleFavorite(
   } = await supabase.auth.getUser();
   if (!user) {
     return { favorited: false, error: "You must be logged in." };
+  }
+
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "toggleFavorite",
+    user.id,
+  );
+  if (rateLimitErr) {
+    return { favorited: false, error: rateLimitErr };
   }
 
   const { data: existing } = await supabase
@@ -191,6 +241,10 @@ export async function searchPoets(
   const supabase = await createClient();
   const trimmed = query.trim();
   if (!trimmed) return [];
+
+  const ip = await getClientIp();
+  const limit = await checkRateLimit(supabase, "search", ip);
+  if (!limit.allowed) return [];
 
   const escaped = escapeLike(trimmed);
   const { data } = await supabase
@@ -267,6 +321,10 @@ export async function searchPoems(
   const selectedCategory = category?.trim();
   if (!trimmed && !selectedCategory) return [];
 
+  const ip = await getClientIp();
+  const limit = await checkRateLimit(supabase, "search", ip);
+  if (!limit.allowed) return [];
+
   const escaped = escapeLike(trimmed);
   if (!selectedCategory) {
     const rpcResult = await supabase.rpc("search_poems", {
@@ -331,6 +389,13 @@ export async function createCategory(
     return { error: "You are not authorized to add categories." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const nameAm = String(formData.get("name_am") ?? "").trim();
   const nameEn = String(formData.get("name_en") ?? "").trim();
   if (!nameAm || !nameEn) return { error: "Both category names are required." };
@@ -365,6 +430,13 @@ export async function updateCategory(
     return { error: "You are not authorized to edit categories." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const categoryId = String(formData.get("category_id") ?? "").trim();
   const nameAm = String(formData.get("name_am") ?? "").trim();
   const nameEn = String(formData.get("name_en") ?? "").trim();
@@ -395,6 +467,12 @@ export async function deleteCategory(formData: FormData): Promise<void> {
     user.id,
   ).maybeSingle();
   if (!requireModeratorRole(profile?.role)) return;
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return;
   const categoryId = String(formData.get("category_id") ?? "").trim();
   if (!categoryId) return;
   await supabase.rpc("delete_category", { p_category_id: categoryId });
@@ -445,6 +523,9 @@ export async function submitPoem(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
+
+  const rateLimitErr = await enforceRateLimit(supabase, "submitPoem", user.id);
+  if (rateLimitErr) return { error: rateLimitErr };
 
   const poetId = String(formData.get("poet_id") ?? "").trim();
   const proposedNameAm = String(
@@ -574,6 +655,13 @@ export async function updateMySubmission(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
+
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "editSubmission",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
 
   const loaded = await loadOwnPendingSubmission(
     supabase,
@@ -712,6 +800,13 @@ export async function cancelMySubmission(
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "cancelSubmission",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const loaded = await loadOwnPendingSubmission(
     supabase,
     user.id,
@@ -814,6 +909,13 @@ export async function approveSubmission(
     return { error: "You are not authorized to moderate." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const submissionId = formData.get("submission_id");
   const attribution = formData.get("attribution_status");
   const rawPoetId = String(formData.get("poet_id") ?? "").trim();
@@ -874,6 +976,13 @@ export async function rejectSubmission(
     return { error: "You are not authorized to moderate." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const submissionId = formData.get("submission_id");
   const reason = String(formData.get("rejection_reason") ?? "").trim();
   if (typeof submissionId !== "string" || !submissionId) {
@@ -918,6 +1027,13 @@ export async function updateSubmission(
     return { error: "You are not authorized to moderate." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const submissionId = formData.get("submission_id");
   if (typeof submissionId !== "string" || !submissionId) {
     return { error: "Missing submission id." };
@@ -956,6 +1072,13 @@ export async function markReportDisputed(
   if (!requireModeratorRole(profile?.role)) {
     return { error: "You are not authorized to moderate." };
   }
+
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
 
   const reportId = formData.get("report_id");
   if (typeof reportId !== "string" || !reportId) {
@@ -1030,6 +1153,13 @@ export async function republishDisputedPoem(
     return { error: "You are not authorized to moderate." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const reportId = formData.get("report_id");
   if (typeof reportId !== "string" || !reportId) {
     return { error: "Missing report id." };
@@ -1103,6 +1233,13 @@ export async function removeDisputedPoem(
     return { error: "You are not authorized to moderate." };
   }
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "moderationAction",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const reportId = formData.get("report_id");
   if (typeof reportId !== "string" || !reportId) {
     return { error: "Missing report id." };
@@ -1164,6 +1301,9 @@ export async function reportPoem(
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
 
+  const rateLimitErr = await enforceRateLimit(supabase, "reportPoem", user.id);
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const poemId = String(formData.get("poem_id") ?? "").trim();
   const reason = String(formData.get("reason") ?? "").trim();
 
@@ -1218,6 +1358,13 @@ export async function cancelMyReport(
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "cancelReport",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const poemId = String(formData.get("poem_id") ?? "").trim();
   if (!poemId) return { error: "Missing poem." };
 
@@ -1265,6 +1412,13 @@ export async function savePoetProfile(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
+
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "profileUpdate",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
 
   const nameAm = String(formData.get("name_am") ?? "").trim();
   const nameEn = String(formData.get("name_en") ?? "").trim();
@@ -1327,6 +1481,13 @@ export async function changeEmail(
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
 
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "accountChange",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
+
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "New email is required." };
 
@@ -1355,6 +1516,13 @@ export async function changePassword(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
+
+  const rateLimitErr = await enforceRateLimit(
+    supabase,
+    "accountChange",
+    user.id,
+  );
+  if (rateLimitErr) return { error: rateLimitErr };
 
   const password = String(formData.get("password") ?? "");
   if (!password) return { error: "New password is required." };

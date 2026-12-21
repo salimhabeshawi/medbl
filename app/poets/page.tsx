@@ -3,19 +3,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { UniversalSearch } from "@/components/universal-search";
-import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { ListSortSelect, type ListSort } from "@/components/list-sort-select";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import { getTranslations } from "next-intl/server";
+  LocalizedEmptyState,
+  LocalizedPagination,
+  T,
+} from "@/components/i18n/localized";
 
 export const metadata: Metadata = { title: "Poets" };
 
@@ -87,9 +81,6 @@ export default async function PoetsPage({
   ].includes(rawSort ?? "")
     ? (rawSort as ListSort)
     : "poems_desc";
-  const tPoets = await getTranslations("Poets");
-  const tCommon = await getTranslations("Common");
-
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("list_poets", {
@@ -106,13 +97,13 @@ export default async function PoetsPage({
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-8">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          {tPoets("registry")}
+          <T ns="Poets" k="registry" />
         </p>
         <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {tPoets("heading")}
+          <T ns="Poets" k="heading" />
         </h1>
         <p className="text-sm leading-7 text-muted-foreground">
-          {tPoets("subheading")}
+          <T ns="Poets" k="subheading" />
         </p>
       </div>
 
@@ -121,7 +112,7 @@ export default async function PoetsPage({
           <UniversalSearch
             mode="poets"
             defaultValue={q}
-            placeholder={tPoets("searchPlaceholder")}
+            placeholderKey={{ ns: "Poets", k: "searchPlaceholder" }}
           />
         </div>
         <ListSortSelect
@@ -141,7 +132,7 @@ export default async function PoetsPage({
 
       {error ? (
         <p className="rounded-md border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-700">
-          {tPoets("loadError")}
+          <T ns="Poets" k="loadError" />
         </p>
       ) : poets && poets.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -163,22 +154,26 @@ export default async function PoetsPage({
                   ) : null}
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Badge variant="outline">
-                      {tPoets("poemCount", { count: poet.poems_count })}
+                      <T ns="Poets" k="poemCount" values={{ count: poet.poems_count }} />
                     </Badge>
                     <Badge variant="outline">
-                      {tPoets("likeCount", { count: poet.likes_count })}
+                      <T ns="Poets" k="likeCount" values={{ count: poet.likes_count }} />
                     </Badge>
                     {poet.avg_likes_per_poem !== null ? (
                       <Badge variant="secondary">
-                        {tPoets("avgLikesPerPoem", {
-                          value: Number(poet.avg_likes_per_poem).toFixed(1),
-                        })}
+                        <T
+                          ns="Poets"
+                          k="avgLikesPerPoem"
+                          values={{
+                            value: Number(poet.avg_likes_per_poem).toFixed(1),
+                          }}
+                        />
                       </Badge>
                     ) : null}
                   </div>
                   {poet.verified ? (
                     <Badge variant="secondary" className="mt-3">
-                      {tPoets("verified")}
+                      <T ns="Poets" k="verified" />
                     </Badge>
                   ) : null}
                 </Link>
@@ -187,79 +182,31 @@ export default async function PoetsPage({
           })}
         </div>
       ) : (
-        <EmptyState
-          title={q ? tPoets("noPoetsTitle") : tPoets("noPoetsYet")}
-          description={q ? tPoets("noPoetsDesc") : tPoets("noPoetsYetDesc")}
+        <LocalizedEmptyState
+          ns="Poets"
+          titleKey={q ? "noPoetsTitle" : "noPoetsYet"}
+          descKey={q ? "noPoetsDesc" : "noPoetsYetDesc"}
         />
       )}
 
       {totalPages > 1 ? (
-        <>
-          <Pagination className="mt-8">
-            <PaginationContent className="flex-wrap">
-              <PaginationItem>
-                {page > 1 ? (
-                  <PaginationPrevious
-                    href={pageUrl({ q, page: page - 1, sort })}
-                    text={tCommon("previous")}
-                    aria-label={tCommon("previous")}
-                  />
-                ) : (
-                  <PaginationPrevious
-                    text={tCommon("previous")}
-                    aria-label={tCommon("previous")}
-                    aria-disabled="true"
-                    className="pointer-events-none opacity-50"
-                  />
-                )}
-              </PaginationItem>
-
-              {pageItems(page, totalPages).map((item, index) =>
-                item === "ellipsis" ? (
-                  <PaginationItem key={`ellipsis-${index}`}>
-                    <PaginationEllipsis />
-                  </PaginationItem>
-                ) : (
-                  <PaginationItem key={item}>
-                    <PaginationLink
-                      href={pageUrl({ q, page: item, sort })}
-                      isActive={item === page}
-                      aria-label={tCommon("pageOf", {
-                        page: item,
-                        total: totalPages,
-                      })}
-                    >
-                      {item}
-                    </PaginationLink>
-                  </PaginationItem>
-                ),
-              )}
-
-              <PaginationItem>
-                {page < totalPages ? (
-                  <PaginationNext
-                    href={pageUrl({ q, page: page + 1, sort })}
-                    text={tCommon("next")}
-                    aria-label={tCommon("next")}
-                  />
-                ) : (
-                  <PaginationNext
-                    text={tCommon("next")}
-                    aria-label={tCommon("next")}
-                    aria-disabled="true"
-                    className="pointer-events-none opacity-50"
-                  />
-                )}
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-          <p className="mt-3 text-center text-sm text-muted-foreground">
-            {tCommon("pageOf", {
-              page: Math.min(page, totalPages),
-              total: totalPages,
-            })}
-          </p>
-        </>
+        <LocalizedPagination
+          page={page}
+          totalPages={totalPages}
+          prevHref={page > 1 ? pageUrl({ q, page: page - 1, sort }) : undefined}
+          nextHref={
+            page < totalPages ? pageUrl({ q, page: page + 1, sort }) : undefined
+          }
+          items={pageItems(page, totalPages).map((item, index) =>
+            item === "ellipsis"
+              ? { type: "ellipsis" as const, key: `ellipsis-${index}` }
+              : {
+                  type: "page" as const,
+                  page: item,
+                  href: pageUrl({ q, page: item, sort }),
+                },
+          )}
+        />
       ) : null}
     </div>
   );

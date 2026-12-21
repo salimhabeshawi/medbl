@@ -33,6 +33,7 @@ export function UniversalSearch({
   mode = "poems",
   defaultValue = "",
   placeholder,
+  placeholderKey,
   categories = [],
   selectedCategory = "",
   syncCategoryToUrl = false,
@@ -40,6 +41,7 @@ export function UniversalSearch({
   mode?: "poems" | "poets";
   defaultValue?: string;
   placeholder?: string;
+  placeholderKey?: { ns: string; k: string };
   categories?: CategorySearchItem[];
   selectedCategory?: string;
   syncCategoryToUrl?: boolean;
@@ -49,11 +51,14 @@ export function UniversalSearch({
   const tPoems = useTranslations("Poems");
   const tPoets = useTranslations("Poets");
   const tCommon = useTranslations("Common");
+  const tPlaceholder = useTranslations(placeholderKey?.ns ?? "Search");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const searchPlaceholder = placeholder || tSearch("placeholder");
+  const searchPlaceholder =
+    placeholder ||
+    (placeholderKey ? tPlaceholder(placeholderKey.k) : tSearch("placeholder"));
 
   const [value, setValue] = useState(defaultValue);
   const [results, setResults] = useState<UniversalPoemResult[]>([]);

@@ -2,15 +2,13 @@ import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import { ReportReview } from "@/components/report-review";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { EmptyState } from "@/components/empty-state";
 import { BackLink } from "@/components/back-link";
-import { getTranslations } from "next-intl/server";
+import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 
 export const metadata = { title: "Moderation — reports" };
 
 export default async function ModerateReportsPage() {
   const supabase = await createClient();
-  const tMod = await getTranslations("Moderate");
   const { data, error } = await supabase
     .from("reports")
     .select(
@@ -21,13 +19,13 @@ export default async function ModerateReportsPage() {
 
   return (
     <div>
-      <BackLink fallbackHref="/moderate">{tMod("backModeration")}</BackLink>
+      <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
       <h2 className="mb-6 font-serif text-2xl font-semibold">
-        {tMod("reportsHeadingSimple")}
+        <T ns="Moderate" k="reportsHeadingSimple" />
       </h2>
       {error ? (
         <Alert variant="destructive">
-          <AlertTitle>{tMod("loadReportsError")}</AlertTitle>
+          <AlertTitle><T ns="Moderate" k="loadReportsError" /></AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : data && data.length > 0 ? (
@@ -42,7 +40,7 @@ export default async function ModerateReportsPage() {
               <ReportReview
                 key={report.id}
                 id={report.id}
-                poemTitle={poem?.title ?? tMod("unknownPoem")}
+                poemTitle={poem?.title ?? "Unknown poem"}
                 poemId={report.poem_id}
                 poemStatus={poem?.attribution_status ?? "community"}
                 formerStatus={report.former_attribution_status}
@@ -53,9 +51,10 @@ export default async function ModerateReportsPage() {
           })}
         </ul>
       ) : (
-        <EmptyState
-          title={tMod("noOpenReports")}
-          description={tMod("noOpenReportsDesc")}
+        <LocalizedEmptyState
+          ns="Moderate"
+          titleKey="noOpenReports"
+          descKey="noOpenReportsDesc"
         />
       )}
     </div>

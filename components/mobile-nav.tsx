@@ -35,7 +35,7 @@ import { Logo } from "@/components/brand/logo";
 
 type LinkDef = {
   href: string;
-  label: string;
+  labelKey: string;
   /** Staff-only: render the pending-moderation dot next to the label. */
   dot?: boolean;
   icon:
@@ -61,8 +61,8 @@ const icons = {
 };
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") {
-    return pathname === "/";
+  if (href === "/home") {
+    return pathname === "/home";
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -141,7 +141,7 @@ export function MobileNav({
                   }
                 >
                   <Icon className="size-4 text-primary" aria-hidden="true" />
-                  {link.label}
+                  {tNav(link.labelKey)}
                   {link.dot ? <ModerationDot /> : null}
                 </Link>
               </SheetClose>

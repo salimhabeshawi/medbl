@@ -412,9 +412,15 @@ browse/search. Moderators, from a report card, can:
 
 ## Pages / routes (current)
 
-- `/` — app home: featured poets (`get_featured_poets`), featured poems
+- `/` — public informational landing page for Medbl, with bilingual product
+  explanations, photography, moderation and attribution details, and links to
+  `/signup` and `/home`. It contains no live app search, poem listings, or
+  account tools; its hero uses the crisp `public/images/hero-bg.jpg` as a
+  standalone rounded image with white copy over the darker lower area, without
+  a separate text card; it must remain readable without JavaScript, cookies, or
+  login.
+- `/home` — app home: featured poets (`get_featured_poets`), featured poems
   (`get_featured_poems`), recent poems, category browsing, and favorite counts.
-- `/home` — redirects permanently to `/`.
 - `/poems`, `/poems/[id]` — poem browse and detail. The poem page hosts
   favorite toggle, report dialog, and the disputed tag when applicable.
 - `/poets`, `/poets/[id]` — poet directory and poet detail (their
@@ -879,15 +885,16 @@ detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
   36. Added 12-per-page pagination to `/poets`, including paginated `list_poets()`
     results, sort-preserving page links, total counts, and matching loading
     controls/skeletons — done
-   37. Made the public home and legal pages bilingual, server-rendered, and
+   37. Made the public landing and legal pages bilingual, server-rendered, and
      readable without cookies, JavaScript, or login, with explicit Medbl
      branding and Google user-data disclosure — done
    38. Moved the app home to `/home` with bilingual server-rendered app content
      and public collection statistics — done
   39. Integrated the Medbl brand kit assets, manifest icons, social images,
       favicons, and shared current-color logo component across the site — done
-  40. Removed the marketing landing page; `/` is now the app home and legacy
-     `/home` permanently redirects to `/` — done
+  40. Restored a separate informational landing page at `/`; the app home is
+     available at `/home`, with the landing CTAs linking to `/signup` and
+     `/home` — done
   41. Updated all brand assets (`app/` favicons and social images,
      `public/icons/` PWA icons, and `public/brand/` in-site logos) to
      `medbl-brand-kit-v3` — done

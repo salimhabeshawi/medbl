@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CategoryManager } from "@/components/category-manager";
 import { BackLink } from "@/components/back-link";
 import type { CategoryRecord } from "@/components/category-manager";
-import { getTranslations } from "next-intl/server";
+import { T } from "@/components/i18n/localized";
 
 export const metadata = { title: "Moderation" };
 
@@ -18,7 +18,6 @@ async function count(
 
 export default async function ModerateOverviewPage() {
   const supabase = await createClient();
-  const tMod = await getTranslations("Moderate");
 
   const [pendingSubmissions, openReports] = await Promise.all([
     count(
@@ -42,23 +41,23 @@ export default async function ModerateOverviewPage() {
   const cards = [
     {
       href: "/moderate/submissions",
-      label: tMod("pendingSubmissionsCard"),
+      labelKey: "pendingSubmissionsCard",
       value: pendingSubmissions,
-      hint: tMod("pendingSubmissionsHint"),
+      hintKey: "pendingSubmissionsHint",
     },
     {
       href: "/moderate/reports",
-      label: tMod("openReportsCard"),
+      labelKey: "openReportsCard",
       value: openReports,
-      hint: tMod("openReportsHint"),
+      hintKey: "openReportsHint",
     },
   ];
 
   return (
     <div>
-      <BackLink fallbackHref="/">{tMod("backHome")}</BackLink>
+      <BackLink fallbackHref="/home"><T ns="Moderate" k="backHome" /></BackLink>
       <h2 className="mb-6 font-serif text-2xl font-semibold">
-        {tMod("overview")}
+        <T ns="Moderate" k="overview" />
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((card) => (
@@ -75,12 +74,12 @@ export default async function ModerateOverviewPage() {
                 <p className="text-4xl font-semibold tracking-tight">
                   {card.value === null ? "–" : card.value}
                 </p>
-                <p className="mt-2 font-medium">{card.label}</p>
+                <p className="mt-2 font-medium"><T ns="Moderate" k={card.labelKey} /></p>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  {card.hint}
+                  <T ns="Moderate" k={card.hintKey} />
                 </p>
                 <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary">
-                  {tMod("openQueue")} <ArrowRight className="size-4" />
+                  <T ns="Moderate" k="openQueue" /> <ArrowRight className="size-4" />
                 </span>
               </CardContent>
             </Card>

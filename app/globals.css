@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -32,6 +34,10 @@
 
 :root {
   --radius: 0.5rem;
+  --marketing-hero-ink: #2E2018;
+  --marketing-hero-on-image: #fffdf7;
+  --marketing-hero-pill: #FBF3E6;
+  --marketing-hero-accent: #9E5314;
 
   /* Warm & traditional palette - parchment/manuscript */
   --background: #FBF3E6;
@@ -146,6 +152,137 @@ h6 {
 
 .landing-hero {
   background: linear-gradient(135deg, color-mix(in oklch, var(--accent), transparent 20%), var(--background) 58%, color-mix(in oklch, var(--secondary), transparent 92%));
+}
+
+html:has(.marketing-landing) {
+  scroll-behavior: smooth;
+}
+
+.marketing-hero {
+  min-height: 100svh;
+}
+
+.marketing-hero-scrim {
+  background: linear-gradient(
+    to top,
+    color-mix(in oklch, var(--marketing-hero-ink), transparent 14%) 0%,
+    color-mix(in oklch, var(--marketing-hero-ink), transparent 44%) 34%,
+    color-mix(in oklch, var(--marketing-hero-ink), transparent 84%) 58%,
+    transparent 76%
+  );
+}
+
+.marketing-hero-bottom-fade {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklch, var(--background), transparent 55%) 55%,
+    var(--background) 100%
+  );
+}
+
+.marketing-hero-top-scrim {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklch, var(--marketing-hero-pill), transparent 72%) 0%,
+    transparent 100%
+  );
+}
+
+.marketing-hero-copy {
+  color: var(--marketing-hero-on-image);
+  text-shadow: 0 2px 24px color-mix(in oklch, var(--marketing-hero-ink), transparent 55%);
+}
+
+.marketing-hero-nav-link {
+  position: relative;
+  color: var(--marketing-hero-ink);
+}
+
+.marketing-hero-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.2rem;
+  height: 1.5px;
+  background-color: var(--marketing-hero-ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms ease;
+}
+
+.marketing-hero-nav-link:hover::after,
+.marketing-hero-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+body:has(.marketing-landing) .marketing-landing header button {
+  position: relative;
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--marketing-hero-ink);
+  backdrop-filter: none;
+}
+
+body:has(.marketing-landing) .marketing-landing header button::after {
+  content: "";
+  position: absolute;
+  left: 0.625rem;
+  right: 0.625rem;
+  bottom: 0.25rem;
+  height: 1.5px;
+  background-color: var(--marketing-hero-ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms ease;
+}
+
+body:has(.marketing-landing) .marketing-landing header button[data-size="icon-sm"]::after {
+  left: 0.35rem;
+  right: 0.35rem;
+}
+
+body:has(.marketing-landing) .marketing-landing header button:hover {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--marketing-hero-ink);
+}
+
+body:has(.marketing-landing) .marketing-landing header button:hover::after,
+body:has(.marketing-landing) .marketing-landing header button:focus-visible::after {
+  transform: scaleX(1);
+}
+
+body:has(.marketing-landing) .marketing-landing header button span {
+  color: var(--marketing-hero-ink);
+}
+
+body:has(.marketing-landing) .marketing-landing header button span.font-bold {
+  color: var(--marketing-hero-accent);
+}
+
+.marketing-cta-glyph {
+  font-family: var(--font-noto-ethiopic), var(--font-lora), serif;
+  color: var(--secondary-foreground);
+  opacity: 0.065;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.marketing-landing) {
+    scroll-behavior: auto;
+  }
+
+  body:has(.marketing-landing) .marketing-landing header button::after,
+  .marketing-hero-nav-link::after {
+    transition: none;
+  }
+}
+
+body:has(.marketing-landing) .site-header,
+body:has(.marketing-landing) .site-footer,
+body:has(.marketing-landing) [data-install-app-prompt] {
+  display: none;
 }
 
 .landing-noise {

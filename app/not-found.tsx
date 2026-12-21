@@ -1,11 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { FileQuestion } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export default async function NotFound() {
-  const t = await getTranslations("NotFound");
+export default function NotFound() {
+  const t = useTranslations("NotFound");
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 sm:py-24">
@@ -25,7 +27,7 @@ export default async function NotFound() {
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             <Button asChild variant="outline" size="sm">
-              <Link href="/">{t("backHome")}</Link>
+              <Link href="/home">{t("backHome")}</Link>
             </Button>
             <Button asChild size="sm">
               <Link href="/poems">{t("browsePoems")}</Link>

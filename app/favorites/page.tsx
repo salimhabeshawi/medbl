@@ -4,12 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import { FavoriteRow } from "@/components/favorite-row";
 import { UniversalSearch } from "@/components/universal-search";
-import { EmptyState } from "@/components/empty-state";
 import { getFavoriteCounts } from "@/lib/favorites";
 import { optionList, type ListFilterOption } from "@/lib/filter-options";
 import { ListFilters } from "@/components/list-filters";
 import { BackLink } from "@/components/back-link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 
 export const metadata: Metadata = { title: "My favorites" };
 
@@ -36,7 +35,11 @@ type PoemRow = {
 
 type PoetRow = { id: string; name_am: string; name_en: string };
 type FavoriteDisplayRow = {
-  poem: Omit<PoemRow, "category"> & { category: string | null };
+  poem: Omit<PoemRow, "category"> & {
+    category: string | null;
+    categoryAm: string | null;
+    categoryEn: string | null;
+  };
   poet: PoetRow | null;
 };
 
@@ -57,8 +60,6 @@ export default async function FavoritesPage({
   const q = param(params.q).trim().toLocaleLowerCase();
   const category = param(params.category);
   const poet = param(params.poet);
-  const locale = await getLocale();
-  const tFav = await getTranslations("Favorites");
   const supabase = await createClient();
 
   const {
@@ -83,10 +84,9 @@ export default async function FavoritesPage({
       return {
         poem: {
           ...poem,
-          category:
-            locale === "am"
-              ? categoryRow?.name_am || categoryRow?.name_en || null
-              : categoryRow?.name_en || categoryRow?.name_am || null,
+          category: categoryRow?.name_am || categoryRow?.name_en || null,
+          categoryAm: categoryRow?.name_am ?? null,
+          categoryEn: categoryRow?.name_en ?? null,
         },
         poet,
       } satisfies FavoriteDisplayRow;
@@ -98,7 +98,12 @@ export default async function FavoritesPage({
   const categoryOptions: ListFilterOption[] = optionList(
     rows.map(({ poem }) =>
       poem.category_id
-        ? { id: poem.category_id, label: poem.category ?? poem.category_id }
+        ? {
+            id: poem.category_id,
+            label: poem.category ?? poem.category_id,
+            labelAm: poem.categoryAm,
+            labelEn: poem.categoryEn,
+          }
         : null,
     ),
   );
@@ -131,34 +136,36 @@ export default async function FavoritesPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <BackLink fallbackHref="/">{tFav("back")}</BackLink>
+      <BackLink fallbackHref="/home"><T ns="Favorites" k="back" /></BackLink>
       <div className="mb-8">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          {tFav("eyebrow")}
+          <T ns="Favorites" k="eyebrow" />
         </p>
         <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {tFav("title")}
+          <T ns="Favorites" k="title" />
         </h1>
         <p className="text-sm leading-7 text-muted-foreground">
-          {tFav("subtitle")}
+          <T ns="Favorites" k="subtitle" />
         </p>
       </div>
       <div className="mb-8">
         <UniversalSearch
           defaultValue={q}
-          placeholder={tFav("searchPlaceholder")}
+          placeholderKey={{ ns: "Favorites", k: "searchPlaceholder" }}
         />
       </div>
 
       {error ? (
-        <EmptyState
-          title={tFav("errorTitle")}
-          description={tFav("errorDesc")}
+        <LocalizedEmptyState
+          ns="Favorites"
+          titleKey="errorTitle"
+          descKey="errorDesc"
         />
       ) : rows.length === 0 ? (
-        <EmptyState
-          title={tFav("emptyTitle")}
-          description={tFav("emptyDesc")}
+        <LocalizedEmptyState
+          ns="Favorites"
+          titleKey="emptyTitle"
+          descKey="emptyDesc"
         />
       ) : (
         <>
@@ -181,9 +188,10 @@ export default async function FavoritesPage({
               ))}
             </div>
           ) : (
-            <EmptyState
-              title={tFav("noMatchTitle")}
-              description={tFav("noMatchDesc")}
+            <LocalizedEmptyState
+              ns="Favorites"
+              titleKey="noMatchTitle"
+              descKey="noMatchDesc"
             />
           )}
         </>
