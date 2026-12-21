@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+*.key
 
 # debug
 npm-debug.log*
@@ -30,11 +31,20 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files (keep .env.example committed with placeholders only)
+.env
+.env.*
+!.env.example
 
-# vercel
+# vercel & supabase local state
 .vercel
+supabase/.temp/
+
+# local backups / dumps
+backups/
+*.dump
+*.sql.gz
+*.age
 
 # typescript
 *.tsbuildinfo
