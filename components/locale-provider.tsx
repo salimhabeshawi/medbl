@@ -1,18 +1,28 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { NextIntlClientProvider } from "next-intl";
 
+export type AppLocale = "am" | "en";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Messages = Record<string, any>;
 
 type LocaleCtx = {
-  locale: string;
+  locale: AppLocale;
+  messages: Messages;
   switchLocale: (next: string) => void;
 };
 
 const LocaleContext = createContext<LocaleCtx>({
   locale: "am",
+  messages: {},
   switchLocale: () => {},
 });
 
@@ -31,24 +41,28 @@ export function LocaleProvider({
   messagesEn: Messages;
   children: React.ReactNode;
 }) {
-  const [locale, setLocale] = useState(initialLocale);
+  const startLocale: AppLocale = initialLocale === "en" ? "en" : "am";
+  const [locale, setLocale] = useState<AppLocale>(startLocale);
+  const localeRef = useRef<AppLocale>(startLocale);
 
   const switchLocale = useCallback((next: string) => {
-    const valid = next === "en" ? "en" : "am";
-    // 1. Persist cookie so future SSR loads and reloads start in the right locale.
-    document.cookie = `NEXT_LOCALE=${valid}; path=/; max-age=31536000; SameSite=Lax`;
-    // 2. Keep <html lang> accurate immediately for fonts and assistive tech.
+    const valid: AppLocale = next === "en" ? "en" : "am";
+    if (localeRef.current === valid) return;
+    localeRef.current = valid;
+    // 1. Update <html lang> immediately for fonts and assistive tech.
     document.documentElement.lang = valid;
-    // 3. Swap messages synchronously in React state — zero network round-trip.
+    // 2. Swap locale & messages synchronously in React state — zero network round-trip.
     setLocale(valid);
+    // 3. Persist cookie so future SSR loads and reloads start in the right locale.
+    document.cookie = `NEXT_LOCALE=${valid}; path=/; max-age=31536000; SameSite=Lax`;
   }, []);
 
-  const contextValue = useMemo(
-    () => ({ locale, switchLocale }),
-    [locale, switchLocale],
-  );
-
   const messages = locale === "en" ? messagesEn : messagesAm;
+
+  const contextValue = useMemo<LocaleCtx>(
+    () => ({ locale, messages, switchLocale }),
+    [locale, messages, switchLocale],
+  );
 
   return (
     <LocaleContext.Provider value={contextValue}>

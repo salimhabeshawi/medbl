@@ -490,7 +490,7 @@ export function MarketingLanding() {
         <div className="grid overflow-hidden rounded-3xl border border-border bg-card shadow-sm lg:grid-cols-[0.95fr_1.05fr]">
           <div className="relative aspect-[4/5] bg-muted lg:aspect-auto lg:min-h-[36rem]">
             <Image
-              src="/images/image1.jpeg"
+              src="/images/image2.jpeg"
               alt=""
               fill
               sizes="(max-width: 1024px) 100vw, 46vw"

@@ -191,7 +191,7 @@ export default async function MySubmissionsPage({
       );
       return {
         id: sub.poet_id,
-        label: row?.name_am || row?.name_en || "Unknown poet",
+        label: row?.name_am || row?.name_en || "",
       };
     }),
   );
@@ -310,7 +310,7 @@ export default async function MySubmissionsPage({
                     poet: sub.poet_id
                       ? {
                           id: sub.poet_id,
-                          name_am: poet?.name_am ?? "Unknown poet",
+                          name_am: poet?.name_am ?? poet?.name_en ?? "",
                           name_en: poet?.name_en ?? null,
                         }
                       : null,

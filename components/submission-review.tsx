@@ -39,6 +39,7 @@ import {
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { LocalizedDate } from "@/components/i18n/localized";
 
 type PoetMatch = {
   id: string;
@@ -144,7 +145,7 @@ export function SubmissionReview({
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="gap-1 text-muted-foreground">
               <Clock className="size-3" aria-hidden="true" />
-              {new Date(createdAt).toLocaleDateString()}
+              <LocalizedDate iso={createdAt} variant="numeric" />
             </Badge>
             {poetId && poetName ? (
               <Badge variant="secondary" className="gap-1">

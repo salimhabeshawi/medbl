@@ -52,13 +52,20 @@ export function ListFilters({
   const locale = useLocale();
   const tFilters = useTranslations("Filters");
   const tSort = useTranslations("Sort");
+  const tCommon = useTranslations("Common");
 
   function optionLabel(option: ListFilterOption) {
     if (option.labelAm || option.labelEn) {
-      return (locale === "am" ? option.labelAm || option.labelEn : option.labelEn || option.labelAm) || option.label;
+      return (locale === "am" ? option.labelAm || option.labelEn : option.labelEn || option.labelAm) || option.label || tCommon("unknownPoet");
     }
-    return option.label;
+    return option.label || tCommon("unknownPoet");
   }
+  const selectedCategoryOption = categoryValue
+    ? categoryOptions.find((option) => option.id === categoryValue) ?? null
+    : null;
+  const selectedPoetOption = poetValue
+    ? poetOptions.find((option) => option.id === poetValue) ?? null
+    : null;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -128,7 +135,11 @@ export function ListFilters({
                     className="h-10 w-full"
                     aria-label={tFilters("filterCategory")}
                   >
-                    <SelectValue placeholder={tFilters("allCategories")} />
+                    <SelectValue placeholder={tFilters("allCategories")}>
+                      {selectedCategoryOption
+                        ? optionLabel(selectedCategoryOption)
+                        : tFilters("allCategories")}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ALL}>
@@ -155,13 +166,17 @@ export function ListFilters({
                     className="h-10 w-full"
                     aria-label={tFilters("filterPoet")}
                   >
-                    <SelectValue placeholder={tFilters("allPoets")} />
+                    <SelectValue placeholder={tFilters("allPoets")}>
+                      {selectedPoetOption
+                        ? selectedPoetOption.label || tCommon("unknownPoet")
+                        : tFilters("allPoets")}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ALL}>{tFilters("allPoets")}</SelectItem>
                     {poetOptions.map((option) => (
                       <SelectItem key={option.id} value={option.id}>
-                        {option.label}
+                        {option.label || tCommon("unknownPoet")}
                       </SelectItem>
                     ))}
                   </SelectContent>

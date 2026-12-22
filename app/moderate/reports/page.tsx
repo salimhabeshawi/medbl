@@ -40,7 +40,7 @@ export default async function ModerateReportsPage() {
               <ReportReview
                 key={report.id}
                 id={report.id}
-                poemTitle={poem?.title ?? "Unknown poem"}
+                poemTitle={poem?.title ?? null}
                 poemId={report.poem_id}
                 poemStatus={poem?.attribution_status ?? "community"}
                 formerStatus={report.former_attribution_status}

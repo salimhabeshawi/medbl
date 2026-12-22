@@ -1,6 +1,7 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useLocaleSwitch } from "@/components/locale-provider";
 import { EmptyState } from "@/components/empty-state";
 import {
   Pagination,
@@ -14,12 +15,36 @@ import {
 
 type TranslationValues = Record<string, string | number | Date>;
 
-/**
- * Renders a translated string from the live client-side NextIntlClientProvider
- * context. Using this inside Server Components lets the entire page stay SSR'd
- * in the initial cookie locale while switching instantaneously on toggle.
- */
-export function T({
+// Module-level formatters avoid re-allocating Intl.DateTimeFormat on every
+// locale toggle or list render.
+const DATE_FORMATTERS = {
+  am: {
+    medium: new Intl.DateTimeFormat("am-ET", {
+      dateStyle: "medium",
+      timeZone: "Africa/Addis_Ababa",
+    }),
+    numeric: new Intl.DateTimeFormat("am-ET", {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      timeZone: "Africa/Addis_Ababa",
+    }),
+  },
+  en: {
+    medium: new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeZone: "Africa/Addis_Ababa",
+    }),
+    numeric: new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      timeZone: "Africa/Addis_Ababa",
+    }),
+  },
+} as const;
+
+function FormattedT({
   ns,
   k,
   values,
@@ -30,6 +55,28 @@ export function T({
 }) {
   const t = useTranslations(ns);
   return <>{values ? t(k, values) : t(k)}</>;
+}
+
+/**
+ * Renders a translated string from the live client-side locale context.
+ * Plain strings without ICU syntax are resolved in O(1) directly from the
+ * in-memory dictionary (zero IntlMessageFormat compilation on toggle).
+ */
+export function T({
+  ns,
+  k,
+  values,
+}: {
+  ns: string;
+  k: string;
+  values?: TranslationValues;
+}) {
+  const { messages } = useLocaleSwitch();
+  const raw = messages?.[ns]?.[k];
+  if (!values && typeof raw === "string" && !raw.includes("{")) {
+    return <>{raw}</>;
+  }
+  return <FormattedT ns={ns} k={k} values={values} />;
 }
 
 /**
@@ -44,9 +91,8 @@ export function LocalizedCategory({
   nameEn?: string | null;
   fallback?: string;
 }) {
-  const locale = useLocale();
-  const label =
-    locale === "am" ? nameAm || nameEn : nameEn || nameAm;
+  const { locale } = useLocaleSwitch();
+  const label = locale === "am" ? nameAm || nameEn : nameEn || nameAm;
   return <>{label || fallback || ""}</>;
 }
 
@@ -60,28 +106,9 @@ export function LocalizedDate({
   iso: string;
   variant?: "medium" | "numeric";
 }) {
-  const locale = useLocale();
-  const date = new Date(iso);
-  if (variant === "numeric") {
-    return (
-      <>
-        {new Intl.DateTimeFormat(locale === "am" ? "am-ET" : "en-US", {
-          year: "numeric",
-          month: "numeric",
-          day: "numeric",
-          timeZone: "Africa/Addis_Ababa",
-        }).format(date)}
-      </>
-    );
-  }
-  return (
-    <>
-      {new Intl.DateTimeFormat(locale === "am" ? "am-ET" : "en-US", {
-        dateStyle: "medium",
-        timeZone: "Africa/Addis_Ababa",
-      }).format(date)}
-    </>
-  );
+  const { locale } = useLocaleSwitch();
+  const formatter = DATE_FORMATTERS[locale === "en" ? "en" : "am"][variant];
+  return <>{formatter.format(new Date(iso))}</>;
 }
 
 /**
@@ -117,7 +144,7 @@ export function LocalizedMoreInCategory({
   nameAm?: string | null;
   nameEn?: string | null;
 }) {
-  const locale = useLocale();
+  const { locale } = useLocaleSwitch();
   const tPoems = useTranslations("Poems");
   const category =
     (locale === "am" ? nameAm || nameEn : nameEn || nameAm) ?? "";
@@ -169,7 +196,10 @@ export function LocalizedPagination({
   totalPages: number;
   prevHref?: string;
   nextHref?: string;
-  items: Array<{ type: "ellipsis"; key: string } | { type: "page"; page: number; href: string }>;
+  items: Array<
+    | { type: "ellipsis"; key: string }
+    | { type: "page"; page: number; href: string }
+  >;
 }) {
   const tCommon = useTranslations("Common");
   const previousLabel = tCommon("previous");

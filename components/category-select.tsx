@@ -38,6 +38,10 @@ export function CategorySelect({
     if (locale === "am") return cat.name_am || cat.name_en || "";
     return cat.name_en || cat.name_am || "";
   };
+  const selectedCategory =
+    controlled && value
+      ? categories.find((cat) => cat.id === value) ?? null
+      : null;
 
   return (
     <Select
@@ -51,7 +55,13 @@ export function CategorySelect({
         aria-invalid={invalid || undefined}
         aria-required={required || undefined}
       >
-        <SelectValue placeholder={tSubmit("selectCategory")} />
+        {controlled ? (
+          <SelectValue placeholder={tSubmit("selectCategory")}>
+            {selectedCategory ? getCategoryLabel(selectedCategory) : undefined}
+          </SelectValue>
+        ) : (
+          <SelectValue placeholder={tSubmit("selectCategory")} />
+        )}
       </SelectTrigger>
       <SelectContent>
         {categories.map((category) => (

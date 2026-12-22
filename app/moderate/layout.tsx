@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithRole, isModerator } from "@/lib/moderation";
 import { ShieldCheck } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
 import { ModerateNav } from "@/components/moderate-nav";
-import { T } from "@/components/i18n/localized";
+import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 
 export const metadata: Metadata = {
   title: "Moderation",
@@ -23,7 +22,11 @@ export default async function ModerateLayout({
   if (!isModerator(user.role)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <EmptyState title="Not authorized" description="This area is for moderators and admins only." />
+        <LocalizedEmptyState
+          ns="Moderate"
+          titleKey="notAuthorizedTitle"
+          descKey="notAuthorizedDesc"
+        />
       </div>
     );
   }

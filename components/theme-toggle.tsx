@@ -83,7 +83,7 @@ export function ThemeToggle({
           variant="outline"
           size="icon-sm"
           className="rounded-full border-border bg-background text-foreground"
-          aria-label="Theme"
+          aria-label={t("theme")}
         >
           <ActiveIcon className="size-4" aria-hidden="true" />
         </Button>

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
+import { T } from "@/components/i18n/localized";
 
 export const metadata: Metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <BackLink fallbackHref="/">Back to home</BackLink>
+      <BackLink fallbackHref="/"><T ns="Auth" k="backHome" /></BackLink>
       <header className="mb-10 border-b border-border/70 pb-8">
         <h1 className="mb-4 text-4xl font-semibold tracking-tight sm:text-5xl">
           Terms of Service

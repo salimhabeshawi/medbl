@@ -452,7 +452,9 @@
     "removingEllipsis": "Removing…",
     "markingEllipsis": "Marking…",
     "markDisputedDesc": "Marking as disputed adds a public red tag to the poem — it stays visible to everyone. You can then republish or permanently remove it.",
-    "deleteConfirm": "Permanently delete this poem from the database, including all favorites and reports? This cannot be undone."
+    "deleteConfirm": "Permanently delete this poem from the database, including all favorites and reports? This cannot be undone.",
+    "notAuthorizedTitle": "Not authorized",
+    "notAuthorizedDesc": "This area is for moderators and admins only."
   },
   "Auth": {
     "loginTitle": "Welcome back",

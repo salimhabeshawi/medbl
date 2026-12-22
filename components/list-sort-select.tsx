@@ -65,7 +65,7 @@ export function ListSortSelect({
           }
           aria-label={t("label")}
         >
-          <SelectValue />
+          <SelectValue>{t(value)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (

@@ -456,7 +456,10 @@
     "removingEllipsis": "በማስወገድ ላይ...",
     "markingEllipsis": "ምልክት በማድረግ ላይ...",
     "markDisputedDesc": "አከራካሪ ማድረግ ለሁሉም ሰው ግጥሙ ላይ ቀይ ምልክት ይጨምራል — ግጥሙን ሁሉም እያዩት ነው። ከዚያ ዳግም መልቀቅ አልያም በዘለቄታዊነት ማስወገድ ይችላሉ።",
-    "deleteConfirm": "ይህን ግጥም ሙሉ በሙሉ ቅሬታዎቹን ጨምሮ ከመረጃ ቋቱ በዘለቄታዊነት ይሰርዙ? ይህ ሊቀለበስ አይችልም።"
+    "deleteConfirm": "ይህን ግጥም ሙሉ በሙሉ ቅሬታዎቹን ጨምሮ ከመረጃ ቋቱ በዘለቄታዊነት ይሰርዙ? ይህ ሊቀለበስ አይችልም።",
+    "_notAuthorizedNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "notAuthorizedTitle": "ፈቃድ የለዎትም",
+    "notAuthorizedDesc": "ይህ ክፍል ለአወያዮች እና ለአስተዳዳሪዎች ብቻ ነው።"
   },
   "Auth": {
     "loginTitle": "እንኳን ደህና መጡ",
