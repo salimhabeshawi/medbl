@@ -15,7 +15,7 @@
 
 **Medbl (መድብል)** is a community-driven archive for reading, sharing, and preserving Amharic poetry—modeled on [aldiwan.net](https://www.aldiwan.net). Visitors can browse poems by poet or category and search across titles, verses, tags, and poet names. Registered members can favorite poems, submit their own poetry or another poet's work, and track moderation status—all in an interface that switches instantaneously between **Amharic** (default) and **English**.
 
-> **Contributions are welcome!** Whether you want to fix a bug, improve accessibility, refine Amharic translations, add tests, or polish the UI, Medbl is open for contribution. See [Contributing](#-contributing) below to get started.
+> **Contributions are welcome — especially from UI/UX designers and frontend developers!** You have full creative freedom to improve the look, feel, layout, colors, and typography (choose whichever fonts and design direction you think make Medbl look its best). See [Contributing](#-contributing) below to get started.
 
 ## Features
 
@@ -115,7 +115,15 @@ docs/              Security docs, runbooks, incident response, and audit reports
 
 ## Contributing
 
-Medbl is **open for contribution**—pull requests, bug reports, accessibility improvements, tests, and translation fixes are all welcome!
+Medbl is **open for contribution**—we especially welcome **UI/UX designers and frontend developers** who want to elevate the look, feel, and usability of the platform. Pull requests, redesign proposals, bug reports, accessibility improvements, tests, and translation fixes are all welcome!
+
+### Calling UI/UX Designers & Frontend Developers
+
+Want to make Medbl look even better? You have **full creative freedom** over the visual design:
+
+- **Choose your own fonts:** Feel free to swap or introduce any fonts you think fit best (including better Ethiopic/Amharic pairings and Latin display/body fonts).
+- **Rethink the design:** Colors, spacing, typography scale, cards, navigation, motion, landing page layout, and reading experience are all open to improvement or complete redesigns.
+- **Only practical considerations:** Keep Amharic (Ethiopic) text legible, maintain good contrast in both light and dark modes, keep layouts responsive/mobile-first, and put theme tokens in CSS variables (`app/globals.css`) so the design stays easy to maintain. If you introduce a new font host or external asset, remember to update the CSP in `next.config.ts`.
 
 ### How to Contribute
 
@@ -136,8 +144,8 @@ Medbl is **open for contribution**—pull requests, bug reports, accessibility i
 
 ### Contribution Guidelines
 
-- **Design system:** Use the existing CSS theme variables (warm parchment, coffee brown, terracotta, olive, warm tan) and `shadcn/ui` components rather than hardcoded hex colors or hand-rolled primitives. Write **mobile-first** Tailwind classes.
-- **Typography & branding:** Keep Noto Sans Ethiopic for Amharic, Lora for Latin headings, and Inter for Latin UI text. Always render the logo through `components/brand/logo.tsx`.
+- **Design & fonts:** The current warm parchment palette (`app/globals.css`) and font pairing (`Noto Sans Ethiopic`, `Lora`, `Inter`) are a starting point, **not a lock-in**. Contributors are free to propose or switch to any fonts, colors, layouts, and visual styles they think look better—just keep colors/tokens in CSS variables, support light/dark mode, keep Amharic text crisp and readable, and build **mobile-first**.
+- **UI components & branding:** `shadcn/ui` components are already set up for convenience, and the current brand logo lives in `components/brand/logo.tsx` (feel free to propose visual refreshes as part of a design PR).
 - **Translations:** Add every new UI string to both `messages/am.json` and `messages/en.json`. If you are not a fluent Amharic speaker, note newly added Amharic strings in your PR so they can be reviewed by a human.
 - **Loading & feedback:** Give interactive buttons a loading state and update matching `loading.tsx` skeletons whenever a page layout changes.
 - **Auth stays minimal:** `/login` and `/signup` only collect email and password (plus Google OAuth). Poet profile fields belong exclusively on `/profile`.

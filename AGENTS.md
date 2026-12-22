@@ -50,9 +50,13 @@ A site where:
 
 ## Design system
 
-Visual direction: **warm & traditional** — earthy, parchment/manuscript
-feel, not a generic gray SaaS dashboard look. Any new UI work must use
-these tokens, not shadcn's default gray theme.
+Current visual direction (a **baseline**, not a lock-in — contributors,
+UI/UX designers, and frontend developers are welcome to propose new
+palettes, layouts, and whichever fonts make Medbl look its best, as long
+as Amharic/Ethiopic legibility, light/dark contrast, mobile-first
+responsiveness, and CSS-variable theming are preserved). When extending
+the current UI without a redesign, use these tokens rather than
+shadcn's default gray theme:
 
 **Colors** (define as CSS variables in globals.css, wired into
 Tailwind/shadcn theme config — do not hardcode hex values inline in
