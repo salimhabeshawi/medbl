@@ -6,10 +6,9 @@ import {
   getFavoriteCounts,
   getFavoritePoemIds,
 } from "@/lib/favorites";
-import { EmptyState } from "@/components/empty-state";
 import { PoemCard } from "@/components/poem-card";
 import { BackLink } from "@/components/back-link";
-import { getTranslations } from "next-intl/server";
+import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 import { firstRelation } from "@/lib/relations";
 import { formatStoredGcYearDisplay } from "@/lib/calendar";
 
@@ -35,8 +34,6 @@ export default async function PoetPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-  const tPoets = await getTranslations("Poets");
-  const tCommon = await getTranslations("Common");
 
   const { data: poet, error } = await supabase
     .from("poets")
@@ -71,7 +68,7 @@ export default async function PoetPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
-      <BackLink fallbackHref="/poets">{tCommon("backToPoets")}</BackLink>
+      <BackLink fallbackHref="/poets"><T ns="Common" k="backToPoets" /></BackLink>
       <h1 className="mb-1 text-3xl font-bold">{poet.name_am}</h1>
       {poet.name_en ? (
         <p className="text-muted-foreground">{poet.name_en}</p>
@@ -87,7 +84,7 @@ export default async function PoetPage({
       ) : null}
 
       <section className="mt-12">
-        <h2 className="mb-4 text-2xl font-semibold">{tCommon("poems")}</h2>
+        <h2 className="mb-4 text-2xl font-semibold"><T ns="Common" k="poems" /></h2>
         {poems && poems.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {poems.map((poem) => {
@@ -114,9 +111,10 @@ export default async function PoetPage({
             })}
           </div>
         ) : (
-          <EmptyState
-            title={tPoets("noPublishedPoems")}
-            description={tPoets("noPublishedPoemsDesc")}
+          <LocalizedEmptyState
+            ns="Poets"
+            titleKey="noPublishedPoems"
+            descKey="noPublishedPoemsDesc"
           />
         )}
       </section>

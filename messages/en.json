@@ -70,7 +70,7 @@
   },
   "Landing": {
     "headline": "Where Amharic poetry lives on.",
-    "subhead": "Read poems from beloved poets, save your favorites, and share your own verses. Every poem is tied to a real poet and reviewed by moderators before it's published.",
+    "subhead": "Read Amharic poems, save favorites, and share your own verses. Community submissions are reviewed before they join the collection.",
     "startReading": "Start reading",
     "joinCommunity": "Join the community",
     "signUp": "Sign up",
@@ -133,10 +133,32 @@
     "trustTitle": "Attribution you can trust",
     "trustDescription": "Every poem belongs to a real poet, and moderators review every submission before publication. Our labels make the strength of each attribution clear.",
     "trustLabels": "Verified means a moderator confirmed the source. Community means the attribution was accepted but not independently verified. Disputed means a concern is being reviewed.",
+    "communityEyebrow": "A shared collection",
+    "communityTitle": "Many voices, kept together.",
+    "communityDescription": "From poems shared by their authors to works carried in memory, Medbl brings Amharic voices together in one place.",
     "ctaTitle": "Add your voice to the anthology.",
     "ctaDescription": "Read what has been remembered, then help the collection grow with a poem of your own.",
     "createAccount": "Create an account",
-    "submitPoem": "Submit a poem"
+    "submitPoem": "Submit a poem",
+    "navAbout": "About",
+    "navHowItWorks": "How it works",
+    "navTrust": "Attribution",
+    "navCommunity": "Community",
+    "scrollDown": "Scroll to learn more",
+    "howSubtitle": "Three quiet steps keep the collection welcoming for readers and dependable for every poet.",
+    "pillarPoetsTitle": "Real poets",
+    "pillarPoetsDesc": "Every poem is linked to a named poet record, never unattributed text.",
+    "pillarBilingualTitle": "Amharic first",
+    "pillarBilingualDesc": "Read in a bilingual interface designed for Ethiopic typography.",
+    "pillarCuratedTitle": "Reviewed carefully",
+    "pillarCuratedDesc": "Human moderators check sources and attributions before publication.",
+    "verifiedLabel": "Verified",
+    "verifiedDesc": "A moderator confirmed the poem's attribution against a reliable source.",
+    "communityLabel": "Community",
+    "communityDesc": "Accepted into the collection, though not independently verified yet.",
+    "disputedLabel": "Disputed",
+    "disputedDesc": "Stays visible with a clear notice while moderators review a raised concern.",
+    "themesNote": "Organized across classic and modern subjects so readers can wander by mood or theme."
   },
   "Poets": {
     "registry": "The registry",
@@ -430,7 +452,9 @@
     "removingEllipsis": "Removing…",
     "markingEllipsis": "Marking…",
     "markDisputedDesc": "Marking as disputed adds a public red tag to the poem — it stays visible to everyone. You can then republish or permanently remove it.",
-    "deleteConfirm": "Permanently delete this poem from the database, including all favorites and reports? This cannot be undone."
+    "deleteConfirm": "Permanently delete this poem from the database, including all favorites and reports? This cannot be undone.",
+    "notAuthorizedTitle": "Not authorized",
+    "notAuthorizedDesc": "This area is for moderators and admins only."
   },
   "Auth": {
     "loginTitle": "Welcome back",
@@ -459,6 +483,44 @@
     "privacy": "Privacy Policy",
     "copyright": "All rights reserved.",
     "medbl": "Medbl"
+  },
+  "Errors": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred while loading this page. Please try again.",
+    "retry": "Try again",
+    "backHome": "Back to home"
+  },
+  "Recovery": {
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your email address and we'll send you a reset link if an account exists.",
+    "forgotBtn": "Send reset link",
+    "forgotSuccess": "If an account exists for that email, a password reset link has been sent.",
+    "forgotLink": "Forgot password?",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Enter a strong new password for your Medbl account.",
+    "resetBtn": "Update password",
+    "resetSuccess": "Your password has been updated. You can now sign in.",
+    "confirmPasswordLabel": "Confirm new password",
+    "passwordMismatch": "Passwords do not match.",
+    "backToLogin": "Back to sign in"
+  },
+  "PrivacyData": {
+    "heading": "Privacy & data",
+    "intro": "Download a copy of your account data or permanently delete your account.",
+    "exportBtn": "Download my data (JSON)",
+    "exportError": "Could not export your data.",
+    "deleteHeading": "Delete account",
+    "deleteDesc": "Permanently deletes your profile, favorites, and submissions. Published poems stay anonymized. Staff accounts cannot self-delete.",
+    "deleteConfirmLabel": "Type DELETE to confirm",
+    "deleteBtn": "Delete my account",
+    "googleOnlyNote": "You signed in with Google and have no password set. Use Forgot Password on the sign-in screen if you'd like to add one."
+  },
+  "Audit": {
+    "nav": "Audit log",
+    "title": "Audit log",
+    "subtitle": "Read-only trigger-recorded history of content, moderation, role, and ban changes.",
+    "emptyTitle": "No audit entries yet",
+    "emptyDesc": "Changes to poems, submissions, poets, categories, reports, and roles will appear here."
   },
   "Common": {
     "save": "Save",

@@ -3,20 +3,15 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getFavoritePoemIds } from "@/lib/favorites";
 import { UniversalSearch } from "@/components/universal-search";
-import { EmptyState } from "@/components/empty-state";
 import { PoemCard } from "@/components/poem-card";
 import { PostPoemAction } from "@/components/post-poem-action";
 import { ListSortSelect, type ListSort } from "@/components/list-sort-select";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import { getLocale, getTranslations } from "next-intl/server";
+  LocalizedCategory,
+  LocalizedEmptyState,
+  LocalizedPagination,
+  T,
+} from "@/components/i18n/localized";
 
 export const metadata: Metadata = { title: "Poems" };
 
@@ -119,10 +114,6 @@ export default async function PoemsPage({
     ? (requestedSort as ListSort)
     : "date_desc";
 
-  const locale = await getLocale();
-  const tPoems = await getTranslations("Poems");
-  const tCommon = await getTranslations("Common");
-
   const supabase = await createClient();
 
   const { data: poemRows } = await supabase.rpc("get_poems_page", {
@@ -141,11 +132,6 @@ export default async function PoemsPage({
   const categories = (categoryRows ?? []) as CategoryRecord[];
 
   const selectedCategoryObj = categories.find((c) => c.id === category);
-  const selectedCategoryLabel = selectedCategoryObj
-    ? locale === "am"
-      ? selectedCategoryObj.name_am || selectedCategoryObj.name_en
-      : selectedCategoryObj.name_en || selectedCategoryObj.name_am
-    : category;
 
   const totalCount = Number(poems[0]?.total_count ?? 0);
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -154,7 +140,7 @@ export default async function PoemsPage({
   const favIds = await getFavoritePoemIds((poems ?? []).map((p) => p.id));
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
-      <h1 className="mb-6 text-3xl font-bold">{tPoems("heading")}</h1>
+      <h1 className="mb-6 text-3xl font-bold"><T ns="Poems" k="heading" /></h1>
 
       <div className="mb-6">
         <UniversalSearch
@@ -181,7 +167,7 @@ export default async function PoemsPage({
 
       {(q || category || tag) && (
         <p className="mb-4 text-sm text-muted-foreground flex flex-wrap items-center gap-1.5">
-          <span>{tPoems("filterCategory")}:</span>
+          <span><T ns="Poems" k="filterCategory" />:</span>
           {q ? (
             <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">
               “{q}”
@@ -189,7 +175,11 @@ export default async function PoemsPage({
           ) : null}
           {category ? (
             <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">
-              {selectedCategoryLabel}
+              <LocalizedCategory
+                nameAm={selectedCategoryObj?.name_am}
+                nameEn={selectedCategoryObj?.name_en}
+                fallback={category}
+              />
             </span>
           ) : null}
           {tag ? (
@@ -198,7 +188,7 @@ export default async function PoemsPage({
             </span>
           ) : null}
           <Link href="/poems" className="underline ml-1">
-            {tCommon("cancel")}
+            <T ns="Common" k="cancel" />
           </Link>
         </p>
       )}
@@ -230,79 +220,37 @@ export default async function PoemsPage({
           })}
         </div>
       ) : (
-        <EmptyState
-          title={tPoems("noPoemsTitle")}
-          description={tPoems("noPoemsDesc")}
+        <LocalizedEmptyState
+          ns="Poems"
+          titleKey="noPoemsTitle"
+          descKey="noPoemsDesc"
         />
       )}
 
       {totalPages > 1 ? (
-        <>
-          <Pagination className="mt-8">
-            <PaginationContent className="flex-wrap">
-              <PaginationItem>
-                {page > 1 ? (
-                  <PaginationPrevious
-                    href={pageUrl({ q, category, tag, page: page - 1, sort })}
-                    text={tCommon("previous")}
-                    aria-label={tCommon("previous")}
-                  />
-                ) : (
-                  <PaginationPrevious
-                    text={tCommon("previous")}
-                    aria-label={tCommon("previous")}
-                    aria-disabled="true"
-                    className="pointer-events-none opacity-50"
-                  />
-                )}
-              </PaginationItem>
-
-              {pageItems(page, totalPages).map((item, index) =>
-                item === "ellipsis" ? (
-                  <PaginationItem key={`ellipsis-${index}`}>
-                    <PaginationEllipsis />
-                  </PaginationItem>
-                ) : (
-                  <PaginationItem key={item}>
-                    <PaginationLink
-                      href={pageUrl({ q, category, tag, page: item, sort })}
-                      isActive={item === page}
-                      aria-label={tCommon("pageOf", {
-                        page: item,
-                        total: totalPages,
-                      })}
-                    >
-                      {item}
-                    </PaginationLink>
-                  </PaginationItem>
-                ),
-              )}
-
-              <PaginationItem>
-                {page < totalPages ? (
-                  <PaginationNext
-                    href={pageUrl({ q, category, tag, page: page + 1, sort })}
-                    text={tCommon("next")}
-                    aria-label={tCommon("next")}
-                  />
-                ) : (
-                  <PaginationNext
-                    text={tCommon("next")}
-                    aria-label={tCommon("next")}
-                    aria-disabled="true"
-                    className="pointer-events-none opacity-50"
-                  />
-                )}
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-          <p className="mt-3 text-center text-sm text-muted-foreground">
-            {tCommon("pageOf", {
-              page: Math.min(page, totalPages),
-              total: totalPages,
-            })}
-          </p>
-        </>
+        <LocalizedPagination
+          page={page}
+          totalPages={totalPages}
+          prevHref={
+            page > 1
+              ? pageUrl({ q, category, tag, page: page - 1, sort })
+              : undefined
+          }
+          nextHref={
+            page < totalPages
+              ? pageUrl({ q, category, tag, page: page + 1, sort })
+              : undefined
+          }
+          items={pageItems(page, totalPages).map((item, index) =>
+            item === "ellipsis"
+              ? { type: "ellipsis" as const, key: `ellipsis-${index}` }
+              : {
+                  type: "page" as const,
+                  page: item,
+                  href: pageUrl({ q, category, tag, page: item, sort }),
+                },
+          )}
+        />
       ) : null}
     </div>
   );

@@ -72,7 +72,7 @@
   "Landing": {
     "_reviewNote": "DRAFT TRANSLATION — Review all Landing Amharic copy with a native speaker. JSON has no comment syntax, so this note is stored as an unused key.",
     "headline": "የአማርኛ ግጥም የሚኖርበት።",
-    "subhead": "የምትወዷቸውን ገጣሚያን ግጥሞች ያንብቡ፣ ተወዳጆችዎን ያስቀምጡ፣ የራስዎንም ግጥሞች ያጋሩ። እያንዳንዱ ግጥም ከእውነተኛ ገጣሚ ጋር የተያያዘ ሲሆን ከመታተሙ በፊት በአወያዮች ይገመገማል።",
+    "subhead": "የአማርኛ ግጥሞችን ያንብቡ፣ ተወዳጆችን ያስቀምጡ፣ የራስዎንም ያጋሩ። የማህበረሰብ ግጥሞች ወደ ስብስቡ ከመግባታቸው በፊት ይገመገማሉ።",
     "startReading": "ማንበብ ይጀምሩ",
     "joinCommunity": "ማህበረሰቡን ይቀላቀሉ",
     "signUp": "ይመዝገቡ",
@@ -135,10 +135,32 @@
     "trustTitle": "የሚታመን ምደባ",
     "trustDescription": "እያንዳንዱ ግጥም የእውነተኛ ገጣሚ ነው፣ እና እያንዳንዱ ማስገቢያ ከመታተሙ በፊት በአወያዮች ይገመገማል። መለያዎቻችን የምደባውን የእምነት ደረጃ ግልጽ ያደርጋሉ።",
     "trustLabels": "‘የተረጋገጠ’ ማለት አወያይ ምንጩን አረጋግጧል ማለት ነው። ‘የማህበረሰብ’ ማለት ምደባው ተቀባይነት አግኝቷል ነገር ግን በተናጠል አልተረጋገጠም ማለት ነው። ‘አጠያያቂ’ ማለት ጉዳዩ እየተጠና ነው ማለት ነው።",
+    "communityEyebrow": "የጋራ ስብስብ",
+    "communityTitle": "ብዙ ድምጾች፣ በአንድነት የተጠበቁ።",
+    "communityDescription": "በገጣሚያን ከሚጋሩ ግጥሞች እስከ በትዝታ የሚኖሩ ሥራዎች ድረስ፣ መድብል የአማርኛ ድምጾችን በአንድ ቦታ ያሰባስባል።",
     "ctaTitle": "ድምጽዎን በመድብሉ ላይ ያክሉ።",
     "ctaDescription": "የተጠበቀውን ያንብቡ፣ ከዚያም በራስዎ ግጥም ስብስቡ እንዲያድግ ያግዙ።",
     "createAccount": "መለያ ይፍጠሩ",
-    "submitPoem": "ግጥም ያስገቡ"
+    "submitPoem": "ግጥም ያስገቡ",
+    "navAbout": "ስለ መድብል",
+    "navHowItWorks": "እንዴት ይሰራል",
+    "navTrust": "ምደባ",
+    "navCommunity": "ማህበረሰብ",
+    "scrollDown": "ተጨማሪ ለማንበብ ወደ ታች ይሂዱ",
+    "howSubtitle": "ሦስት ቀላል እርምጃዎች ስብስቡን ለአንባቢያን ምቹና ለገጣሚያን ታማኝ ያደርጉታል።",
+    "pillarPoetsTitle": "እውነተኛ ገጣሚያን",
+    "pillarPoetsDesc": "እያንዳንዱ ግጥም ከተመዘገበ የገጣሚ መረጃ ጋር ይያያዛል።",
+    "pillarBilingualTitle": "አማርኛ ቀዳሚ",
+    "pillarBilingualDesc": "ለግዕዝ ፊደል የተስማማ ሁለት ቋንቋ መድረክ።",
+    "pillarCuratedTitle": "በጥንቃቄ የተገመገመ",
+    "pillarCuratedDesc": "አወያዮች ከመታተሙ በፊት ምንጩንና ምደባውን ያረጋግጣሉ።",
+    "verifiedLabel": "የተረጋገጠ",
+    "verifiedDesc": "አወያይ የግጥሙን ምደባ ከታመነ ምንጭ ጋር አረጋግጧል።",
+    "communityLabel": "የማህበረሰብ",
+    "communityDesc": "ምደባው ተቀባይነት አግኝቷል፣ ነገር ግን በተናጠል ገና አልተረጋገጠም።",
+    "disputedLabel": "አጠያያቂ",
+    "disputedDesc": "ጉዳዩ በአወያዮች እስኪጠና ድረስ ግልጽ ምልክት ይዞ ይታያል።",
+    "themesNote": "አንባቢያን በስሜት ወይም በርዕስ እንዲቃኙ በጥንታዊና ዘመናዊ ጭብጦች የተደራጀ።"
   },
   "Poets": {
     "registry": "የገጣሚያን መዝገብ",
@@ -434,7 +456,10 @@
     "removingEllipsis": "በማስወገድ ላይ...",
     "markingEllipsis": "ምልክት በማድረግ ላይ...",
     "markDisputedDesc": "አከራካሪ ማድረግ ለሁሉም ሰው ግጥሙ ላይ ቀይ ምልክት ይጨምራል — ግጥሙን ሁሉም እያዩት ነው። ከዚያ ዳግም መልቀቅ አልያም በዘለቄታዊነት ማስወገድ ይችላሉ።",
-    "deleteConfirm": "ይህን ግጥም ሙሉ በሙሉ ቅሬታዎቹን ጨምሮ ከመረጃ ቋቱ በዘለቄታዊነት ይሰርዙ? ይህ ሊቀለበስ አይችልም።"
+    "deleteConfirm": "ይህን ግጥም ሙሉ በሙሉ ቅሬታዎቹን ጨምሮ ከመረጃ ቋቱ በዘለቄታዊነት ይሰርዙ? ይህ ሊቀለበስ አይችልም።",
+    "_notAuthorizedNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "notAuthorizedTitle": "ፈቃድ የለዎትም",
+    "notAuthorizedDesc": "ይህ ክፍል ለአወያዮች እና ለአስተዳዳሪዎች ብቻ ነው።"
   },
   "Auth": {
     "loginTitle": "እንኳን ደህና መጡ",
@@ -463,6 +488,48 @@
     "privacy": "የግላዊነት",
     "copyright": "መብቱ በህግ የተጠልቀ ነው።",
     "medbl": "መድብል"
+  },
+  "Errors": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "title": "የሆነ ችግር ተፈጥሯል",
+    "description": "ይህን ገጽ ሲጫን ያልተጠበቀ ስህተት ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
+    "retry": "እንደገና ይሞክሩ",
+    "backHome": "ወደ መነሻ ተመለስ"
+  },
+  "Recovery": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "forgotTitle": "የይለፍ ቃልዎን ይቀይሩ",
+    "forgotSubtitle": "የኢሜይል አድራሻዎን ያስገቡ፤ መለያ ካለ የመቀየሪያ ማስፈንጠሪያ እንልካለን።",
+    "forgotBtn": "የመቀየሪያ ማስፈንጠሪያ ላክ",
+    "forgotSuccess": "በዚህ ኢሜይል መለያ ካለ የይለፍ ቃል መቀየሪያ ማስፈንጠሪያ ተልኳል።",
+    "forgotLink": "የይለፍ ቃልዎን ረስተዋል?",
+    "resetTitle": "አዲስ የይለፍ ቃል ይምረጡ",
+    "resetSubtitle": "ለመድብል መለያዎ ጠንካራ አዲስ የይለፍ ቃል ያስገቡ።",
+    "resetBtn": "የይለፍ ቃል አዘምን",
+    "resetSuccess": "የይለፍ ቃልዎ ተዘምኗል። አሁን መግባት ይችላሉ።",
+    "confirmPasswordLabel": "አዲሱን የይለፍ ቃል ያረጋግጡ",
+    "passwordMismatch": "የይለፍ ቃሎቹ አልተዛመዱም።",
+    "backToLogin": "ወደ መግቢያ ተመለስ"
+  },
+  "PrivacyData": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "heading": "ግላዊነት እና መረጃ",
+    "intro": "የመለያ መረጃዎን ቅጂ ያውርዱ ወይም መለያዎን በቋሚነት ይሰርዙ።",
+    "exportBtn": "መረጃዬን አውርድ (JSON)",
+    "exportError": "መረጃዎን ማውረድ አልተቻለም።",
+    "deleteHeading": "መለያ ሰርዝ",
+    "deleteDesc": "መገለጫዎን፣ ተወዳጆችዎን እና ማስገቢያዎችዎን በቋሚነት ይሰርዛል። የታተሙ ግጥሞች ስም ሳይጠቀስ ይቆያሉ። የሰራተኛ መለያዎች በራሳቸው መሰረዝ አይችሉም።",
+    "deleteConfirmLabel": "ለማረጋገጥ DELETE ብለው ይጻፉ",
+    "deleteBtn": "መለያዬን ሰርዝ",
+    "googleOnlyNote": "በGoogle ስለገቡ የይለፍ ቃል አልተዘጋጀም። ለመጨመር በመግቢያ ገጹ ላይ የይለፍ ቃል ረስቻለሁ የሚለውን ይጠቀሙ።"
+  },
+  "Audit": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "nav": "የክትትል መዝገብ",
+    "title": "የክትትል መዝገብ",
+    "subtitle": "በግጥሞች፣ ማስገቢያዎች፣ ገጣሚያን፣ መደቦች፣ ቅሬታዎች እና ሚናዎች ላይ የተደረጉ ለውጦች ዝርዝር።",
+    "emptyTitle": "እስካሁን ምንም መዝገብ የለም",
+    "emptyDesc": "ለውጦች ሲደረጉ እዚህ ይታያሉ።"
   },
   "Common": {
     "save": "አስቀምጥ",

@@ -15,8 +15,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { BackLink } from "@/components/back-link";
 import { ReadingToolbar } from "@/components/manuscript/reading-toolbar";
+import { PoemViewTracker } from "@/components/poem-view-tracker";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import {
+  LocalizedCategory,
+  LocalizedDate,
+  LocalizedMoreInCategory,
+  T,
+} from "@/components/i18n/localized";
 
 type CategoryRelation = {
   id: string;
@@ -81,11 +87,6 @@ export default async function PoemPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  // Count this page load as a view — server-side, once per request, before the
-  // poem data is fetched so the displayed count already includes this visit.
-  // Refreshes count again by design; list/card contexts never call this.
-  await supabase.rpc("increment_poem_view", { p_poem_id: id });
-
   const { data: poem, error } = await supabase
     .from("poems")
     .select(
@@ -95,10 +96,6 @@ export default async function PoemPage({
     .single();
 
   if (error || !poem) notFound();
-
-  const locale = await getLocale();
-  const tPoems = await getTranslations("Poems");
-  const tCommon = await getTranslations("Common");
 
   const poet = firstRelation<{
     id: string;
@@ -112,11 +109,7 @@ export default async function PoemPage({
     name_en: string | null;
   }>(poem.categories);
 
-  const categoryLabel = category
-    ? locale === "am"
-      ? category.name_am || category.name_en
-      : category.name_en || category.name_am
-    : null;
+  const hasCategoryLabel = Boolean(category?.name_am || category?.name_en);
 
   const [
     { data: sameCategoryRows },
@@ -166,11 +159,6 @@ export default async function PoemPage({
     .map((row) => detailsById.get(row.id))
     .filter((row): row is RecommendedPoem => Boolean(row));
   const adjacent = (adjacentRow?.[0] ?? null) as AdjacentPoems | null;
-
-  const publishedDate = new Intl.DateTimeFormat(
-    locale === "am" ? "am-ET" : "en-US",
-    { dateStyle: "medium", timeZone: "Africa/Addis_Ababa" },
-  ).format(new Date(poem.created_at));
 
   const {
     data: { user },
@@ -242,13 +230,14 @@ export default async function PoemPage({
   };
 
   const hasRecommendedCategory =
-    recommendedCategoryPoems.length > 0 && Boolean(categoryLabel);
+    recommendedCategoryPoems.length > 0 && hasCategoryLabel;
   const hasRecommendedPoet =
     recommendedPoetPoems.length > 0 && Boolean(poet?.name_am);
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
-      <BackLink fallbackHref="/poems">{tCommon("back")}</BackLink>
+      <PoemViewTracker poemId={poem.id} />
+      <BackLink fallbackHref="/poems"><T ns="Common" k="back" /></BackLink>
       <Card className="border border-border bg-card shadow-none">
         <CardHeader className="gap-5 border-b border-border bg-accent/45 px-5 py-5 sm:px-8 sm:py-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -267,7 +256,7 @@ export default async function PoemPage({
               </CardTitle>
               {poet?.name_am || poet?.name_en ? (
                 <p className="text-sm text-secondary">
-                  {tPoems("submittedBy")}{" "}
+                  <T ns="Poems" k="submittedBy" />{" "}
                   <Link
                     href={`/poets/${poet.id}`}
                     className="font-medium underline underline-offset-4 hover:text-primary"
@@ -277,7 +266,7 @@ export default async function PoemPage({
                 </p>
               ) : null}
               <p className="mt-2 text-xs text-muted-foreground">
-                {tPoems("publishedOn")}: {publishedDate}
+                <T ns="Poems" k="publishedOn" />: <LocalizedDate iso={poem.created_at} />
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -298,10 +287,13 @@ export default async function PoemPage({
 
           <div className="flex flex-wrap gap-2">
             <AttributionBadge status={poem.attribution_status} />
-            {category && categoryLabel ? (
+            {category && hasCategoryLabel ? (
               <Badge asChild variant="outline">
                 <Link href={`/poems?category=${category.id}`}>
-                  {categoryLabel}
+                  <LocalizedCategory
+                    nameAm={category.name_am}
+                    nameEn={category.name_en}
+                  />
                 </Link>
               </Badge>
             ) : null}
@@ -317,7 +309,7 @@ export default async function PoemPage({
           </div>
           {poem.attribution_status === "disputed" ? (
             <p className="text-xs text-destructive">
-              {tPoems("disputedNotice")}
+              <T ns="Poems" k="disputedNotice" />
             </p>
           ) : null}
         </CardHeader>
@@ -331,7 +323,7 @@ export default async function PoemPage({
 
           {poem.source ? (
             <p className="text-xs text-muted-foreground">
-              {tPoems("source")}: {poem.source}
+              <T ns="Poems" k="source" />: {poem.source}
             </p>
           ) : null}
 
@@ -341,7 +333,7 @@ export default async function PoemPage({
             ) : (
               <p className="text-xs text-muted-foreground">
                 <Link href="/login" className="underline hover:text-primary">
-                  {tPoems("loginToReport")}
+                  <T ns="Poems" k="loginToReport" />
                 </Link>{" "}
               </p>
             )}
@@ -363,7 +355,7 @@ export default async function PoemPage({
 
       {adjacent && adjacent.total_poems > 1 ? (
         <nav
-          aria-label={`${tCommon("previous")} / ${tCommon("next")}`}
+          aria-label="Adjacent poems"
           className="mt-6 grid grid-cols-2 gap-3 py-2 sm:mt-8"
         >
           {adjacent.prev_id ? (
@@ -380,7 +372,7 @@ export default async function PoemPage({
                       className="size-4 shrink-0"
                       aria-hidden="true"
                     />
-                    {tCommon("previous")}
+                    <T ns="Common" k="previous" />
                   </span>
                   <span className="line-clamp-2 w-full text-sm font-semibold text-foreground sm:text-base">
                     #{adjacent.prev_number} · {adjacent.prev_title}
@@ -399,7 +391,7 @@ export default async function PoemPage({
               <Link href={`/poems/${adjacent.next_id}`}>
                 <span className="flex min-w-0 flex-1 flex-col items-end gap-1">
                   <span className="flex items-center justify-end gap-1 text-xs font-medium text-muted-foreground">
-                    {tCommon("next")}
+                    <T ns="Common" k="next" />
                     <ChevronRight
                       className="size-4 shrink-0"
                       aria-hidden="true"
@@ -418,12 +410,15 @@ export default async function PoemPage({
       {hasRecommendedCategory || hasRecommendedPoet ? (
         <section className="mt-12">
           <h2 className="mb-6 text-2xl font-semibold">
-            {tPoems("recommendedReads")}
+            <T ns="Poems" k="recommendedReads" />
           </h2>
           {hasRecommendedCategory ? (
             <div className="mb-8">
               <h3 className="mb-4 text-xl font-semibold">
-                {tPoems("moreInCategory", { category: categoryLabel ?? "" })}
+                <LocalizedMoreInCategory
+                  nameAm={category?.name_am}
+                  nameEn={category?.name_en}
+                />
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {recommendedCategoryPoems.map(recommendationCard)}
@@ -433,7 +428,7 @@ export default async function PoemPage({
           {hasRecommendedPoet ? (
             <div>
               <h3 className="mb-4 text-xl font-semibold">
-                {tPoems("moreByPoet", { poet: poet?.name_am ?? "" })}
+                <T ns="Poems" k="moreByPoet" values={{ poet: poet?.name_am ?? "" }} />
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {recommendedPoetPoems.map(recommendationCard)}

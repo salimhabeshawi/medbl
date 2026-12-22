@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileCheck2, Flag, LayoutDashboard } from "lucide-react";
+import { FileCheck2, Flag, LayoutDashboard, ScrollText } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
  */
 export function ModerateNav() {
   const tMod = useTranslations("Moderate");
+  const tAudit = useTranslations("Audit");
   const pathname = usePathname();
 
   const links = [
@@ -34,6 +35,7 @@ export function ModerateNav() {
       icon: FileCheck2,
     },
     { href: "/moderate/reports", label: tMod("reportsTab"), icon: Flag },
+    { href: "/moderate/audit", label: tAudit("nav"), icon: ScrollText },
   ];
 
   return (

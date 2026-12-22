@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import { getFavoriteCounts } from "@/lib/favorites";
 import { optionList, type ListFilterOption } from "@/lib/filter-options";
-import { EmptyState } from "@/components/empty-state";
 import { ListFilters } from "@/components/list-filters";
 import {
   SubmissionActions,
@@ -17,9 +16,17 @@ import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/back-link";
 import { type ListSort } from "@/components/list-sort-select";
 import { SubmissionStatusFilters } from "@/components/submission-status-filters";
-import { getLocale, getTranslations } from "next-intl/server";
+import {
+  LocalizedDate,
+  LocalizedEmptyState,
+  LocalizedSubmissionPoet,
+  T,
+} from "@/components/i18n/localized";
 
-export const metadata: Metadata = { title: "My submissions" };
+export const metadata: Metadata = {
+  title: "My submissions",
+  robots: { index: false, follow: false },
+};
 
 function param(value?: string | string[]): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
@@ -50,7 +57,7 @@ type SubmissionRow = {
     | null;
 };
 
-function StatusBadge({ status, label }: { status: string; label: string }) {
+function StatusBadge({ status }: { status: string }) {
   return (
     <Badge
       variant={
@@ -61,7 +68,16 @@ function StatusBadge({ status, label }: { status: string; label: string }) {
             : "outline"
       }
     >
-      {label}
+      <T
+        ns="MySubmissions"
+        k={
+          status === "approved"
+            ? "approved"
+            : status === "rejected"
+              ? "rejected"
+              : "pending"
+        }
+      />
     </Badge>
   );
 }
@@ -96,9 +112,7 @@ export default async function MySubmissionsPage({
   ].includes(sortParam)
     ? (sortParam as ListSort)
     : "date_desc";
-  const locale = await getLocale();
   const supabase = await createClient();
-  const tSubs = await getTranslations("MySubmissions");
 
   const {
     data: { user },
@@ -160,11 +174,13 @@ export default async function MySubmissionsPage({
         name_am: string | null;
         name_en: string | null;
       }>(sub.categories);
-      const label =
-        locale === "am"
-          ? row?.name_am || row?.name_en
-          : row?.name_en || row?.name_am;
-      return { id: sub.category_id, label: label || sub.category_id };
+      const label = row?.name_am || row?.name_en;
+      return {
+        id: sub.category_id,
+        label: label || sub.category_id,
+        labelAm: row?.name_am ?? null,
+        labelEn: row?.name_en ?? null,
+      };
     }),
   );
   const poetOptions: ListFilterOption[] = optionList(
@@ -175,7 +191,7 @@ export default async function MySubmissionsPage({
       );
       return {
         id: sub.poet_id,
-        label: row?.name_am || row?.name_en || tSubs("unknownPoet"),
+        label: row?.name_am || row?.name_en || "",
       };
     }),
   );
@@ -208,38 +224,40 @@ export default async function MySubmissionsPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <BackLink fallbackHref="/">{tSubs("back")}</BackLink>
+      <BackLink fallbackHref="/home"><T ns="MySubmissions" k="back" /></BackLink>
       <div className="mb-10">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          {tSubs("eyebrow")}
+          <T ns="MySubmissions" k="eyebrow" />
         </p>
         <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {tSubs("title")}
+          <T ns="MySubmissions" k="title" />
         </h1>
         <p className="text-sm leading-7 text-muted-foreground">
-          {tSubs("subtitle")}
+          <T ns="MySubmissions" k="subtitle" />
         </p>
       </div>
 
       <section>
         <h2 className="mb-4 font-serif text-2xl font-semibold">
-          {tSubs("sectionTitle")}
+          <T ns="MySubmissions" k="sectionTitle" />
         </h2>
         <Link
           href="/submit"
           className="mb-4 inline-flex text-sm font-medium text-primary hover:underline"
         >
-          {tSubs("submitNew")}
+          <T ns="MySubmissions" k="submitNew" />
         </Link>
         {submissionsError ? (
-          <EmptyState
-            title={tSubs("errorTitle")}
-            description={submissionsError.message}
+          <LocalizedEmptyState
+            ns="MySubmissions"
+            titleKey="errorTitle"
+            descText={submissionsError.message}
           />
         ) : submissions.length === 0 ? (
-          <EmptyState
-            title={tSubs("emptyTitle")}
-            description={tSubs("emptyDesc")}
+          <LocalizedEmptyState
+            ns="MySubmissions"
+            titleKey="emptyTitle"
+            descKey="emptyDesc"
           />
         ) : (
           <>
@@ -266,9 +284,10 @@ export default async function MySubmissionsPage({
               />
             </div>
             {sortedSubmissions.length === 0 ? (
-              <EmptyState
-                title={tSubs("noMatchTitle")}
-                description={tSubs("noMatchDesc")}
+              <LocalizedEmptyState
+                ns="MySubmissions"
+                titleKey="noMatchTitle"
+                descKey="noMatchDesc"
               />
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -291,7 +310,7 @@ export default async function MySubmissionsPage({
                     poet: sub.poet_id
                       ? {
                           id: sub.poet_id,
-                          name_am: poet?.name_am ?? tSubs("unknownPoet"),
+                          name_am: poet?.name_am ?? poet?.name_en ?? "",
                           name_en: poet?.name_en ?? null,
                         }
                       : null,
@@ -306,27 +325,15 @@ export default async function MySubmissionsPage({
                           <div className="min-w-0">
                             <p className="font-medium">{sub.title}</p>
                             <p className="text-sm text-muted-foreground">
-                              {sub.proposed_poet_name_am
-                                ? tSubs("proposedPoet", {
-                                    name: sub.proposed_poet_name_am,
-                                  })
-                                : (poet?.name_am ??
-                                  poet?.name_en ??
-                                  tSubs("unknownPoet"))}{" "}
-                              · {new Date(sub.created_at).toLocaleDateString()}
+                              <LocalizedSubmissionPoet
+                                proposedNameAm={sub.proposed_poet_name_am}
+                                poetName={poet?.name_am ?? poet?.name_en}
+                              />{" "}
+                              · <LocalizedDate iso={sub.created_at} variant="numeric" />
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            <StatusBadge
-                              status={sub.status}
-                              label={
-                                sub.status === "approved"
-                                  ? tSubs("approved")
-                                  : sub.status === "rejected"
-                                    ? tSubs("rejected")
-                                    : tSubs("pending")
-                              }
-                            />
+                            <StatusBadge status={sub.status} />
                             {/* Edit and cancel exist only while the row is still
                               pending — an approved/rejected card is read-only. */}
                             {sub.status === "pending" ? (
@@ -339,7 +346,7 @@ export default async function MySubmissionsPage({
                         </div>
                         {sub.status === "rejected" && sub.rejection_reason ? (
                           <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                            {tSubs("reason")}: {sub.rejection_reason}
+                            <T ns="MySubmissions" k="reason" />: {sub.rejection_reason}
                           </p>
                         ) : null}
                       </CardContent>

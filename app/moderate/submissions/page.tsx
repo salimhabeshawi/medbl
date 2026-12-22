@@ -2,11 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import { SubmissionReview } from "@/components/submission-review";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { EmptyState } from "@/components/empty-state";
 import { BackLink } from "@/components/back-link";
 import type { CategorySelectRecord } from "@/components/category-select";
 import { AlertTriangle } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 
 export const metadata = { title: "Moderation — submissions" };
 
@@ -18,7 +17,6 @@ type PoetMatch = {
 
 export default async function ModerateSubmissionsPage() {
   const supabase = await createClient();
-  const tMod = await getTranslations("Moderate");
   const { data, error } = await supabase
     .from("poem_submissions")
     .select(
@@ -30,13 +28,13 @@ export default async function ModerateSubmissionsPage() {
   if (error) {
     return (
       <div>
-        <BackLink fallbackHref="/moderate">{tMod("backModeration")}</BackLink>
+        <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
         <h2 className="mb-6 font-serif text-2xl font-semibold">
-          {tMod("pendingHeading")}
+          <T ns="Moderate" k="pendingHeading" />
         </h2>
         <Alert variant="destructive">
           <AlertTriangle aria-hidden="true" />
-          <AlertTitle>{tMod("loadSubmissionsError")}</AlertTitle>
+          <AlertTitle><T ns="Moderate" k="loadSubmissionsError" /></AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       </div>
@@ -69,9 +67,9 @@ export default async function ModerateSubmissionsPage() {
 
   return (
     <div>
-      <BackLink fallbackHref="/moderate">{tMod("backModeration")}</BackLink>
+      <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
       <h2 className="mb-6 font-serif text-2xl font-semibold">
-        {tMod("pendingSubmissions", { count: submissions.length })}
+        <T ns="Moderate" k="pendingSubmissions" values={{ count: submissions.length }} />
       </h2>
       {submissions.length > 0 ? (
         <ul className="flex flex-col gap-4 sm:gap-5">
@@ -106,9 +104,10 @@ export default async function ModerateSubmissionsPage() {
           })}
         </ul>
       ) : (
-        <EmptyState
-          title={tMod("queueClear")}
-          description={tMod("queueClearDesc")}
+        <LocalizedEmptyState
+          ns="Moderate"
+          titleKey="queueClear"
+          descKey="queueClearDesc"
         />
       )}
     </div>

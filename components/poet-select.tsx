@@ -112,7 +112,7 @@ export function PoetSelect({
             onClick={deselect}
             variant="ghost"
             size="icon-sm"
-            aria-label="Clear selected poet"
+            aria-label={tSubmit("removeTag")}
           >
             <X className="size-4" />
           </Button>

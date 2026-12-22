@@ -1,0 +1,5 @@
+Contact: mailto:contact@medbl.et
+Expires: 2027-12-21T00:00:00.000Z
+Preferred-Languages: en, am
+Canonical: https://medbl.et/.well-known/security.txt
+Policy: https://medbl.et/terms

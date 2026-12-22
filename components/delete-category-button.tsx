@@ -4,6 +4,7 @@ import { useFormStatus } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { useTranslations } from "next-intl";
 
 /**
  * The delete button for one category row.
@@ -16,6 +17,7 @@ import { LoadingSpinner } from "@/components/loading-spinner";
  */
 export function DeleteCategoryButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
+  const tCommon = useTranslations("Common");
 
   return (
     <Button
@@ -25,7 +27,7 @@ export function DeleteCategoryButton({ label }: { label: string }) {
       disabled={pending}
       aria-busy={pending || undefined}
       className="h-8 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-      aria-label={`Delete ${label}`}
+      aria-label={`${tCommon("delete")} ${label}`}
     >
       {pending ? <LoadingSpinner /> : <Trash2 className="size-3.5" />}
     </Button>

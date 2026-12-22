@@ -33,6 +33,7 @@ export function UniversalSearch({
   mode = "poems",
   defaultValue = "",
   placeholder,
+  placeholderKey,
   categories = [],
   selectedCategory = "",
   syncCategoryToUrl = false,
@@ -40,6 +41,7 @@ export function UniversalSearch({
   mode?: "poems" | "poets";
   defaultValue?: string;
   placeholder?: string;
+  placeholderKey?: { ns: string; k: string };
   categories?: CategorySearchItem[];
   selectedCategory?: string;
   syncCategoryToUrl?: boolean;
@@ -49,11 +51,14 @@ export function UniversalSearch({
   const tPoems = useTranslations("Poems");
   const tPoets = useTranslations("Poets");
   const tCommon = useTranslations("Common");
+  const tPlaceholder = useTranslations(placeholderKey?.ns ?? "Search");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const searchPlaceholder = placeholder || tSearch("placeholder");
+  const searchPlaceholder =
+    placeholder ||
+    (placeholderKey ? tPlaceholder(placeholderKey.k) : tSearch("placeholder"));
 
   const [value, setValue] = useState(defaultValue);
   const [results, setResults] = useState<UniversalPoemResult[]>([]);
@@ -122,6 +127,10 @@ export function UniversalSearch({
     if (locale === "am") return item.name_am || item.name_en || "";
     return item.name_en || item.name_am || "";
   };
+  const selectedCategoryItem =
+    category === "all"
+      ? null
+      : categories.find((item) => item.id === category) ?? null;
 
   return (
     <form onSubmit={(event) => event.preventDefault()} className="w-full">
@@ -166,7 +175,11 @@ export function UniversalSearch({
                 aria-label={tPoems("filterCategory")}
                 className="mobile-filter-trigger h-11 min-h-11 w-11 shrink-0 justify-center pl-0 leading-none sm:w-full sm:justify-between sm:pl-9"
               >
-                <SelectValue placeholder={tPoems("allCategories")} />
+                <SelectValue placeholder={tPoems("allCategories")}>
+                  {selectedCategoryItem
+                    ? getCategoryLabel(selectedCategoryItem)
+                    : tPoems("allCategories")}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{tPoems("allCategories")}</SelectItem>

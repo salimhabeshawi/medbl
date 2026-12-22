@@ -1,14 +1,16 @@
+"use client";
+
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { Logo } from "@/components/brand/logo";
 
-export async function SiteFooter() {
-  const tFooter = await getTranslations("Footer");
+export function SiteFooter() {
+  const tFooter = useTranslations("Footer");
 
   return (
-    <footer className="border-t border-border bg-background py-8">
+    <footer className="site-footer border-t border-border bg-background py-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-2 px-4 text-center sm:px-6">
-        <Link href="/" aria-label="Medbl">
+        <Link href="/home" aria-label="Medbl">
           <Logo
             variant="lockup-horizontal"
             className="h-8 origin-left scale-125 text-foreground"
@@ -22,10 +24,10 @@ export async function SiteFooter() {
           aria-label="Legal"
         >
           <Link href="/terms" className="hover:text-primary hover:underline">
-            Terms
+            {tFooter("terms")}
           </Link>
           <Link href="/privacy" className="hover:text-primary hover:underline">
-            Privacy
+            {tFooter("privacy")}
           </Link>
         </nav>
       </div>

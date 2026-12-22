@@ -1,13 +1,12 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-
-// Only allow same-app relative paths as redirect targets.
-function internalPath(value: string | null): string | null {
-  if (!value) return null;
-  if (!value.startsWith("/") || value.startsWith("//")) return null;
-  return value;
-}
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import {
+  checkRateLimit,
+  formatRateLimitMessage,
+  getClientIp,
+} from "@/lib/rate-limit";
 
 const errorRedirect = (origin: string, message: string) =>
   NextResponse.redirect(
@@ -19,7 +18,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = searchParams.get("next");
 
-  if (!code) {
+  if (!code || code.length > 512) {
     return errorRedirect(
       origin,
       "Sign-in was not completed. Please try again.",
@@ -27,15 +26,26 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
+  const ip = await getClientIp();
+  const limit = await checkRateLimit(supabase, "oauthCallbackIp", ip);
+  if (!limit.allowed) {
+    const response = errorRedirect(
+      origin,
+      formatRateLimitMessage(limit.retryAfterSeconds),
+    );
+    response.headers.set("Retry-After", String(limit.retryAfterSeconds));
+    return response;
+  }
+
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     return errorRedirect(
       origin,
-      "Sign-in failed. Please try again.",
+      "Sign-in failed or the link has expired. Please try again.",
     );
   }
 
-  const target = internalPath(next) ?? "/";
+  const target = safeRedirectPath(next, "/home");
   return NextResponse.redirect(`${origin}${target}`);
 }

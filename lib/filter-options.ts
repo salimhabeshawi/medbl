@@ -8,8 +8,11 @@
 export type ListFilterOption = {
   /** The `category_id` / `poet_id` the filter compares against. */
   id: string;
-  /** Already localized display label (categories are bilingual). */
+  /** Already localized display label (fallback when bilingual fields absent). */
   label: string;
+  /** Optional bilingual labels so client dropdowns switch locale instantly. */
+  labelAm?: string | null;
+  labelEn?: string | null;
 };
 
 /**
@@ -20,11 +23,9 @@ export type ListFilterOption = {
 export function optionList(
   entries: (ListFilterOption | null)[],
 ): ListFilterOption[] {
-  const seen = new Map<string, string>();
+  const seen = new Map<string, ListFilterOption>();
   for (const entry of entries) {
-    if (entry && !seen.has(entry.id)) seen.set(entry.id, entry.label);
+    if (entry && !seen.has(entry.id)) seen.set(entry.id, entry);
   }
-  return [...seen.entries()]
-    .map(([id, label]) => ({ id, label }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+  return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
 }

@@ -1,12 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { getServerEnv } from "@/lib/env";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+  const env = getServerEnv();
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
       cookies: {
         getAll() {
@@ -33,14 +35,20 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
 
+  const pathname = request.nextUrl.pathname;
+  const isOAuthCallbackAtRoot =
+    pathname === "/" && request.nextUrl.searchParams.has("code");
+
   if (
     claims?.sub &&
-    (request.nextUrl.pathname.startsWith("/login") ||
-      request.nextUrl.pathname.startsWith("/signup"))
+    !isOAuthCallbackAtRoot &&
+    (pathname === "/" ||
+      pathname.startsWith("/login") ||
+      pathname.startsWith("/signup"))
   ) {
-    // signed-in users have no reason to see login/signup
+    // signed-in users go straight to app home instead of guest-only routes
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/home";
     const redirectResponse = NextResponse.redirect(url);
 
     for (const cookie of supabaseResponse.cookies.getAll()) {

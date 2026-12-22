@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useTheme, type Theme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,10 @@ const options: { value: Theme; key: string; icon: typeof Sun }[] = [
   { value: "system", key: "device", icon: Monitor },
 ];
 
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export function ThemeToggle({
   variant = "desktop",
 }: {
@@ -26,7 +31,18 @@ export function ThemeToggle({
 }) {
   const { theme, setTheme } = useTheme();
   const t = useTranslations("Common");
+  const mounted = useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
   const value = theme ?? "system";
+  const ActiveIcon =
+    !mounted || value === "system"
+      ? Monitor
+      : value === "dark"
+        ? Moon
+        : Sun;
 
   if (variant === "mobile") {
     return (
@@ -67,10 +83,9 @@ export function ThemeToggle({
           variant="outline"
           size="icon-sm"
           className="rounded-full border-border bg-background text-foreground"
-          aria-label="Theme"
+          aria-label={t("theme")}
         >
-          <Sun className="size-4 dark:hidden" aria-hidden="true" />
-          <Moon className="hidden size-4 dark:block" aria-hidden="true" />
+          <ActiveIcon className="size-4" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

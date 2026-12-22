@@ -1,28 +1,29 @@
 "use client";
 
-import { createContext, useContext, useState, useTransition } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { NextIntlClientProvider } from "next-intl";
-import { useRouter } from "next/navigation";
 
+export type AppLocale = "am" | "en";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Messages = Record<string, any>;
 
 type LocaleCtx = {
-  locale: string;
+  locale: AppLocale;
+  messages: Messages;
   switchLocale: (next: string) => void;
-  /**
-   * True while the server refresh triggered by a locale switch is still in
-   * flight. Consumers (the header's LanguageToggle) disable themselves and show
-   * a LoadingSpinner for its duration, so switching language on a slow
-   * connection reads as "working" instead of "broken".
-   */
-  isSwitching: boolean;
 };
 
 const LocaleContext = createContext<LocaleCtx>({
   locale: "am",
+  messages: {},
   switchLocale: () => {},
-  isSwitching: false,
 });
 
 export function useLocaleSwitch() {
@@ -40,32 +41,34 @@ export function LocaleProvider({
   messagesEn: Messages;
   children: React.ReactNode;
 }) {
-  const [locale, setLocale] = useState(initialLocale);
-  const [isSwitching, startSwitching] = useTransition();
-  const router = useRouter();
+  const startLocale: AppLocale = initialLocale === "en" ? "en" : "am";
+  const [locale, setLocale] = useState<AppLocale>(startLocale);
+  const localeRef = useRef<AppLocale>(startLocale);
 
-  function switchLocale(next: string) {
-    // 1. Persist so the server uses the right locale on next render
-    document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; SameSite=Lax`;
-    // 2. Update <html lang> for accessibility tools immediately
-    document.documentElement.lang = next;
-    // 3. Instant: swap messages in state — every useTranslations() call
-    //    re-renders in the same React flush, zero waiting.
-    setLocale(next);
-    // 4. Background: refresh server components (nav labels from SiteHeader,
-    //    page headings, etc.) without blocking the UI. The refresh runs INSIDE
-    //    this transition so `isSwitching` stays true until the new RSC payload
-    //    has actually been applied — that is what the toggle's spinner tracks.
-    startSwitching(() => {
-      router.refresh();
-    });
-  }
+  const switchLocale = useCallback((next: string) => {
+    const valid: AppLocale = next === "en" ? "en" : "am";
+    if (localeRef.current === valid) return;
+    localeRef.current = valid;
+    // 1. Update <html lang> immediately for fonts and assistive tech.
+    document.documentElement.lang = valid;
+    // 2. Swap locale & messages synchronously in React state — zero network round-trip.
+    setLocale(valid);
+    // 3. Persist cookie so future SSR loads and reloads start in the right locale.
+    document.cookie = `NEXT_LOCALE=${valid}; path=/; max-age=31536000; SameSite=Lax`;
+  }, []);
+
+  const messages = locale === "en" ? messagesEn : messagesAm;
+
+  const contextValue = useMemo<LocaleCtx>(
+    () => ({ locale, messages, switchLocale }),
+    [locale, messages, switchLocale],
+  );
 
   return (
-    <LocaleContext.Provider value={{ locale, switchLocale, isSwitching }}>
+    <LocaleContext.Provider value={contextValue}>
       <NextIntlClientProvider
         locale={locale}
-        messages={locale === "en" ? messagesEn : messagesAm}
+        messages={messages}
         timeZone="Africa/Addis_Ababa"
       >
         {children}

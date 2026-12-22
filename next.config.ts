@@ -3,8 +3,112 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
+const supabaseOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+      : "";
+  } catch {
+    return "";
+  }
+})();
+
+const turnstileOrigin = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  ? "https://challenges.cloudflare.com"
+  : "";
+
+const sentryOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SENTRY_DSN
+      ? new URL(process.env.NEXT_PUBLIC_SENTRY_DSN).origin
+      : "";
+  } catch {
+    return "";
+  }
+})();
+
+const connectSrc = [
+  "'self'",
+  supabaseOrigin,
+  supabaseOrigin ? supabaseOrigin.replace(/^https:/, "wss:") : "",
+  turnstileOrigin,
+  sentryOrigin,
+]
+  .filter(Boolean)
+  .join(" ");
+
+const scriptSrc = [
+  "'self'",
+  "'unsafe-inline'",
+  turnstileOrigin,
+]
+  .filter(Boolean)
+  .join(" ");
+
+const frameSrc = ["'self'", turnstileOrigin].filter(Boolean).join(" ");
+
+const cspReportOnly = [
+  "default-src 'self'",
+  `script-src ${scriptSrc}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob:${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+  "font-src 'self' data:",
+  `connect-src ${connectSrc}`,
+  `frame-src ${frameSrc}`,
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const securityHeaders = [
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=31536000; includeSubDomains",
+  },
+  {
+    key: "X-Content-Type-Options",
+    value: "nosniff",
+  },
+  {
+    key: "Referrer-Policy",
+    value: "strict-origin-when-cross-origin",
+  },
+  {
+    key: "Permissions-Policy",
+    value:
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+  },
+  {
+    key: "X-Frame-Options",
+    value: "DENY",
+  },
+  {
+    key: "Content-Security-Policy-Report-Only",
+    value: cspReportOnly,
+  },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: securityHeaders,
+      },
+      {
+        source: "/(moderate|profile|favorites|my-submissions|submit|auth)(.*)",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

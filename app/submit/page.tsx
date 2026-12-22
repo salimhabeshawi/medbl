@@ -9,9 +9,12 @@ import { BookOpen, Feather, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { BackLink } from "@/components/back-link";
 import { type CategorySelectRecord } from "@/components/category-select";
-import { getTranslations } from "next-intl/server";
+import { LocalizedOwnIntro, T } from "@/components/i18n/localized";
 
-export const metadata: Metadata = { title: "Submit a poem" };
+export const metadata: Metadata = {
+  title: "Submit a poem",
+  robots: { index: false, follow: false },
+};
 
 function param(value?: string | string[]): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
@@ -26,7 +29,6 @@ export default async function SubmitPage({
   if (!user) redirect("/login");
 
   const type = param((await searchParams).type);
-  const tSubmit = await getTranslations("Submit");
 
   const supabase = await createClient();
   const { data: categoryRows } = await supabase
@@ -54,15 +56,13 @@ export default async function SubmitPage({
 
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <BackLink fallbackHref="/submit">{tSubmit("selectPath")}</BackLink>
+        <BackLink fallbackHref="/submit"><T ns="Submit" k="selectPath" /></BackLink>
         <div className="mb-10 max-w-2xl">
           <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-            {tSubmit("myOwnPoem")}
+            <T ns="Submit" k="myOwnPoem" />
           </h1>
           <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-            {tSubmit("ownIntro", {
-              poet: poet?.name_am ?? poet?.name_en ?? tSubmit("linkedPoet"),
-            })}
+            <LocalizedOwnIntro poetName={poet?.name_am ?? poet?.name_en} />
           </p>
         </div>
         <OwnPoemForm poetId={poetId} categories={categories} />
@@ -83,13 +83,13 @@ export default async function SubmitPage({
 
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <BackLink fallbackHref="/submit">{tSubmit("selectPath")}</BackLink>
+        <BackLink fallbackHref="/submit"><T ns="Submit" k="selectPath" /></BackLink>
         <div className="mb-10 max-w-2xl">
           <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-            {tSubmit("anotherPoetPoem")}
+            <T ns="Submit" k="anotherPoetPoem" />
           </h1>
           <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-            {tSubmit("subtitle")}
+            <T ns="Submit" k="subtitle" />
           </p>
         </div>
         <SubmitPoemForm
@@ -104,10 +104,10 @@ export default async function SubmitPage({
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-10 max-w-2xl">
         <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {tSubmit("title")}
+          <T ns="Submit" k="title" />
         </h1>
         <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-          {tSubmit("subtitle")}
+          <T ns="Submit" k="subtitle" />
         </p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -119,7 +119,7 @@ export default async function SubmitPage({
               </div>
               <div>
                 <h2 className="mb-2 font-serif text-xl">
-                  {tSubmit("myOwnPoem")}
+                  <T ns="Submit" k="myOwnPoem" />
                 </h2>
               </div>
             </CardContent>
@@ -133,7 +133,7 @@ export default async function SubmitPage({
               </div>
               <div>
                 <h2 className="mb-2 font-serif text-xl">
-                  {tSubmit("anotherPoetPoem")}
+                  <T ns="Submit" k="anotherPoetPoem" />
                 </h2>
               </div>
             </CardContent>
@@ -141,7 +141,7 @@ export default async function SubmitPage({
         </Link>
       </div>
       <div className="mt-8 flex items-center gap-3 border-t border-border/70 pt-5 text-sm text-muted-foreground">
-        <ShieldCheck className="size-4 text-secondary" /> {tSubmit("subtitle")}
+        <ShieldCheck className="size-4 text-secondary" /> <T ns="Submit" k="subtitle" />
       </div>
     </div>
   );

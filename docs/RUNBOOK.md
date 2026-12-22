@@ -1,0 +1,43 @@
+# Medbl Security Runbook
+
+## 1. Roll back a Vercel deploy
+1. Vercel Dashboard → **Medbl** → **Deployments**.
+2. Locate the last known-good production deployment → **⋯ → Promote to Production**.
+3. Verify `bash scripts/security-smoke.sh https://medbl.et`.
+
+## 2. Bad database migration (forward-fix only)
+- Never edit or delete an already-applied migration.
+- Create a new migration: `npx supabase migration new fix_<issue>`.
+- Apply locally/staging first, verify, then push: `npx supabase db push`.
+
+## 3. Restore a deleted poem from `audit_log`
+See [restore-poem.md](./restore-poem.md).
+
+## 4. Disable signups quickly (under attack)
+1. Supabase Dashboard → **Authentication → Sign In / Providers → Email**.
+2. Temporarily toggle **Enable new user signups** OFF and save.
+3. Also enable/tighten Cloudflare Turnstile CAPTCHA and Vercel WAF rate-limit rules.
+
+## 5. Rotate every secret (order & impact)
+1. **Supabase DB password:** Dashboard → Settings → Database → Reset password → update GitHub Secret `SUPABASE_DB_URL` immediately. *(Breaks CLI/backup workflow until updated.)*
+2. **Supabase publishable key:** Only rotate if accidentally replaced with a secret key; update Vercel Production/Preview + redeploy.
+3. **Google OAuth client secret:** Google Cloud Console → APIs & Services → Credentials → rotate secret → immediately paste into Supabase Auth → Providers → Google. *(Brief login outage during swap.)*
+4. **Cloudflare Turnstile secret:** Cloudflare Dashboard → Turnstile → rotate → update Supabase Auth CAPTCHA secret; update `NEXT_PUBLIC_TURNSTILE_SITE_KEY` only if site key changed.
+5. **Upstash Redis token:** Upstash Console → rotate REST token → update Vercel env vars → redeploy. *(App falls back to Postgres rate limiter seamlessly during swap.)*
+6. **Sentry auth token:** Sentry → Auth Tokens → revoke & regenerate → update Vercel build env.
+7. **SMTP credentials:** SMTP provider → regenerate key → update Supabase Auth → SMTP settings.
+8. **Backup `age` keypair:** Generate new keypair (`age-keygen -o backup-key.txt`), store private key offline (password manager), update GitHub Secret `BACKUP_AGE_PUBLIC_KEY`. *(Keep old private key to decrypt prior backups.)*
+
+## 6. Compromised moderator or admin account
+1. Revoke all sessions in Supabase Dashboard → Authentication → Users → target user → **Sign out / Revoke**.
+2. Demote immediately via SQL: `select public.set_user_role('<user-uuid>', 'member');` (or direct SQL as DB owner if it was the last admin).
+3. Inspect `public.audit_log` for every action by `actor_id = '<user-uuid>'` over the compromise window and restore altered/deleted poems.
+4. Rotate credentials and enable 2FA on all staff accounts.
+
+## 7. Takedown / copyright / legal request
+- Inbox: `contact@medbl.et` (target acknowledgment ≤ 48h).
+- Record receipt date, poem ID/number, claimant, and evidence.
+- If credible: mark poem **disputed** immediately via `/moderate/reports` (adds public disputed badge while preserving record), verify ownership/source, then republish or permanently remove (always recoverable via `audit_log`).
+
+## 8. Outage communication template
+> "Medbl is currently experiencing intermittent availability. Our team is investigating and working to restore normal service. Thank you for your patience."

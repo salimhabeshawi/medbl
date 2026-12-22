@@ -6,7 +6,7 @@ import { FavoriteToggle } from "./favorite-toggle";
 import { PoemViewCount } from "./poem-view-count";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 export function FavoriteRow({
   poem,
@@ -19,6 +19,8 @@ export function FavoriteRow({
     title: string;
     body: string;
     category: string | null;
+    categoryAm?: string | null;
+    categoryEn?: string | null;
     tags: string[] | null;
     poem_number?: number | null;
   };
@@ -27,7 +29,14 @@ export function FavoriteRow({
   viewCount?: number;
 }) {
   const [hidden, setHidden] = useState(false);
+  const locale = useLocale();
   const tPoems = useTranslations("Poems");
+  const categoryLabel =
+    poem.categoryAm || poem.categoryEn
+      ? locale === "am"
+        ? poem.categoryAm || poem.categoryEn
+        : poem.categoryEn || poem.categoryAm
+      : poem.category;
 
   if (hidden) return null;
 
@@ -64,7 +73,7 @@ export function FavoriteRow({
         ) : null}
         <p className="whitespace-pre-line text-sm leading-6 text-muted-foreground">{poem.body.split(/\r?\n/).slice(0, 4).join("\n").trim()}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {poem.category ? <Badge variant="outline">{poem.category}</Badge> : null}
+          {categoryLabel ? <Badge variant="outline">{categoryLabel}</Badge> : null}
           {Array.isArray(poem.tags) && poem.tags.length > 0 ? (
             poem.tags.map((t: string) => (
               <Badge key={t} variant="secondary">#{t}</Badge>

@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ModerationDot } from "./moderation-dot";
 
 type LinkDef = {
   href: string;
-  label: string;
+  labelKey: string;
   dot?: boolean;
 };
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") {
-    return pathname === "/";
+  if (href === "/home") {
+    return pathname === "/home";
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -20,6 +21,7 @@ function isActive(pathname: string, href: string) {
 
 export function DesktopNav({ links }: { links: LinkDef[] }) {
   const pathname = usePathname();
+  const tNav = useTranslations("Nav");
 
   return (
     <nav className="hidden items-center gap-5 text-sm font-medium text-foreground md:flex lg:gap-7">
@@ -36,7 +38,7 @@ export function DesktopNav({ links }: { links: LinkDef[] }) {
                 : "inline-flex items-center gap-1.5 transition hover:text-primary"
             }
           >
-            {link.label}
+            {tNav(link.labelKey)}
             {link.dot ? <ModerationDot /> : null}
           </Link>
         );

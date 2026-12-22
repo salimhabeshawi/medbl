@@ -51,7 +51,10 @@ export function InstallAppPrompt() {
   if (!visible || !installEvent) return null;
 
   return (
-    <aside className="fixed inset-x-3 bottom-3 z-50 flex items-center gap-3 rounded-xl border border-primary/25 bg-card p-3 text-card-foreground shadow-xl md:hidden">
+    <aside
+      data-install-app-prompt
+      className="fixed inset-x-3 bottom-3 z-50 flex items-center gap-3 rounded-xl border border-primary/25 bg-card p-3 text-card-foreground shadow-xl md:hidden"
+    >
       <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <Download className="size-4" />
       </div>
