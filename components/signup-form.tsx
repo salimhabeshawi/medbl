@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
+import { TurnstileField } from "@/components/turnstile-widget";
 import { useTranslations } from "next-intl";
 
 export function SignupForm({
@@ -37,7 +38,7 @@ export function SignupForm({
           type="password"
           name="password"
           required
-          minLength={6}
+          minLength={8}
           autoComplete="new-password"
           className="rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
         />
@@ -61,6 +62,7 @@ export function SignupForm({
           </Link>
         </span>
       </label>
+      <TurnstileField />
       <SubmitButton
         className="w-full"
         disabled={!agreed}

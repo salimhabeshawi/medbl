@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/theme-provider";
 
 declare global {
@@ -14,6 +14,7 @@ declare global {
           language?: string;
           callback?: (token: string) => void;
           "expired-callback"?: () => void;
+          "error-callback"?: () => void;
         },
       ) => string;
       remove?: (id: string) => void;
@@ -36,7 +37,12 @@ export function TurnstileWidget({
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const onTokenRef = useRef(onToken);
   const { theme } = useTheme();
+
+  useEffect(() => {
+    onTokenRef.current = onToken;
+  }, [onToken]);
 
   useEffect(() => {
     if (!siteKey) {
@@ -56,37 +62,62 @@ export function TurnstileWidget({
         sitekey: siteKey,
         theme: theme === "dark" ? "dark" : theme === "light" ? "light" : "auto",
         language: "auto",
-        callback: (token) => onToken?.(token),
-        "expired-callback": () => onToken?.(""),
+        callback: (token) => onTokenRef.current?.(token),
+        "expired-callback": () => onTokenRef.current?.(""),
+        "error-callback": () => onTokenRef.current?.(""),
       });
     };
 
     if (window.turnstile) {
       renderWidget();
-      return;
-    }
+    } else {
+      let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
+      if (!script) {
+        script = document.createElement("script");
+        script.id = SCRIPT_ID;
+        script.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", renderWidget);
 
-    let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
-    if (!script) {
-      script = document.createElement("script");
-      script.id = SCRIPT_ID;
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
+      return () => {
+        script?.removeEventListener("load", renderWidget);
+        if (widgetIdRef.current && window.turnstile?.remove) {
+          window.turnstile.remove(widgetIdRef.current);
+          widgetIdRef.current = null;
+          onTokenRef.current?.("");
+        }
+      };
     }
-    script.addEventListener("load", renderWidget);
 
     return () => {
-      script?.removeEventListener("load", renderWidget);
       if (widgetIdRef.current && window.turnstile?.remove) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
+        onTokenRef.current?.("");
       }
     };
-  }, [siteKey, theme, onToken]);
+  }, [siteKey, theme]);
 
   if (!siteKey) return null;
 
   return <div ref={containerRef} className="my-2 flex justify-center" />;
+}
+
+/**
+ * Self-contained hidden input + Turnstile widget for forms that submit via
+ * Server Actions (including Server Component pages such as /login).
+ */
+export function TurnstileField({ name = "captcha_token" }: { name?: string }) {
+  const [token, setToken] = useState("");
+
+  return (
+    <>
+      <input type="hidden" name={name} value={token} />
+      <TurnstileWidget onToken={setToken} />
+    </>
+  );
 }
