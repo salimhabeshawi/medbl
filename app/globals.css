@@ -20,6 +20,15 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-status-verified: var(--status-verified);
+  --color-status-verified-foreground: var(--status-verified-foreground);
+  --color-status-verified-ink: var(--status-verified-ink);
+  --color-status-community: var(--status-community);
+  --color-status-community-foreground: var(--status-community-foreground);
+  --color-status-community-ink: var(--status-community-ink);
+  --color-status-disputed: var(--status-disputed);
+  --color-status-disputed-foreground: var(--status-disputed-foreground);
+  --color-status-disputed-ink: var(--status-disputed-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -56,6 +65,15 @@
   --accent-foreground: #2E2018;
   --destructive: #8B3A3A;
   --destructive-foreground: #FBF3E6;
+  --status-verified: #83B082;
+  --status-verified-foreground: #2E2018;
+  --status-verified-ink: #3E6942;
+  --status-community: #B6BA7A;
+  --status-community-foreground: #2E2018;
+  --status-community-ink: #5E6028;
+  --status-disputed: #8B3A3A;
+  --status-disputed-foreground: #FBF3E6;
+  --status-disputed-ink: #8B3A3A;
   --border: #D9C7AC;
   --input: #D9C7AC;
   --ring: #B5651D;
@@ -78,6 +96,15 @@
   --accent-foreground: #F7EBDD;
   --destructive: #D06A6A;
   --destructive-foreground: #241914;
+  --status-verified: #83B082;
+  --status-verified-foreground: #241914;
+  --status-verified-ink: #83B082;
+  --status-community: #B6BA7A;
+  --status-community-foreground: #241914;
+  --status-community-ink: #B6BA7A;
+  --status-disputed: #D06A6A;
+  --status-disputed-foreground: #241914;
+  --status-disputed-ink: #D06A6A;
   --border: #5A4234;
   --input: #5A4234;
   --ring: #D58A3A;
@@ -124,6 +151,21 @@ button:disabled {
 .content-card:hover {
   border-color: color-mix(in oklch, var(--primary), transparent 45%);
   background-color: color-mix(in oklch, var(--accent), transparent 45%);
+}
+
+.poem-preview-fade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 1.75rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 1.75rem),
+    transparent 100%
+  );
 }
 
 /* Latin headings in Lora; Amharic glyphs fall back to Noto Sans Ethiopic */
@@ -280,9 +322,47 @@ body:has(.marketing-landing) .marketing-landing header button span.font-bold {
 }
 
 body:has(.marketing-landing) .site-header,
-body:has(.marketing-landing) .site-footer,
 body:has(.marketing-landing) [data-install-app-prompt] {
   display: none;
+}
+
+.site-footer-compact {
+  display: flex;
+}
+
+.site-footer-full {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .site-footer-compact {
+    display: none;
+  }
+
+  .site-footer-full {
+    display: block;
+  }
+}
+
+/* Landing page keeps the full footer on mobile browsers too. */
+body:has(.marketing-landing) .site-footer-compact {
+  display: none;
+}
+
+body:has(.marketing-landing) .site-footer-full {
+  display: block;
+}
+
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen) {
+  .site-footer-compact,
+  body:has(.marketing-landing) .site-footer-compact {
+    display: flex;
+  }
+
+  .site-footer-full,
+  body:has(.marketing-landing) .site-footer-full {
+    display: none;
+  }
 }
 
 .landing-noise {
