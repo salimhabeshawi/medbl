@@ -3,6 +3,7 @@ import { login } from "@/app/actions";
 import { GoogleAuthButton } from "@/components/google-auth-button";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
+import { TurnstileField } from "@/components/turnstile-widget";
 import { Card, CardContent } from "@/components/ui/card";
 import { BackLink } from "@/components/back-link";
 import { T } from "@/components/i18n/localized";
@@ -65,6 +66,7 @@ export default async function LoginPage({
                   className="rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
                 />
               </label>
+              <TurnstileField />
               <SubmitButton
                 className="w-full"
                 pendingLabel={<T ns="Common" k="loading" />}

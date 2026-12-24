@@ -75,13 +75,22 @@ export async function login(formData: FormData) {
     );
   }
 
-  const { error } = await supabase.auth.signInWithPassword(data);
+  const captchaToken = String(formData.get("captcha_token") ?? "").trim();
+
+  const { error } = await supabase.auth.signInWithPassword({
+    ...data,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
+  });
 
   if (error) {
-    logSecurityEvent("auth_login_failed", {
-      route: "login",
-      code: (error as { code?: string }).code,
-    });
+    const code = (error as { code?: string }).code;
+    logSecurityEvent(
+      code === "captcha_failed" ? "auth_captcha_failed" : "auth_login_failed",
+      {
+        route: "login",
+        code,
+      },
+    );
     redirect(`/login?error=${encodeURIComponent(humanAuthError(error))}`);
   }
 
@@ -104,9 +113,18 @@ export async function signup(formData: FormData) {
     redirect(`/signup?error=${encodeURIComponent(rateLimitErr)}`);
   }
 
-  const { data: signUpData, error } = await supabase.auth.signUp(data);
+  const captchaToken = String(formData.get("captcha_token") ?? "").trim();
+
+  const { data: signUpData, error } = await supabase.auth.signUp({
+    ...data,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
+  });
 
   if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === "captcha_failed") {
+      logSecurityEvent("auth_captcha_failed", { route: "signup", code });
+    }
     redirect(`/signup?error=${encodeURIComponent(humanAuthError(error))}`);
   }
 
