@@ -3,14 +3,14 @@
 ## Executive Summary
 Medbl's database, application, and operational security posture has been substantially hardened on branch `security-hardening`. All P0 database exposure issues found in the live production catalog (`hnyuperzyvewzoorhexe`)—excessive `TRUNCATE`/`REFERENCES`/`TRIGGER` grants, missing report ownership checks, executable trigger functions, unpinned `search_path`, unescaped `ILIKE` wildcards, unclamped RPC limits, and absent CHECK constraints/caps—are now **FIXED and verified live**. Remaining gates before flipping to full public launch are manual dashboard tasks (especially `auth_leaked_password_protection`, custom SMTP, branch protection, and off-site backup secrets) and a dedicated `next` minor upgrade PR.
 
-**Launch Recommendation:** **CONDITIONAL GO** — safe to launch once the high-priority manual items in [manual-checklist.md](./manual-checklist.md) (especially Supabase Auth SMTP, leaked-password protection, redirect allow-list, and backup secrets) are completed and **CHECKPOINT C** confirms zero CSP Report-Only violations.
+**Launch Recommendation:** **GO** — all P0 database, application, auth, CAPTCHA, SMTP, DNS (SPF/DKIM/DMARC/CAA), WAF, branch protection, and encrypted daily R2 backup controls are **live and verified**, and CSP is now **enforcing** after CHECKPOINT C. Remaining items are non-blocking follow-ups (`next` minor upgrade PR, optional restore drill, `auth_leaked_password_protection` if upgrading to Supabase Pro, and cleaning up the pre-existing `20260909000000_fix_like_counts.sql` replay issue).
 
 ## Findings Register (Summary)
 | ID | Title | Severity | Status | Evidence / Fix |
 |---|---|---|---|---|
 | SEC-001 | `supabase/.temp/*` tracked & `.gitignore` blocked `.env.example` | P0 | **FIXED** | Commit `7471cab` |
 | SEC-002 | Missing `lib/env.ts` & `server-only` guards | P0 | **FIXED** | `lib/env.ts`, `lib/env.client.ts`, `server-only` imports (`7471cab`) |
-| SEC-003 | Missing security headers & CSP | P0 | **MITIGATED (Report-Only → CHECKPOINT C)** | `next.config.ts`, `docs/security/csp.md` |
+| SEC-003 | Missing security headers & CSP | P0 | **FIXED (enforcing)** | `next.config.ts`, `docs/security/csp.md` |
 | SEC-004 | Missing DB `CHECK` constraints, caps, and RPC `p_limit` clamps | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` |
 | SEC-005 | 4 DB functions with mutable `search_path` + executable trigger funcs | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` |
 | SEC-006 | `pg_trgm` in `public` schema | P1 | **DECISION-NEEDED** | Documented in `db-audit.md` (test local first) |
@@ -20,7 +20,7 @@ Medbl's database, application, and operational security posture has been substan
 | SEC-010 | Unused `supabase/functions/test/` (`verify_jwt = false`) | P1 | **DECISION-NEEDED** | Documented in `dependencies.md` |
 | SEC-011 | Missing `audit_log` & user ban enforcement | P1 | **FIXED (live verified)** | `20261221020000_audit_bans_privacy.sql`, `/moderate/audit` |
 | SEC-012 | Missing `delete_my_account()` & `export_my_data()` | P0/P1 | **FIXED (live verified)** | `20261221020000_audit_bans_privacy.sql`, `PrivacyDataPanel` |
-| SEC-013 | `auth_leaked_password_protection` disabled | P1 | **MANUAL** | `manual-checklist.md` §1 |
+| SEC-013 | `auth_leaked_password_protection` disabled | P1 | **PLAN-GATED (Supabase Pro)** | `manual-checklist.md` §1 |
 | SEC-014 | View-count increment ran in SSR render | P1 | **FIXED** | `POST /api/poems/[id]/view` + `PoemViewTracker` |
 | SEC-015 | Missing `security.txt`, `SECURITY.md`, `robots.ts`, `noindex` | P1 | **FIXED** | Added files + metadata + `X-Robots-Tag` |
 | SEC-016 | Missing pgTAP tests, CI, encrypted backups, runbooks | P0/P1 | **FIXED** (backup secrets pending manual setup) | `supabase/tests/`, `.github/workflows/`, `docs/RUNBOOK.md` |
@@ -44,7 +44,9 @@ Medbl's database, application, and operational security posture has been substan
 - `increment_poem_view` remains callable via Data API as a soft metric; hardened in the web route with `isbot`, 6h `HttpOnly` cookie, Origin check, and rate limit.
 - `poems.submitted_by` / `poets.created_by` / `categories.created_by` UUIDs remain publicly selectable (no emails/PII exposed).
 - Docker socket is unavailable to the agent shell, so `supabase start` / pgTAP execution and `supabase db dump` backup must be run on your workstation or in GitHub Actions CI.
-- **CSP is currently `Report-Only`** — verify zero console violations across all flows before switching to enforcing mode at **CHECKPOINT C**.
+- **CSP is enforcing** (`Content-Security-Policy` in `next.config.ts`); `'unsafe-inline'` remains for scripts due to Next.js 16 static optimization trade-off documented in `docs/security/csp.md`.
+- `auth_leaked_password_protection` requires Supabase Pro; revisit on plan upgrade.
+- Automated encrypted daily backups (`backup.yml`) run at `02:00 UTC` into Cloudflare R2 (`medbl-backups`); schedule one local restore drill with offline `~/medbl-backup.key`.
 
 ## Rollback Notes
 - **Vercel deploy:** Promote previous production deployment in Vercel Dashboard.
