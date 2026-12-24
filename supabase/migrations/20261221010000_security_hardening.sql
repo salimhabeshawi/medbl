@@ -17,9 +17,17 @@ alter default privileges in schema public revoke truncate, references, trigger o
 
 -- 2. Lock down internal/trigger/test functions
 revoke all on function public.handle_new_user() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
-revoke all on function public.test_round_numeric() from public, anon, authenticated;
-alter function public.test_round_numeric() set search_path = public, pg_temp;
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.test_round_numeric()') is not null then
+    revoke all on function public.test_round_numeric() from public, anon, authenticated;
+    alter function public.test_round_numeric() set search_path = public, pg_temp;
+  end if;
+end;
+$$;
 
 -- 3. Fix reports insert policy (was deprecated auth.role() with no ownership check)
 drop policy if exists reports_insert_authenticated on public.reports;
