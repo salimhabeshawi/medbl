@@ -36,7 +36,7 @@ Medbl's database, application, and operational security posture has been substan
 2. `20261221010000_security_hardening.sql` — table privilege revokes, locked trigger/test funcs, fixed `reports` policy, pinned `search_path`, escaped `ILIKE`, clamped limits, 16 `CHECK` constraints, per-user cap triggers.
 3. `20261221020000_audit_bans_privacy.sql` — `audit_log` + trigger, ban columns/policies/`ban_user`/`unban_user`, `set_user_role`, `export_my_data`, `delete_my_account`.
 4. `20261224000000_move_pg_trgm_to_extensions.sql` — moved `pg_trgm` into `extensions` and schema-qualified `match_poets()` / `search_poems()` (`match_poets` now filters `score >= 0.2` directly without setting the session GUC).
-- Fixed `::numeric` casts in `20260909000000_fix_like_counts.sql` so clean migration replay succeeds in `CI/database`.
+- Fixed `::numeric` casts in `20260909000000_fix_like_counts.sql` and `20260909010000_featured_poets_liked_poem_count.sql` so clean migration replay succeeds in `CI/database`.
 
 ## Dependencies Added (Exact-Pinned)
 - `zod@4.6.7`, `server-only@0.0.1`, `isbot@5.2.6` (all MIT).

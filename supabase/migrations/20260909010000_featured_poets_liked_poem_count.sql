@@ -55,26 +55,30 @@ as $$
     round(coalesce(favorites_per_poem, 0), 2)                                   as favorites_per_poem,
     -- Log-scale percentage (0 % = no likes, 100 % = most-liked poet).
     round(
-      case
-        when max(favorite_count) over () = 0 then 0
-        else 100.0
-             * ln(1 + favorite_count::numeric)
-             / nullif(ln(1 + max(favorite_count) over ()), 0)
-      end,
+      (
+        case
+          when max(favorite_count) over () = 0 then 0
+          else 100.0
+               * ln(1 + favorite_count::numeric)
+               / nullif(ln(1 + (max(favorite_count) over ())::numeric), 0)
+        end
+      )::numeric,
       1
     )                                                                            as favorites_per_poem_percent,
     -- Ranking score: 40 % poem output + 60 % total likes, both log-scaled.
     round(
-      coalesce(
-        0.4 * ln(1 + poem_count::numeric)
-            / nullif(ln(1 + max(poem_count) over ()), 0),
-        0
-      )
-      + coalesce(
-        0.6 * ln(1 + favorite_count::numeric)
-            / nullif(ln(1 + max(favorite_count) over ()), 0),
-        0
-      ),
+      (
+        coalesce(
+          0.4 * ln(1 + poem_count::numeric)
+              / nullif(ln(1 + (max(poem_count) over ())::numeric), 0),
+          0
+        )
+        + coalesce(
+          0.6 * ln(1 + favorite_count::numeric)
+              / nullif(ln(1 + (max(favorite_count) over ())::numeric), 0),
+          0
+        )
+      )::numeric,
       4
     )                                                                            as featured_score
   from poet_stats
