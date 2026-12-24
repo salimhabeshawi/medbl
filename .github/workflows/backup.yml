@@ -48,12 +48,14 @@ jobs:
           RCLONE_CONFIG_REMOTE_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
           RCLONE_CONFIG_REMOTE_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
           RCLONE_CONFIG_REMOTE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_REMOTE_REGION: auto
+          RCLONE_CONFIG_REMOTE_NO_CHECK_BUCKET: "true"
           BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
         run: |
           set -euo pipefail
-          rclone copy "$BACKUP_FILE" "remote:${BACKUP_BUCKET}/daily/"
+          rclone copy --s3-no-check-bucket "$BACKUP_FILE" "remote:${BACKUP_BUCKET}/daily/"
           if [ "$(date -u +%d)" = "01" ]; then
-            rclone copy "$BACKUP_FILE" "remote:${BACKUP_BUCKET}/monthly/"
+            rclone copy --s3-no-check-bucket "$BACKUP_FILE" "remote:${BACKUP_BUCKET}/monthly/"
           fi
-          rclone delete --min-age 30d "remote:${BACKUP_BUCKET}/daily/"
-          rclone delete --min-age 365d "remote:${BACKUP_BUCKET}/monthly/"
+          rclone delete --s3-no-check-bucket --min-age 30d "remote:${BACKUP_BUCKET}/daily/"
+          rclone delete --s3-no-check-bucket --min-age 365d "remote:${BACKUP_BUCKET}/monthly/"
