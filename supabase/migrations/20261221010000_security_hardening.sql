@@ -14,6 +14,8 @@
 -- 1. Table privileges (RLS does NOT protect TRUNCATE, REFERENCES, or TRIGGER)
 revoke truncate, references, trigger on all tables in schema public from public, anon, authenticated;
 alter default privileges in schema public revoke truncate, references, trigger on tables from public, anon, authenticated;
+-- Ensure poems has no INSERT grant on fresh replays (matches live production state)
+revoke insert on public.poems from public, anon, authenticated;
 
 -- 2. Lock down internal/trigger/test functions
 revoke all on function public.handle_new_user() from public, anon, authenticated;
