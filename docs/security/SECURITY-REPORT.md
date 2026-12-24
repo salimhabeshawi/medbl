@@ -13,11 +13,11 @@ Medbl's database, application, and operational security posture has been substan
 | SEC-003 | Missing security headers & CSP | P0 | **FIXED (enforcing)** | `next.config.ts`, `docs/security/csp.md` |
 | SEC-004 | Missing DB `CHECK` constraints, caps, and RPC `p_limit` clamps | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` |
 | SEC-005 | 4 DB functions with mutable `search_path` + executable trigger funcs | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` |
-| SEC-006 | `pg_trgm` in `public` schema | P1 | **DECISION-NEEDED** | Documented in `db-audit.md` (test local first) |
+| SEC-006 | `pg_trgm` in `public` schema | P1 | **FIXED (live verified)** | `20261224000000_move_pg_trgm_to_extensions.sql` |
 | SEC-007 | Missing error boundaries & raw DB errors | P0 | **FIXED** | `app/error.tsx`, `app/global-error.tsx`, route boundaries, `lib/errors.ts`, `lib/logger.ts` |
 | SEC-008 | Open-redirect helper gaps | P0 | **FIXED** | `lib/safe-redirect.ts` + `tests/security.test.mjs` |
 | SEC-009 | Missing `/forgot-password` & `/reset-password` + Google-only UI | P0 | **FIXED** | Recovery routes + Profile provider check |
-| SEC-010 | Unused `supabase/functions/test/` (`verify_jwt = false`) | P1 | **DECISION-NEEDED** | Documented in `dependencies.md` |
+| SEC-010 | Unused `supabase/functions/test/` (`verify_jwt = false`) | P1 | **FIXED** | Deleted scaffold, `[functions.test]`, and `@supabase/server` |
 | SEC-011 | Missing `audit_log` & user ban enforcement | P1 | **FIXED (live verified)** | `20261221020000_audit_bans_privacy.sql`, `/moderate/audit` |
 | SEC-012 | Missing `delete_my_account()` & `export_my_data()` | P0/P1 | **FIXED (live verified)** | `20261221020000_audit_bans_privacy.sql`, `PrivacyDataPanel` |
 | SEC-013 | `auth_leaked_password_protection` disabled | P1 | **PLAN-GATED (Supabase Pro)** | `manual-checklist.md` §1 |
@@ -29,12 +29,14 @@ Medbl's database, application, and operational security posture has been substan
 | SEC-019 | `TRUNCATE/REFERENCES/TRIGGER` granted to `anon`/`authenticated` | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` (0 rows left) |
 | SEC-020 | `reports_insert_authenticated` missing `auth.uid() = reported_by` | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` |
 | SEC-021 | `get_poems_page` / `list_poets` unescaped `ILIKE` wildcards | P0 | **FIXED (live verified)** | `20261221010000_security_hardening.sql` |
-| SEC-022 | `npm audit --omit=dev`: `next@16.3.1` & transitive advisories | P1 | **DECISION-NEEDED** | `docs/security/dependencies.md` (upgrade PR) |
+| SEC-022 | `npm audit --omit=dev`: `next@16.3.1` critical advisory | P1 | **FIXED (`next@16.5.3`)** | Upgraded `next` & `eslint-config-next` (`next vuln: NONE`) |
 
 ## Migrations Applied to Production (`hnyuperzyvewzoorhexe`)
 1. `20261221000000_rate_limits.sql` — distributed Postgres rate-limit table & atomic RPC.
 2. `20261221010000_security_hardening.sql` — table privilege revokes, locked trigger/test funcs, fixed `reports` policy, pinned `search_path`, escaped `ILIKE`, clamped limits, 16 `CHECK` constraints, per-user cap triggers.
 3. `20261221020000_audit_bans_privacy.sql` — `audit_log` + trigger, ban columns/policies/`ban_user`/`unban_user`, `set_user_role`, `export_my_data`, `delete_my_account`.
+4. `20261224000000_move_pg_trgm_to_extensions.sql` — moved `pg_trgm` into `extensions` and schema-qualified `match_poets()` / `search_poems()` (`match_poets` now filters `score >= 0.2` directly without setting the session GUC).
+- Fixed `::numeric` casts in `20260909000000_fix_like_counts.sql` so clean migration replay succeeds in `CI/database`.
 
 ## Dependencies Added (Exact-Pinned)
 - `zod@4.6.7`, `server-only@0.0.1`, `isbot@5.2.6` (all MIT).
