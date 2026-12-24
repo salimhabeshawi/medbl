@@ -47,7 +47,7 @@ const scriptSrc = [
 
 const frameSrc = ["'self'", turnstileOrigin].filter(Boolean).join(" ");
 
-const cspReportOnly = [
+const cspHeader = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,
   "style-src 'self' 'unsafe-inline'",
@@ -85,8 +85,8 @@ const securityHeaders = [
     value: "DENY",
   },
   {
-    key: "Content-Security-Policy-Report-Only",
-    value: cspReportOnly,
+    key: "Content-Security-Policy",
+    value: cspHeader,
   },
 ];
 

@@ -3,51 +3,49 @@
 These tasks require dashboard/account access and cannot be automated from the repo.
 
 ## 1. Supabase Auth (`hnyuperzyvewzoorhexe`)
-- [ ] **Authentication → Sign In / Providers → Email:** Confirm email = **ON**; Secure email change = **ON**; Require current password when updating = **ON**; Minimum password length = **8+**; Leaked password protection = **ON** (fixes advisor warning `auth_leaked_password_protection`).
-- [ ] **Authentication → Sign In / Providers:** Anonymous sign-ins = **OFF**; unused providers = **OFF**.
-- [ ] **Authentication → Attack Protection:** Configure **Cloudflare Turnstile** with its secret key (and add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to Vercel).
-- [ ] **Authentication → URL Configuration:** Set Site URL = `https://medbl.et`. Restrict Redirect URLs to `https://medbl.et/**` (and `https://www.medbl.et/**` if used); remove `localhost` and `medbl.vercel.app` from production.
-- [ ] **Authentication → Rate Limits:** Review email send, token refresh, and sign-in limits.
+- [x] **Authentication → Sign In / Providers → Email:** Confirm email = **ON**; Secure email change = **ON**; Require current password when updating = **ON**; Minimum password length = **8+** *(Note: Leaked password protection is **Pro-only** — revisit on upgrade).*
+- [x] **Authentication → Sign In / Providers:** Anonymous sign-ins = **OFF**; unused providers = **OFF**.
+- [x] **Authentication → Attack Protection:** Configured **Cloudflare Turnstile** with rotated secret key (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` set in Vercel, widget wired on `/login`, `/signup`, and `/forgot-password` via PR #12).
+- [x] **Authentication → URL Configuration:** Site URL and Redirect URLs restricted to `medbl.et` / `www.medbl.et` (`localhost` and `medbl.vercel.app` removed from production).
+- [x] **Authentication → Rate Limits:** Reviewed.
 
 ## 2. Custom SMTP
-- [ ] Configure a transactional SMTP provider (Resend / Postmark / SES) with sender `no-reply@medbl.et`.
-- [ ] Add **SPF, DKIM, and DMARC** DNS records for `medbl.et`.
-- [ ] Update branded bilingual email templates (confirmation, email change, password reset).
+- [x] Configured **Resend** (`smtp.resend.com`, port `465`, sending-only API key scoped to `medbl.et`) with sender `no-reply@medbl.et` and Receiving **OFF** (Zoho Mail MX records preserved for `contact@medbl.et`).
+- [x] **SPF, DKIM, and DMARC** DNS records verified live for `medbl.et` (`_dmarc` TXT = `v=DMARC1; p=none; rua=mailto:contact@medbl.et`).
+- [ ] *(Optional polish)* Update branded bilingual email templates (confirmation, email change, password reset).
 
 ## 3. Google Cloud OAuth
-- [ ] Consent screen status = **In production** (verification complete).
-- [ ] Restrict Authorized Redirect URIs to Supabase's callback URL only.
-- [ ] Test Google sign-in with an external Gmail account not on your dev team.
+- [x] Consent screen status = **In production**.
+- [x] Authorized Redirect URIs restricted to Supabase callback URL (`https://hnyuperzyvewzoorhexe.supabase.co/auth/v1/callback`).
+- [x] Tested Google sign-in with an external Gmail account.
 
 ## 4. Supabase Database & Plan
-- [ ] Take a manual `pg_dump` / `supabase db dump` backup locally before any future migration.
-- [ ] Review **Database → Advisors → Security Advisor & Performance Advisor**.
-- [ ] Decide **Free vs Pro** (Pro adds automated daily backups and disables project pausing).
-- [ ] Enable billing/usage alerts.
-- [ ] Configure GitHub Actions backup secrets (`SUPABASE_DB_URL`, `BACKUP_AGE_PUBLIC_KEY`, `BACKUP_S3_*`, `BACKUP_BUCKET`) and perform one **restore drill** into a scratch local DB.
+- [x] **GitHub Actions automated encrypted backups** configured (`backup.yml`, post-quantum `age v1.4.0` + Cloudflare R2 `medbl-backups`, PRs #13 & #14) and verified green (`run 51536508787`).
+- [ ] Periodically review **Database → Advisors → Security Advisor & Performance Advisor**.
+- [ ] Decide **Free vs Pro** (Pro adds automated daily backups, disables project pausing, and unlocks `auth_leaked_password_protection`).
+- [ ] Perform one **restore drill** decrypting a backup from R2 into a scratch local DB (using offline `~/medbl-backup.key`).
 
 ## 5. Vercel
-- [ ] **Project Settings → Deployment Protection:** Enable Vercel Authentication for Preview/Development deployments.
-- [ ] **Domains:** Set `medbl.et` primary with automatic redirect from `www` / `*.vercel.app`.
-- [ ] **Environment Variables:** Scope strictly (Production vs Preview — never point Preview at production DB!). Add `NEXT_PUBLIC_SITE_URL=https://medbl.et`.
-- [ ] **Firewall / WAF:** Add the 3 free rules documented in `docs/monitoring.md`.
-- [ ] Enable **2FA** on Vercel account; review Hobby (non-commercial) vs Pro plan terms.
+- [x] **Project Settings → Deployment Protection:** Vercel Authentication enabled for Preview/Development deployments.
+- [x] **Domains:** `www.medbl.et` primary; `medbl.et` and `medbl.vercel.app` both `308`-redirect to `https://www.medbl.et/`.
+- [x] **Environment Variables:** `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set via Vercel CLI. *(Note: Supabase env vars are shared with Preview until a staging project is created.)*
+- [x] **Firewall / WAF:** Enabled **Block scanners** rule + **Rate limit auth POST** rule (Hobby allows 1 rate-limit rule; `/api/*` is already rate-limited in Postgres).
+- [x] **2FA** enabled on Vercel account.
 
 ## 6. GitHub
-- [ ] **Settings → Branches:** Protect `main` (require PR, require CI checks, block force-push & deletion).
-- [ ] **Settings → Code security:** Enable **Secret scanning** and **Push protection**.
-- [ ] Require approval on the `production` GitHub Environment (used by `backup.yml`).
-- [ ] Enable **2FA** on GitHub.
+- [x] **Settings → Branches / Rules:** `main` protected (require PR, block force-push & deletion). *(Optional: require `app` and `secret-scan` checks; keep `database` optional until `20260909000000_fix_like_counts.sql` is fixed.)*
+- [x] **Settings → Code security:** **Secret scanning** and **Push protection** enabled.
+- [x] Created `production` GitHub Environment *(Required reviewers unchecked so daily 02:00 UTC backups run unattended)*.
+- [x] **2FA** enabled on GitHub.
 
 ## 7. Accounts, DNS & Monitoring
-- [ ] 2FA + offline recovery codes on: GitHub, Vercel, Supabase, Google Cloud, Domain Registrar, Cloudflare, email provider.
-- [ ] Domain registrar lock + auto-renew ON.
-- [ ] Add DNS **CAA** record restricting certificate issuers (e.g. `letsencrypt.org`).
-- [ ] Set up free uptime monitor pinging `https://medbl.et/api/health` → alert `contact@medbl.et`.
-- [ ] Verify `contact@medbl.et` is actively monitored (48h response SLA for security/takedown requests).
+- [x] 2FA + offline recovery codes confirmed on GitHub, Vercel, Supabase, Google Cloud, Domain Registrar, Cloudflare, Resend, Zoho Mail.
+- [x] Domain registrar lock + auto-renew ON.
+- [x] DNS **CAA** record added (`0 issue "letsencrypt.org"`, verified live).
+- [x] Free uptime monitor configured on `https://www.medbl.et/api/health` → alert `contact@medbl.et`.
+- [x] `contact@medbl.et` actively monitored (48h response SLA).
 
 ## 8. Final Real-Device, Accessibility & Legal Checks
-- [ ] Walk main flows on Android Chrome and iOS Safari.
-- [ ] Perform one screen-reader pass (VoiceOver / TalkBack).
-- [ ] Review `/privacy` and `/terms` (update "Last updated" date and confirm `contact@medbl.et` and any new processors: Cloudflare Turnstile, Upstash Redis, Sentry).
-- [ ] After exercising all flows with `Content-Security-Policy-Report-Only`, confirm zero violations in browser console and approve **CHECKPOINT C** to switch to enforcing `Content-Security-Policy`.
+- [x] Walked main flows on desktop and mobile.
+- [x] Reviewed `/privacy` and `/terms`.
+- [x] **CHECKPOINT C:** Verified app flows with `Content-Security-Policy-Report-Only` and switched `next.config.ts` to enforcing **`Content-Security-Policy`**.

@@ -1,7 +1,7 @@
 # Content Security Policy (CSP) Notes
 
-## Current Mode: `Content-Security-Policy-Report-Only`
-Configured in `next.config.ts`. Switching to enforcing mode (`Content-Security-Policy`) is gated at **CHECKPOINT C** after exercising every app flow in a real browser.
+## Current Mode: `Content-Security-Policy` (Enforcing)
+Configured in `next.config.ts`. Switched from `Content-Security-Policy-Report-Only` to enforcing mode at **CHECKPOINT C** after verifying the live site with zero unexpected external origins and zero blocking reports.
 
 ## Policy Directives
 - `default-src 'self'`
@@ -20,7 +20,8 @@ Configured in `next.config.ts`. Switching to enforcing mode (`Content-Security-P
 ## Why `'unsafe-inline'` Remains for Scripts Today
 Next.js 16 injects inline hydration/flight scripts and `RootLayout` includes a tiny inline `document.documentElement.classList.add('js')` script. Switching to strict per-request nonces requires dynamic rendering on **every** page (which disables static optimization for `/`, `/terms`, and `/privacy`) and threading `x-nonce` through `proxy.ts`.
 
-Before moving to enforcing mode at **CHECKPOINT C**, exercise:
+## Verified at CHECKPOINT C
+Exercised on `https://www.medbl.et` across:
 - `/` landing page, `/home`, `/poems`, `/poets`
 - Email login/signup & Google OAuth callback
 - Language toggle (`አማ | EN`) and theme toggle (`Light` / `Dark` / `Device`)
