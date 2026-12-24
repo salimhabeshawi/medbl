@@ -60,7 +60,9 @@ select is(
   'anon cannot execute handle_new_user'
 );
 select is(
-  has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE'),
+  case when to_regprocedure('public.rls_auto_enable()') is null then false
+       else has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE')
+  end,
   false,
   'anon cannot execute rls_auto_enable'
 );
