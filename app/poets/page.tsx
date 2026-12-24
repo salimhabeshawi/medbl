@@ -172,7 +172,7 @@ export default async function PoetsPage({
                     ) : null}
                   </div>
                   {poet.verified ? (
-                    <Badge variant="secondary" className="mt-3">
+                    <Badge variant="verified" className="mt-3">
                       <T ns="Poets" k="verified" />
                     </Badge>
                   ) : null}

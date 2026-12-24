@@ -29,8 +29,12 @@ export type PoemCardData = {
   viewCount?: number | null;
 };
 
-function firstFourLines(body: string): string {
-  return body.split(/\r?\n/).slice(0, 4).join("\n").trim();
+function getPoemPreview(body: string): { text: string; hasMore: boolean } {
+  const lines = body.trimEnd().split(/\r?\n/);
+  return {
+    text: lines.slice(0, 4).join("\n").trim(),
+    hasMore: lines.length > 4,
+  };
 }
 
 export function PoemCard({
@@ -128,11 +132,20 @@ export function PoemCard({
             {tPoems("by")} {poem.poetName}
           </p>
         ) : null}
-        {poem.body ? (
-          <p className="whitespace-pre-line text-sm leading-6 text-muted-foreground">
-            {firstFourLines(poem.body)}
-          </p>
-        ) : null}
+        {poem.body ? (() => {
+          const preview = getPoemPreview(poem.body);
+          return (
+            <p
+              className={
+                preview.hasMore
+                  ? "poem-preview-fade whitespace-pre-line text-sm leading-6 text-muted-foreground"
+                  : "whitespace-pre-line text-sm leading-6 text-muted-foreground"
+              }
+            >
+              {preview.text}
+            </p>
+          );
+        })() : null}
         <div className="flex flex-wrap gap-2">
           {renderAttribution(poem.attribution_status)}
           {displayCategory ? (

@@ -71,7 +71,22 @@ export function FavoriteRow({
         {poet ? (
           <p className="mt-1 text-sm text-muted-foreground">{tPoems("by")} {poet.name_am ?? poet.name_en}</p>
         ) : null}
-        <p className="whitespace-pre-line text-sm leading-6 text-muted-foreground">{poem.body.split(/\r?\n/).slice(0, 4).join("\n").trim()}</p>
+        {(() => {
+          const lines = poem.body.trimEnd().split(/\r?\n/);
+          const preview = lines.slice(0, 4).join("\n").trim();
+          const hasMore = lines.length > 4;
+          return (
+            <p
+              className={
+                hasMore
+                  ? "poem-preview-fade whitespace-pre-line text-sm leading-6 text-muted-foreground"
+                  : "whitespace-pre-line text-sm leading-6 text-muted-foreground"
+              }
+            >
+              {preview}
+            </p>
+          );
+        })()}
         <div className="mt-3 flex flex-wrap gap-2">
           {categoryLabel ? <Badge variant="outline">{categoryLabel}</Badge> : null}
           {Array.isArray(poem.tags) && poem.tags.length > 0 ? (

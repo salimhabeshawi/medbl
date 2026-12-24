@@ -18,9 +18,9 @@ const BADGE_VARIANTS: Record<
   AttributionStatus,
   React.ComponentProps<typeof Badge>["variant"]
 > = {
-  verified: "default",
-  community: "secondary",
-  disputed: "destructive",
+  verified: "verified",
+  community: "community",
+  disputed: "disputed",
 };
 
 const LABEL_KEYS: Record<AttributionStatus, string> = {

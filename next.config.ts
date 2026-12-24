@@ -37,9 +37,12 @@ const connectSrc = [
   .filter(Boolean)
   .join(" ");
 
+const isDev = process.env.NODE_ENV === "development";
+
 const scriptSrc = [
   "'self'",
   "'unsafe-inline'",
+  isDev ? "'unsafe-eval'" : "",
   turnstileOrigin,
 ]
   .filter(Boolean)

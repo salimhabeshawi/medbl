@@ -7,6 +7,7 @@ import {
   republishDisputedPoem,
 } from "@/app/actions";
 import { Alert, AlertDescription } from "./ui/alert";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { LocalizedDate } from "@/components/i18n/localized";
@@ -54,9 +55,9 @@ export function ReportReview({
         <h3 className="font-semibold">
           {tMod("poemLabel")}: <span className="font-normal">{poemTitle || tMod("unknownPoem")}</span>
           {disputed ? (
-            <span className="ml-2 inline-block rounded-full bg-red-100 px-2 py-0.5 align-middle text-[11px] font-medium text-red-700">
+            <Badge variant="disputed" className="ml-2 align-middle">
               {tMod("disputedLabel")}
-            </span>
+            </Badge>
           ) : null}
         </h3>
         <span className="shrink-0 text-xs text-muted-foreground">

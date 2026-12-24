@@ -24,7 +24,6 @@ export function MarketingLanding() {
   const locale = useLocale();
   const isAmharic = locale === "am";
   const t = useTranslations("Landing");
-  const tFooter = useTranslations("Footer");
 
   const eyebrowClass = cn(
     "inline-flex items-center gap-3 text-xs font-semibold",
@@ -85,25 +84,25 @@ export function MarketingLanding() {
       key: "verified",
       label: t("verifiedLabel"),
       description: t("verifiedDesc"),
-      variant: "default" as const,
+      variant: "verified" as const,
       Icon: BadgeCheck,
-      iconClass: "text-primary bg-primary/10",
+      iconClass: "text-status-verified-ink bg-status-verified/15",
     },
     {
       key: "community",
       label: t("communityLabel"),
       description: t("communityDesc"),
-      variant: "secondary" as const,
+      variant: "community" as const,
       Icon: Users,
-      iconClass: "text-secondary bg-secondary/10",
+      iconClass: "text-status-community-ink bg-status-community/15",
     },
     {
       key: "disputed",
       label: t("disputedLabel"),
       description: t("disputedDesc"),
-      variant: "destructive" as const,
+      variant: "disputed" as const,
       Icon: AlertTriangle,
-      iconClass: "text-destructive bg-destructive/10",
+      iconClass: "text-status-disputed-ink bg-status-disputed/15",
     },
   ];
 
@@ -596,47 +595,6 @@ export function MarketingLanding() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-8 sm:pb-12 sm:pt-10 lg:px-12">
-        <div className="flex flex-col gap-8 border-t border-border pt-8 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-2">
-            <Link href="/" aria-label="Medbl" className="w-fit">
-              <Logo
-                variant="lockup-horizontal"
-                className="h-8 text-foreground"
-              />
-            </Link>
-            <p className="font-serif text-sm italic text-muted-foreground">
-              {tFooter("tagline")}
-            </p>
-          </div>
-
-          <nav
-            className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"
-            aria-label="Footer navigation"
-          >
-            {navLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="transition-colors hover:text-primary"
-              >
-                {item.label}
-              </a>
-            ))}
-            <Link href="/home" className="transition-colors hover:text-primary">
-              {t("exploreArchive")}
-            </Link>
-            <Link href="/terms" className="transition-colors hover:text-primary">
-              {tFooter("terms")}
-            </Link>
-            <Link href="/privacy" className="transition-colors hover:text-primary">
-              {tFooter("privacy")}
-            </Link>
-          </nav>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -428,10 +428,26 @@ export function SubmissionReview({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="community">
-                        {tMod("attributionCommunity")}
+                        <span className="inline-flex min-w-0 items-center gap-2">
+                          <span
+                            className="size-2 shrink-0 rounded-full bg-status-community"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {tMod("attributionCommunity")}
+                          </span>
+                        </span>
                       </SelectItem>
                       <SelectItem value="verified">
-                        {tMod("attributionVerified")}
+                        <span className="inline-flex min-w-0 items-center gap-2">
+                          <span
+                            className="size-2 shrink-0 rounded-full bg-status-verified"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {tMod("attributionVerified")}
+                          </span>
+                        </span>
                       </SelectItem>
                     </SelectContent>
                   </Select>
