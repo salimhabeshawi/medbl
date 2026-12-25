@@ -357,7 +357,19 @@ body:has(.marketing-landing) [data-install-app-prompt] {
   }
 }
 
-/* Landing page keeps the full footer on mobile browsers too. */
+/* The installed app uses the compact footer at every width. */
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen) {
+  .site-footer-compact {
+    display: flex;
+  }
+
+  .site-footer-full {
+    display: none;
+  }
+}
+
+/* The landing page shows the full footer everywhere: phones, desktops, and the
+   installed app. Its selector outranks the rules above. */
 body:has(.marketing-landing) .site-footer-compact {
   display: none;
 }
@@ -366,17 +378,6 @@ body:has(.marketing-landing) .site-footer-full {
   display: block;
 }
 
-@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen) {
-  .site-footer-compact,
-  body:has(.marketing-landing) .site-footer-compact {
-    display: flex;
-  }
-
-  .site-footer-full,
-  body:has(.marketing-landing) .site-footer-full {
-    display: none;
-  }
-}
 
 .landing-noise {
   pointer-events: none;
