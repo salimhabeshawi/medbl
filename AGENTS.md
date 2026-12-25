@@ -518,7 +518,8 @@ category administration lives on `/moderate`.
   longer published, so takedowns reach devices. Keep this. A failed request must
   never be read as "taken down".
 - `public/sw.js` stores only `/offline`, `/saved`, and their assets, fetched
-  WITHOUT cookies. Never cache any other page or an API response. Both pages must
+  WITHOUT cookies. Asset folders differ between Vercel and local builds, so after
+  changing it also check offline reading on the live site. Never cache any other page or an API response. Both pages must
   hold nothing personal and work without the server; links on them that must work
   offline are plain `<a>` elements.
 - The worker is registered as `/sw.js?v=<build>` (`NEXT_PUBLIC_APP_VERSION`), so
