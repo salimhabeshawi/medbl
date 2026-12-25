@@ -5,6 +5,7 @@ import {
   hasPendingModeration,
   isModerator,
 } from "@/lib/moderation";
+import { recordActivityAfterResponse } from "@/lib/activity";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
@@ -37,6 +38,7 @@ export async function SiteHeader() {
   const user = await getCurrentUserWithRole();
   const isStaff = user ? isModerator(user.role) : false;
   const role = user?.role ?? null;
+  if (user) await recordActivityAfterResponse();
 
   // Fetched here, next to the role check that decides whether the Moderation
   // link renders at all, so the dot costs one staff-only RPC on page load and

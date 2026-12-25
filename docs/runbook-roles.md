@@ -1,18 +1,16 @@
-# Role Management Runbook
+# Role management
 
-No default admin exists in migrations. Run as database owner in the Supabase SQL Editor:
+| Role | Can do |
+|---|---|
+| `member` | Submit, favorite, report |
+| `moderator` | Everything under `/moderate` except the two super-admin sections |
+| `super_admin` | Everything a moderator can, plus `/moderate/admins` and `/moderate/stats`. Exactly one account |
+
+- **Add or remove a moderator:** the super admin does this at `/moderate/admins`. It applies on the person's next request and is audited.
+- **Assign, transfer, or recover the super admin:** see `docs/runbook-super-admin.md`.
+- **Suspend a member** (staff only, cannot target staff, audited):
 
 ```sql
--- Bootstrap the first admin (replace email with your account email)
-update public.profiles
-set role = 'admin'
-where id = (select id from auth.users where email = 'you@example.com');
-
--- Promote/demote once logged in as an admin (audited, refuses removing last admin)
-select public.set_user_role('<user-uuid>', 'moderator');
-select public.set_user_role('<user-uuid>', 'member');
-
--- Ban / unban a member (staff-only, cannot ban staff, audited)
 select public.ban_user('<user-uuid>', 'Repeated spam submissions');
 select public.unban_user('<user-uuid>');
 ```

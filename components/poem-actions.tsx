@@ -13,6 +13,16 @@ import { Copy, Heart, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+// Fire and forget: called only after a share or copy has succeeded, and a
+// failure here is never shown to the reader.
+function recordShare(poemId: string) {
+  void fetch(`/api/poems/${encodeURIComponent(poemId)}/share`, {
+    method: "POST",
+    credentials: "same-origin",
+    keepalive: true,
+  }).catch(() => {});
+}
+
 export function PoemActions({
   poemId,
   title,
@@ -52,6 +62,7 @@ export function PoemActions({
     try {
       await navigator.clipboard.writeText(buildShareText());
       toast.success(tPoems("poemCopied"));
+      recordShare(poemId);
     } catch {
       toast.error(tPoems("copyError"));
     }
@@ -61,11 +72,13 @@ export function PoemActions({
     try {
       if (navigator.share) {
         await navigator.share({ title, text: buildShareText() });
+        recordShare(poemId);
         return;
       }
 
       await navigator.clipboard.writeText(buildShareText());
       toast.success(tPoems("linkCopied"));
+      recordShare(poemId);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return;

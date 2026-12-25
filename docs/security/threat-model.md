@@ -9,7 +9,7 @@
 | Unpublished poem submissions | Medium–High | `public.poem_submissions` | Copyright/pre-publication leak, harassment |
 | Poet profile records (`name_am`, `name_en`, `birth_year`, `bio`) | Low–Medium | `public.poets` | Impersonation, defacement |
 | Published poem attribution & content integrity | High | `public.poems` | Misattribution, vandalism, copyright liability |
-| Moderator / admin privileges | Critical | `public.profiles.role`, `is_staff()`, `is_admin()` | Full platform takeover, silent mass deletion |
+| Moderator / super admin privileges | Critical | `public.profiles.role`, `is_staff()`, `is_super_admin()`, `guard_role_change()` | Full platform takeover, silent mass deletion |
 | Moderation / takedown audit trail | High | `public.reports`, planned `public.audit_log` | Loss of legal defense & accountability |
 | Platform availability & free-tier quota | High | Vercel Serverless, Supabase Postgres/Auth | DoS, quota exhaustion, site outage |
 | Rate-limit & abuse-prevention state | Medium | `public.rate_limits` (live), planned Upstash Redis | Brute force, spam floods |
@@ -19,8 +19,8 @@
 - **Signed-in member** — favorites, submits/edits/cancels own pending submissions, reports/cancels own open reports, edits own poet profile & account settings.
 - **Banned member** — authenticated user blocked from creating/editing submissions, reports, favorites.
 - **Moderator** — reviews/edits/approves/rejects submissions, manages categories, disputes/republishes/removes reported poems, views audit log & bans members.
-- **Admin** — all moderator powers plus role management (`set_user_role`).
-- **Compromised moderator/admin** — legitimate staff account taken over via stolen session/password.
+- **Super admin** — exactly one account; all moderator powers plus moderator management (`set_moderator`) and stats.
+- **Compromised moderator/super admin** — legitimate staff account taken over via stolen session/password.
 - **Malicious bot / scraper** — credential stuffing, signup spam, search scraping, view-count inflation, payload flooding.
 - **Disgruntled poet / rights holder** — files takedown/dispute requests or submits copyright complaints.
 - **Attacker with stolen laptop/token** — abuses persisted session cookies (`sb-*`), `localStorage`, or leaked tokens.

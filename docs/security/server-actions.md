@@ -11,6 +11,7 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `completePasswordReset` | Yes | Valid recovery session | Min 8 chars | Via Auth | `mapAuthError` |
 | `GET /auth/callback` | No | Exchanges PKCE code | Code length + `safeRedirectPath` | `oauthCallbackIp` (20/5m) | Fixed error message |
 | `POST /api/poems/[id]/view` | No | `Origin`/`Sec-Fetch-Site`, `isbot`, 6h `HttpOnly` cookie | UUID | `viewIncrement` (120/1h/IP) | Status-only JSON |
+| `POST /api/poems/[id]/share` | No | `Origin`/`Sec-Fetch-Site`; daily caps inside `record_poem_share()` | UUID | In the database (10/poem/day/user; 200/poem/day anonymous) | Status only |
 | `GET /api/health` | No | Read-only DB ping (2.5s timeout) | None | Vercel WAF recommended | `{status:"ok"/"error"}` |
 | `searchPoets` | No | Public read | `searchQuerySchema` + `escapeLike` | `search` (60/1m/IP) | Returns `[]` |
 | `searchPoems` | No | Public read | `searchQuerySchema` + RPC escape | `search` (60/1m/IP) | Returns `[]` |
@@ -28,3 +29,5 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `createCategory` / `updateCategory` / `deleteCategory` | Yes | `is_staff()` (server + RPC + RLS) | Required names + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |
 | `approveSubmission` / `rejectSubmission` / `updateSubmission` | Yes | `is_staff()` (server + RPC + RLS) | `rejectionReasonSchema` + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |
 | `markReportDisputed` / `republishDisputedPoem` / `removeDisputedPoem` | Yes | `is_staff()` (server + RLS) | Report ID | `moderationAction` (60/1m/user) | Friendly error |
+| `searchUsers` | Yes | `is_super_admin()` (server + RPC) | Zod, 2+ characters, `LIKE` escaped | `adminSearch` (120/1m/user) | Fixed error codes |
+| `addModerator` / `removeModerator` | Yes | `is_super_admin()` (server + `set_moderator()`) | UUID | `moderationAction` (60/1m/user) | Fixed error codes + audit log |

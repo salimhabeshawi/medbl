@@ -34,6 +34,7 @@ export const RATE_LIMITS = {
   profileUpdate: { limit: 10, windowSeconds: 60 * 60 },
   accountChange: { limit: 5, windowSeconds: 60 * 60 },
   moderationAction: { limit: 60, windowSeconds: 60 },
+  adminSearch: { limit: 120, windowSeconds: 60 },
   viewIncrement: { limit: 120, windowSeconds: 60 * 60 },
   passwordReset: { limit: 5, windowSeconds: 60 * 60 },
   accountExport: { limit: 5, windowSeconds: 60 * 60 },

@@ -140,6 +140,8 @@ Do not change this.
 Enums: `user_role`, `request_status`, `attribution_status`,
 `report_status`. Helper SQL functions `get_my_role()`, `is_staff()`,
 `is_admin()` (security definer) are used by RLS policies throughout.
+`is_super_admin()` guards moderator management and stats; `is_staff()` includes
+the super admin. `is_admin()` is deprecated.
 
 ### `profiles`
 
@@ -148,7 +150,11 @@ One row per Supabase Auth user, created automatically via the
 maintenance trigger (`set_updated_at`) keeps `updated_at` current.
 
 - `id` (= auth.users.id)
-- `role`: `member` | `moderator` | `admin`, default `member`
+- `role`: `member` | `moderator` | `super_admin`, default `member`. Exactly one
+  `super_admin` exists (unique index). The enum still holds the retired value
+  `admin`; never assign it. Roles change ONLY through audited functions: the
+  `guard_role_change()` trigger rejects any other change made with a user
+  session. Assigning the super admin: `docs/runbook-super-admin.md`
 - `poet_id` (nullable FK to `poets`, unique, `on delete set null`) —
   this user's own linked poet record. Null until the user fills in and
   saves their poet details on `/profile` (see below).
@@ -281,6 +287,19 @@ grant itself is withheld.
   report per poem per reporter; a resolved report never blocks a
   legitimate re-report.
 
+### Usage counters
+
+`poem_view_daily`, `poem_share_daily`, `user_activity_daily`, and
+`poem_view_hourly` hold daily or hourly totals for the stats dashboard, by
+Addis Ababa day. RLS is on and clients have no grants: only
+`increment_poem_view()`, `record_poem_share()`, and `touch_user_activity()`
+write, and only `stats_*` functions read. NEVER store an IP address, user
+agent, tracking cookie, or per-visit row. The privacy policy describes these
+counters; change both together.
+
+`poem_submissions.reviewed_at` and `reports.resolved_at` are stamped by
+triggers, which ignore values sent by clients.
+
 ### Removed: `poet_requests`
 
 This table existed early on as a standalone "request a new poet"
@@ -354,6 +373,14 @@ inside and are revoked from `public` / granted to specific roles.
   poems.
 - `get_adjacent_poems(p_poem_id)` — public stable previous/next poem lookup
   ordered by `poem_number`, with wraparound and disputed poems included.
+- `set_moderator(uuid, bool)`, `search_users_for_admin`,
+  `recent_users_for_admin`, `list_moderators` — super admin only. These are the
+  only functions that return emails; show them only on `/moderate/admins`.
+- `record_poem_share(p_poem_id)` — public, capped per day in the database;
+  called through `POST /api/poems/[id]/share` after a share or copy succeeds.
+- `touch_user_activity()` — authenticated; at most one row per user per day.
+- `stats_*` — super admin only (`stats_guard()` raises "not found" for others),
+  aggregates only, at most 400 buckets. Listed in `docs/stats-dashboard.md`.
 - `get_site_stats()` — public security-definer aggregate counts for published
   poems, real poets with published poems (excluding the seeded Folk poetry
   pseudo-poet), and favorites.
@@ -391,7 +418,8 @@ inside and are revoked from `public` / granted to specific roles.
   Hard delete, no "cancelled" status; the moment a moderator resolves the
   report the clause stops matching and the reporter can no longer withdraw it.
 - `profiles`: users read/update their own row but cannot change their
-  own `role`. Admins can update any profile. Staff can read all profiles.
+  own `role`. No policy lets anyone update another profile. Staff can read all
+  profiles.
 - `categories`: public read; staff-only insert/delete (insert requires
   `created_by = auth.uid()`); no direct update for clients.
 
@@ -444,6 +472,16 @@ browse/search. Moderators, from a report card, can:
   editing, fuzzy poet matching, approve/reject.
 - `/moderate/reports` — resolve reports; dispute / republish / remove
   poem actions.
+- `/moderate/admins` — super admin only: find users and add or remove
+  moderators.
+- `/moderate/stats` plus `/growth`, `/content`, `/engagement`, `/moderation`,
+  `/health` — super admin only: d3 dashboard (`docs/stats-dashboard.md`).
+- `/dev/charts` — chart gallery, in development and E2E builds only
+  (`page.dev.tsx`).
+- `app/moderate/` has two route groups: `(staff)` for the pages moderators see
+  and `(owner)` for super-admin pages. Every owner layout, page, and action
+  calls `requireSuperAdmin()`, which returns a 404. Moderators see no trace of
+  the owner sections. `proxy.ts` is never the authorization check.
 - `/terms`, `/privacy` — legal pages, linked from footer/signup/submit.
 - `app/not-found.tsx` — themed 404 page (warm palette tokens + shadcn
   Card/Button, bilingual via the `NotFound` messages namespace, always
@@ -478,7 +516,7 @@ existing linked poet row on subsequent saves.
 - **Rate limiting:** `lib/rate-limit.ts` backed by atomic Postgres `public.check_rate_limit` RPC (`20261221000000_rate_limits.sql`) with SHA-256 hashed keys and bounded in-memory fallback.
 - **Redirects & errors:** Always validate internal redirects through `lib/safe-redirect.ts`. Map errors via `lib/errors.ts` and log structured non-PII events via `lib/logger.ts`.
 - **Headers & CSP:** `next.config.ts` sets HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, `poweredByHeader: false`, `X-Robots-Tag: noindex` on private routes, and `Content-Security-Policy-Report-Only` (see `docs/security/csp.md`).
-- **Accountability & privacy:** Trigger-based `public.audit_log` (staff `SELECT` only, skips `view_count`-only updates), `profiles.banned_at`/`banned_reason` (`ban_user`, `unban_user`, enforced in write policies), `set_user_role` (admin-only, protects last admin), `export_my_data()`, and `delete_my_account()` (refuses staff).
+- **Accountability & privacy:** Trigger-based `public.audit_log` (staff `SELECT` only, skips `view_count`-only updates), `profiles.banned_at`/`banned_reason` (`ban_user`, `unban_user`, enforced in write policies), `set_moderator` (super-admin-only; `set_user_role` is retired), `export_my_data()`, and `delete_my_account()` (refuses staff).
 - **Env validation & boundaries:** `lib/env.ts` (`import "server-only"`) and `lib/env.client.ts` validate env vars via Zod. Add `import "server-only"` to new server-only modules.
 - **View counts:** Tracked post-mount via `POST /api/poems/[id]/view` (`isbot` check, 6h `HttpOnly` cookie dedupe, Origin/`Sec-Fetch-Site` check, rate limit).
 - **Guidelines for future changes:** Every new RLS policy or RPC should ship with a pgTAP assertion in `supabase/tests/`. Every new server action must authenticate, authorize against DB/RLS, validate input with Zod, whitelist fields, rate-limit, and avoid returning raw errors. Every new third-party script/origin requires a CSP review in `next.config.ts` and `docs/security/csp.md`.
@@ -923,6 +961,28 @@ detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
      `app/apple-icon.png` to `#2E2018` background with `#FBF3E6` mark;
      `icon-monochrome-512.png` and `app/manifest.ts` kept unchanged — done
 
+  43. Super admin role, moderator management, usage counters, review
+     timestamps, and the stats dashboard. Migrations `20261225000000` to
+     `20261225050000` applied live. Amharic drafts in the `Stats` namespace and
+     from `Moderate.adminsTab` on, plus the usage-counts bullet in the privacy
+     policy, need review by a native speaker — done
+
+## Stats dashboard rules
+
+- d3 computes, React renders. Install single d3 modules only (`d3-scale`,
+  `d3-shape`), never the full bundle, and never let d3 touch the DOM.
+- Chart colors come only from the `--chart-1` to `--chart-5` tokens, in fixed
+  order, with a dash pattern or label as a second cue. Never two y-axes.
+- Wrap every chart in `ChartFrame`: it provides the table view, CSV export,
+  empty state, and lazy drawing. Charts need `role="img"` with a summary,
+  arrow-key reading, and no animation under reduced motion.
+- CSV goes through `toCsv`, which blocks spreadsheet formulas.
+- Stats are never put in a shared cache, never fetched from the browser, never
+  logged, and never contain an email or user id.
+- Buckets use Addis Ababa days and Gregorian dates, with weeks from Monday.
+- Pure code in `lib/stats/` must stay importable by `node --test` (no `@/`
+  value imports).
+
 ## Guidelines for future changes
 
 - Add new migrations as new files under `supabase/migrations/` — never
@@ -965,10 +1025,18 @@ detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

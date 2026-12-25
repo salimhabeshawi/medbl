@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserWithRole, isModerator } from "@/lib/moderation";
-import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/auth/roles";
 import { BackLink } from "@/components/back-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,9 +22,7 @@ type AuditRow = {
 };
 
 export default async function ModerateAuditPage() {
-  const user = await getCurrentUserWithRole();
-  if (!user) redirect("/login");
-  if (!isModerator(user.role)) redirect("/home");
+  await requireStaff();
 
   const supabase = await createClient();
   const { data } = await supabase

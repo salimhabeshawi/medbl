@@ -73,7 +73,7 @@ export function MobileNav({
   role,
 }: {
   links: LinkDef[];
-  role: "member" | "moderator" | "admin" | null;
+  role: "member" | "moderator" | "admin" | "super_admin" | null;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);

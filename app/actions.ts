@@ -843,7 +843,9 @@ export async function cancelMySubmission(
 }
 
 function requireModeratorRole(role: string | null | undefined) {
-  return role === "moderator" || role === "admin";
+  return (
+    role === "moderator" || role === "admin" || role === "super_admin"
+  );
 }
 
 // Shared parsing/validation for the inline-editable fields on a pending

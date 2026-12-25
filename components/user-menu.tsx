@@ -62,7 +62,7 @@ export function UserMenu({
   role,
 }: {
   email?: string;
-  role: "member" | "moderator" | "admin";
+  role: "member" | "moderator" | "admin" | "super_admin";
 }) {
   const pathname = usePathname();
   const redirectParam = encodeURIComponent(pathname);
@@ -90,7 +90,7 @@ export function UserMenu({
             {email || tNav("signedIn")}
           </span>
           <span className="mt-0.5 block text-xs capitalize text-secondary">
-            {role}
+            {role.replace("_", " ")}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

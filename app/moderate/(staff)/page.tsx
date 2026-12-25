@@ -5,6 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CategoryManager } from "@/components/category-manager";
 import { BackLink } from "@/components/back-link";
 import type { CategoryRecord } from "@/components/category-manager";
+import { SuperAdminGlance } from "@/components/super-admin-glance";
+import { getCurrentRole } from "@/lib/auth/roles";
 import { T } from "@/components/i18n/localized";
 
 export const metadata = { title: "Moderation" };
@@ -19,7 +21,8 @@ async function count(
 export default async function ModerateOverviewPage() {
   const supabase = await createClient();
 
-  const [pendingSubmissions, openReports] = await Promise.all([
+  const [role, pendingSubmissions, openReports] = await Promise.all([
+    getCurrentRole(),
     count(
       supabase
         .from("poem_submissions")
@@ -59,6 +62,12 @@ export default async function ModerateOverviewPage() {
       <h2 className="mb-6 font-serif text-2xl font-semibold">
         <T ns="Moderate" k="overview" />
       </h2>
+      {role === "super_admin" ? (
+        <SuperAdminGlance
+          pendingSubmissions={pendingSubmissions}
+          openReports={openReports}
+        />
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((card) => (
           <Link key={card.href} href={card.href}>

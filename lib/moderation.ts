@@ -1,22 +1,29 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export type UserRole = "member" | "moderator" | "admin";
+export type UserRole = "member" | "moderator" | "admin" | "super_admin";
 
 export function isModerator(role: UserRole): boolean {
-  return role === "moderator" || role === "admin";
+  // "admin" is a deprecated role with moderator-level powers only.
+  return role === "moderator" || role === "admin" || role === "super_admin";
+}
+
+export function isSuperAdmin(role: UserRole): boolean {
+  return role === "super_admin";
 }
 
 /**
  * Server-side role lookup for the current session.
  * RLS gates the profiles read to the caller's own row (profiles_select_own),
- * which is exactly what a moderation check needs.
+ * which is exactly what a moderation check needs. cache() shares one lookup
+ * between the header, layout, and page of a single request.
  */
-export async function getCurrentUserWithRole(): Promise<{
+export const getCurrentUserWithRole = cache(async (): Promise<{
   id: string;
   email?: string;
   role: UserRole;
-} | null> {
+} | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -34,7 +41,7 @@ export async function getCurrentUserWithRole(): Promise<{
     email: user.email ?? undefined,
     role: profile?.role ?? "member",
   };
-}
+});
 
 export type ModerationPendingCounts = {
   pendingSubmissions: number;
