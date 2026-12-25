@@ -3,10 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
-import { getFavoriteCounts, getFavoritePoemIds } from "@/lib/favorites";
+import {
+  getCurrentUser,
+  getFavoriteCounts,
+  getFavoritePoemIds,
+} from "@/lib/favorites";
+import { getPoetHighlights } from "@/lib/poet-highlights";
 import { Badge } from "@/components/ui/badge";
 import { UniversalSearch } from "@/components/universal-search";
 import { PoemCard } from "@/components/poem-card";
+import { PoetCard } from "@/components/poet-card";
 import { PostPoemAction } from "@/components/post-poem-action";
 import { HomeLoading } from "@/components/home-loading";
 import {
@@ -21,13 +27,8 @@ type FeaturedPoet = {
   name_en: string | null;
   /** Published poems, disputed ones INCLUDED (see get_featured_poets). */
   poem_count: number;
-  /** Poems with ≥ 1 favourite, disputed ones included. */
-  liked_poem_count?: number;
   /** Favourites across ALL of the poet's poems, disputed ones included. */
   favorite_count: number;
-  /** favorite_count / poem_count as a raw average (e.g. 3.2), or null when
-   *  the poet has fewer than MIN_POEMS_FOR_AVG_LIKES poems. */
-  avg_likes_per_poem: number | null;
 };
 
 type FeaturedPoem = {
@@ -55,15 +56,6 @@ type CategoryRecord = {
 // rows can come back when a favorite has been disputed.
 const FEATURED_POEMS_LIMIT = 5;
 
-// Minimum number of published poems before a poet card shows an
-// "avg. likes/poem" figure — an average over a single poem is that poem's like
-// count, not an average. Mirrors v_avg_likes_min_poems in
-// get_featured_poets(), which already returns null below the threshold; this is
-// a defensive display guard (and the only gate on the no-RPC fallback below,
-// which has no favourites data and therefore never produces a figure).
-// Judgment call — raise it as the collection grows.
-const MIN_POEMS_FOR_AVG_LIKES = 2;
-
 async function getFeaturedPoets(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<FeaturedPoet[]> {
@@ -75,7 +67,7 @@ async function getFeaturedPoets(
   // Fallback for when the RPC is unavailable. Like get_featured_poets, this
   // counts disputed poems too (they stay publicly visible), so the two paths
   // report the same poem_count. Favourite counts aren't reachable without the
-  // RPC, so they stay 0 and no average is shown.
+  // RPC, so they stay 0 and the card leaves them out.
   const { data: poems } = await supabase
     .from("poems")
     .select("poet_id, poets(id, name_am, name_en)");
@@ -89,9 +81,7 @@ async function getFeaturedPoets(
       name_am: relation.name_am,
       name_en: relation.name_en,
       poem_count: 0,
-      liked_poem_count: 0,
       favorite_count: 0,
-      avg_likes_per_poem: null,
     };
     current.poem_count += 1;
     byPoet.set(row.poet_id, current);
@@ -135,7 +125,6 @@ async function HomeContent() {
     featuredPoets,
     { data: featuredPoemRows },
     { data: categoryRows },
-    { data: tagRows },
   ] = await Promise.all([
     supabase
       .from("poems")
@@ -147,17 +136,9 @@ async function HomeContent() {
     getFeaturedPoets(supabase),
     supabase.rpc("get_featured_poems", { p_limit: FEATURED_POEMS_LIMIT }),
     supabase.from("categories").select("id, name_am, name_en").order("name_am"),
-    supabase.from("poems").select("tags").neq("attribution_status", "disputed"),
   ]);
   const featuredPoems = (featuredPoemRows ?? []) as FeaturedPoem[];
   const categories = (categoryRows ?? []) as CategoryRecord[];
-  const tags = [
-    ...new Set(
-      (tagRows ?? []).flatMap((row) =>
-        Array.isArray(row.tags) ? row.tags : [],
-      ),
-    ),
-  ].sort();
 
   // Deduplicate: a poem can appear in both recentPoems and featuredPoems.
   // Passing duplicate ids to get_poem_favorite_counts would multiply the
@@ -168,9 +149,14 @@ async function HomeContent() {
       ...(featuredPoems ?? []).map((p) => p.id),
     ]),
   ];
-  const [favIds, favoriteCounts] = await Promise.all([
+  const [user, favIds, favoriteCounts, poetHighlights] = await Promise.all([
+    getCurrentUser(),
     getFavoritePoemIds(allPoemIds),
     getFavoriteCounts(allPoemIds),
+    getPoetHighlights(
+      supabase,
+      featuredPoets.map((poet) => poet.id),
+    ),
   ]);
 
   return (
@@ -221,6 +207,8 @@ async function HomeContent() {
                   }}
                   favorited={favIds.has(poem.id)}
                   favoriteCount={favoriteCounts.get(poem.id) ?? 0}
+                  showFavorite={Boolean(user)}
+                  showFavoriteCount
                 />
               );
             })}
@@ -262,6 +250,8 @@ async function HomeContent() {
                 }}
                 favorited={favIds.has(poem.id)}
                 favoriteCount={Number(poem.favorite_count ?? 0)}
+                showFavorite={Boolean(user)}
+                showFavoriteCount
               />
             ))}
           </div>
@@ -318,42 +308,17 @@ async function HomeContent() {
         {featuredPoets && featuredPoets.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featuredPoets.map((poet) => (
-              <Link
+              <PoetCard
                 key={poet.id}
-                href={`/poets/${poet.id}`}
-                className="content-card rounded-lg border border-border bg-card p-4"
-              >
-                <div className="font-semibold">{poet.name_am}</div>
-                {poet.name_en ? (
-                  <div className="text-sm text-muted-foreground">
-                    {poet.name_en}
-                  </div>
-                ) : null}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Badge variant="outline">
-                    <T ns="Poets" k="poemCount" values={{ count: poet.poem_count }} />
-                  </Badge>
-                  <Badge variant="outline">
-                    <T ns="Poets" k="likeCount" values={{ count: poet.favorite_count }} />
-                  </Badge>
-                  {poet.poem_count >= MIN_POEMS_FOR_AVG_LIKES &&
-                  poet.avg_likes_per_poem !== null &&
-                  poet.avg_likes_per_poem !== undefined ? (
-                    // Raw average, e.g. 3.2. Hidden (not "—") below the
-                    // threshold: a placeholder badge next to two real counts
-                    // reads as broken data rather than "not enough poems yet".
-                    <Badge variant="secondary">
-                      <T
-                        ns="Poets"
-                        k="avgLikesPerPoem"
-                        values={{
-                          value: Number(poet.avg_likes_per_poem).toFixed(1),
-                        }}
-                      />
-                    </Badge>
-                  ) : null}
-                </div>
-              </Link>
+                poet={{
+                  id: poet.id,
+                  nameAm: poet.name_am,
+                  nameEn: poet.name_en,
+                  poems: Number(poet.poem_count),
+                  likes: Number(poet.favorite_count),
+                }}
+                highlight={poetHighlights.get(poet.id)}
+              />
             ))}
           </div>
         ) : (

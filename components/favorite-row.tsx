@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { FavoriteToggle } from "./favorite-toggle";
 import { PoemViewCount } from "./poem-view-count";
+import { AttributionBadge } from "./attribution-badge";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { useLocale, useTranslations } from "next-intl";
@@ -23,6 +24,7 @@ export function FavoriteRow({
     categoryEn?: string | null;
     tags: string[] | null;
     poem_number?: number | null;
+    attribution_status?: string;
   };
   poet: { name_am: string; name_en: string } | null;
   favoriteCount?: number;
@@ -62,14 +64,8 @@ export function FavoriteRow({
       </CardHeader>
       <CardContent className="relative z-10 pointer-events-none space-y-3">
         <div className="min-w-0">
-        <Link
-          href={`/poems/${poem.id}`}
-          className="font-serif text-lg hover:text-primary"
-        >
-          {poem.title}
-        </Link>
         {poet ? (
-          <p className="mt-1 text-sm text-muted-foreground">{tPoems("by")} {poet.name_am ?? poet.name_en}</p>
+          <p className="mb-3 text-sm text-secondary">{tPoems("by")} {poet.name_am ?? poet.name_en}</p>
         ) : null}
         {(() => {
           const lines = poem.body.trimEnd().split(/\r?\n/);
@@ -88,6 +84,7 @@ export function FavoriteRow({
           );
         })()}
         <div className="mt-3 flex flex-wrap gap-2">
+          <AttributionBadge status={poem.attribution_status} />
           {categoryLabel ? <Badge variant="outline">{categoryLabel}</Badge> : null}
           {Array.isArray(poem.tags) && poem.tags.length > 0 ? (
             poem.tags.map((t: string) => (

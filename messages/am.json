@@ -46,8 +46,7 @@
     "likes_asc": "ጥቂት የተወደደ",
     "poems_desc": "ብዙ ግጥሞች",
     "poems_asc": "ጥቂት ግጥሞች",
-    "avg_likes_desc": "ከፍተኛ አማካይ ውዶታ በግጥም",
-    "avg_likes_asc": "ዝቅተኛ አማካይ ውዶታ በግጥም"
+    "views_desc": "ብዙ የተነበበ"
   },
   "NotFound": {
     "title": "ገጹ አልተገኘም",
@@ -182,8 +181,10 @@
     "noPublishedPoems": "እስካሁን የታተሙ ግጥሞች የሉም",
     "noPublishedPoemsDesc": "ይህ ገጣሚ በመድብሉ ውስጥ የታተመ ግጥም የለውም።",
     "likeCount": "{count} ተወዶለታል",
-    "_avgLikesPerPoemNote": "DRAFT TRANSLATION — \"avgLikesPerPoem\" replaces the old \"{rate}% liked\" percentage with a raw average (\"avg. {value} likes/poem\"); the Amharic wording below is a first draft and a native speaker should review it. JSON has no comment syntax, so this note lives as an unused key instead.",
-    "avgLikesPerPoem": "በአንድ ግጥም በአማካይ {value} ተወዶለታል"
+    "_highlightNote": "DRAFT TRANSLATION — review with a native Amharic speaker: readCount, mostLoved, mostRead, and Sort.views_desc.",
+    "readCount": "{count} ጊዜ ተነቧል",
+    "mostLoved": "በጣም የተወደደው ግጥም",
+    "mostRead": "በጣም የተነበበው ግጥም"
   },
   "Poems": {
     "heading": "ግጥሞች",
@@ -605,6 +606,8 @@
     "light": "ብርሃን",
     "dark": "ጨለማ",
     "device": "መሳሪያ",
+    "_connectionErrorNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "connectionError": "ከመድብል ጋር መገናኘት አልተቻለም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
     "pageOf": "ገጽ {page} ከ {total}"
   },
   "Stats": {

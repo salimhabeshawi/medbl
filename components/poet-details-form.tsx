@@ -8,17 +8,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { useTranslations } from "next-intl";
-import { formatEcAsGcRange } from "@/lib/calendar";
+import { currentEcYear, formatEcAsGcRange } from "@/lib/calendar";
 import { LoadingSpinner } from "@/components/loading-spinner";
 
 export function PoetDetailsForm({
   initial,
-  linked,
   redirectTo,
   cameFrom,
 }: {
   initial: { nameAm: string; nameEn: string; birthYear: string; bio: string };
-  linked: boolean;
   redirectTo: string | null;
   cameFrom: string;
 }) {
@@ -93,7 +91,8 @@ export function PoetDetailsForm({
                 type="number"
                 name="birth_year"
                 inputMode="numeric"
-                min={1}
+                min={1000}
+                max={currentEcYear()}
                 value={birthYear}
                 onChange={(e) => setBirthYear(e.target.value)}
                 className="mt-2"

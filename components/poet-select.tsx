@@ -44,7 +44,7 @@ export function PoetSelect({
         return;
       }
       setSearching(true);
-      const res = await searchPoets(q);
+      const res = await searchPoets(q).catch(() => []);
       if (latestQueryRef.current !== q) return; // stale response
       setSearching(false);
       setResults(res);

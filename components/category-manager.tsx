@@ -24,7 +24,7 @@ function EditableCategoryRow({
 }: {
   category: CategoryRecord;
   onCancel: () => void;
-  onSaved: (nameAm: string, nameEn: string) => void;
+  onSaved: () => void;
 }) {
   const tMod = useTranslations("Moderate");
   const tCommon = useTranslations("Common");
@@ -36,8 +36,8 @@ function EditableCategoryRow({
   );
 
   useEffect(() => {
-    if (updateState.success) onSaved(editNameAm.trim(), editNameEn.trim());
-  }, [editNameAm, editNameEn, onSaved, updateState.success]);
+    if (updateState.success) onSaved();
+  }, [onSaved, updateState.success]);
 
   return (
     <>
@@ -98,7 +98,10 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
   );
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [categoryRows, setCategoryRows] = useState(categories);
+  const [deleteState, deleteFormAction] = useActionState(
+    deleteCategory,
+    {} as CategoryFormState,
+  );
 
   const startEdit = (cat: CategoryRecord) => {
     setEditingId(cat.id);
@@ -106,17 +109,6 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
 
   const cancelEdit = () => {
     setEditingId(null);
-  };
-
-  const saveCategoryLocally = (categoryId: string, nameAm: string, nameEn: string) => {
-    setCategoryRows((current) =>
-      current.map((category) =>
-        category.id === categoryId
-          ? { ...category, name_am: nameAm, name_en: nameEn }
-          : category,
-      ),
-    );
-    cancelEdit();
   };
 
   return (
@@ -154,9 +146,14 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
           <AlertDescription>{state.success}</AlertDescription>
         </Alert>
       ) : null}
+      {deleteState.error ? (
+        <Alert className="mt-3" variant="destructive">
+          <AlertDescription>{deleteState.error}</AlertDescription>
+        </Alert>
+      ) : null}
       {/* Category list */}
       <div className="mt-6 space-y-2">
-        {categoryRows.map((category) => {
+        {categories.map((category) => {
           const isEditing = editingId === category.id;
           const missingAm = !category.name_am;
           const missingEn = !category.name_en;
@@ -173,9 +170,7 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
                 key={category.id}
                 category={category}
                 onCancel={cancelEdit}
-                onSaved={(nameAm, nameEn) =>
-                  saveCategoryLocally(category.id, nameAm, nameEn)
-                }
+                onSaved={cancelEdit}
               />
             );
           }
@@ -220,9 +215,9 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
                   <Edit2 className="mr-1 size-3.5" />
                   {tMod("editCategory")}
                 </Button>
-                <form action={deleteCategory}>
+                <form action={deleteFormAction}>
                   <input type="hidden" name="category_id" value={category.id} />
-                  {/* deleteCategory is a bare server action, so the button reads
+                  {/* One action state serves every row, so the button reads
                       its own in-flight state off the enclosing form. */}
                   <DeleteCategoryButton label={category.name_am || category.name_en || category.id} />
                 </form>

@@ -117,7 +117,7 @@ export default async function MySubmissionsPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/my-submissions");
 
   // Every column the pending-submission edit form needs is fetched here, so the
   // sheet can be pre-filled without a second round trip per card.

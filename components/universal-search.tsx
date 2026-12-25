@@ -63,7 +63,7 @@ export function UniversalSearch({
   const [value, setValue] = useState(defaultValue);
   const [results, setResults] = useState<UniversalPoemResult[]>([]);
   const [poetResults, setPoetResults] = useState<PoetResult[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(Boolean(defaultValue.trim()));
   const [category, setCategory] = useState(selectedCategory || "all");
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -72,18 +72,23 @@ export function UniversalSearch({
       ? results
       : results.filter((poem) => poem.category_id === category);
 
+  // With the category in the URL the page below already lists that category, so
+  // this only searches once something is typed.
+  const active = Boolean(
+    value.trim() || (category !== "all" && !syncCategoryToUrl),
+  );
+
   useEffect(() => {
     const nextValue = value.trim();
-    if (!nextValue && category === "all") return;
+    if (!active) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const nextResults =
+      // A failed request ends as "nothing found" instead of an endless spinner.
+      const nextResults = await (
         mode === "poets"
-          ? await searchPoets(nextValue)
-          : await searchPoems(
-              nextValue,
-              category === "all" ? undefined : category,
-            );
+          ? searchPoets(nextValue)
+          : searchPoems(nextValue, category === "all" ? undefined : category)
+      ).catch(() => []);
       if (cancelled) return;
       if (mode === "poets") setPoetResults(nextResults as PoetResult[]);
       else setResults(nextResults as UniversalPoemResult[]);
@@ -93,7 +98,7 @@ export function UniversalSearch({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [category, mode, value]);
+  }, [active, category, mode, value]);
 
   function handleChange(nextValue: string) {
     setValue(nextValue);
@@ -107,7 +112,9 @@ export function UniversalSearch({
 
   function handleCategoryChange(nextCategory: string) {
     setCategory(nextCategory);
-    setSearching(nextCategory !== "all" || Boolean(value.trim()));
+    setSearching(
+      Boolean(value.trim()) || (nextCategory !== "all" && !syncCategoryToUrl),
+    );
     if (syncCategoryToUrl) {
       const params = new URLSearchParams(searchParams.toString());
       if (nextCategory === "all") params.delete("category");
@@ -194,7 +201,7 @@ export function UniversalSearch({
         ) : null}
       </div>
 
-      {value.trim() || category !== "all" ? (
+      {active ? (
         <div className="mt-3 space-y-2">
           {searching ? (
             Array.from({ length: mode === "poets" ? 3 : 4 }, (_, index) => (

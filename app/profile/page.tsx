@@ -30,13 +30,17 @@ export default async function ProfilePage({
   searchParams: Promise<{ redirect?: string | string[] }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
   const params = await searchParams;
   const rawRedirect = Array.isArray(params.redirect)
     ? params.redirect[0]
     : params.redirect;
   const redirectTo = internalPath(rawRedirect ?? null);
+  if (!user) {
+    const target = redirectTo
+      ? `/profile?redirect=${encodeURIComponent(redirectTo)}`
+      : "/profile";
+    redirect(`/login?next=${encodeURIComponent(target)}`);
+  }
 
   // Fallback target when no ?redirect= param exists: the page the user
   // navigated here from (Referer), else the app home.
@@ -46,12 +50,17 @@ export default async function ProfilePage({
   if (referer) {
     try {
       const u = new URL(referer);
-      cameFrom = internalPath(u.pathname + u.search);
+      // Only our own pages: another site's path would be a dead link here.
+      if (u.host === h.get("host")) {
+        cameFrom = internalPath(u.pathname + u.search);
+      }
     } catch {
       cameFrom = null;
     }
   }
-  if (cameFrom?.startsWith("/profile")) cameFrom = null;
+  if (cameFrom && /^\/(profile|login|signup|auth)\b/.test(cameFrom)) {
+    cameFrom = null;
+  }
 
   const supabase = await createClient();
 
@@ -121,7 +130,6 @@ export default async function ProfilePage({
               poet?.birth_year != null ? String(gcToEc(poet.birth_year)) : "",
             bio: poet?.bio ?? "",
           }}
-          linked={Boolean(profile?.poet_id)}
           redirectTo={redirectTo}
           cameFrom={cameFrom ?? "/home"}
         />

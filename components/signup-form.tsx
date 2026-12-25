@@ -29,7 +29,6 @@ export function SignupForm({
           name="email"
           required
           autoComplete="email"
-          className="rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -40,7 +39,6 @@ export function SignupForm({
           required
           minLength={8}
           autoComplete="new-password"
-          className="rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
         />
       </label>
       <label className="flex items-start gap-2 text-sm font-normal leading-6">

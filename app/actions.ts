@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ecToGc } from "@/lib/calendar";
+import { currentEcYear, ecToGc } from "@/lib/calendar";
+import { containsFilter } from "@/lib/postgrest";
 import { getSiteUrl } from "@/lib/env";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { mapAuthError, mapDbError } from "@/lib/errors";
@@ -12,6 +13,8 @@ import {
   emailSchema,
   normalizeLineText,
   normalizePoemBody,
+  poemSubmissionSchema,
+  poetProfileSchema,
   parseAndNormalizeTags,
   rejectionReasonSchema,
   reportSchema,
@@ -49,6 +52,19 @@ function authInternalPath(value: string | null): string | null {
   return safe || null;
 }
 
+// Back to an auth page with a message, without losing where the reader was
+// headed: one mistyped password used to drop the return path.
+function authUrl(
+  path: "/login" | "/signup",
+  params: { error?: string; message?: string; next: string | null },
+): string {
+  const search = new URLSearchParams();
+  if (params.error) search.set("error", params.error);
+  if (params.message) search.set("message", params.message);
+  if (params.next) search.set("next", params.next);
+  return `${path}?${search.toString()}`;
+}
+
 export async function login(formData: FormData) {
   const supabase = await createClient();
 
@@ -70,9 +86,7 @@ export async function login(formData: FormData) {
       ipLimit.allowed ? 0 : ipLimit.retryAfterSeconds,
       emailLimit.allowed ? 0 : emailLimit.retryAfterSeconds,
     );
-    redirect(
-      `/login?error=${encodeURIComponent(formatRateLimitMessage(retryAfter))}`,
-    );
+    redirect(authUrl("/login", { error: formatRateLimitMessage(retryAfter), next }));
   }
 
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
@@ -91,7 +105,7 @@ export async function login(formData: FormData) {
         code,
       },
     );
-    redirect(`/login?error=${encodeURIComponent(humanAuthError(error))}`);
+    redirect(authUrl("/login", { error: humanAuthError(error), next }));
   }
 
   revalidatePath("/", "layout");
@@ -110,7 +124,7 @@ export async function signup(formData: FormData) {
   const ip = await getClientIp();
   const rateLimitErr = await enforceRateLimit(supabase, "signupIp", ip);
   if (rateLimitErr) {
-    redirect(`/signup?error=${encodeURIComponent(rateLimitErr)}`);
+    redirect(authUrl("/signup", { error: rateLimitErr, next }));
   }
 
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
@@ -125,7 +139,7 @@ export async function signup(formData: FormData) {
     if (code === "captcha_failed") {
       logSecurityEvent("auth_captcha_failed", { route: "signup", code });
     }
-    redirect(`/signup?error=${encodeURIComponent(humanAuthError(error))}`);
+    redirect(authUrl("/signup", { error: humanAuthError(error), next }));
   }
 
   revalidatePath("/", "layout");
@@ -133,9 +147,7 @@ export async function signup(formData: FormData) {
   if (signUpData.user?.identities?.length === 0) {
     // GoTrue returns success (no error) for an existing email and signals it
     // with an empty identities array, to avoid leaking account existence.
-    redirect(
-      `/signup?error=${encodeURIComponent("User already registered.")}`,
-    );
+    redirect(authUrl("/signup", { error: "User already registered.", next }));
   }
 
   if (signUpData.session === null) {
@@ -143,11 +155,11 @@ export async function signup(formData: FormData) {
     // on_auth_user_created trigger when the user confirms, so just tell
     // them to check their inbox.
     redirect(
-      `/login?message=${
-        encodeURIComponent(
+      authUrl("/login", {
+        message:
           "Account created. Check your email to confirm before logging in.",
-        )
-      }`,
+        next,
+      }),
     );
   }
 
@@ -231,10 +243,6 @@ export async function toggleFavorite(
   };
 }
 
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
-}
-
 export type PoetResult = {
   id: string;
   name_am: string;
@@ -254,11 +262,10 @@ export async function searchPoets(
   const limit = await checkRateLimit(supabase, "search", ip);
   if (!limit.allowed) return [];
 
-  const escaped = escapeLike(trimmed);
   const { data } = await supabase
     .from("poets")
     .select("id, name_am, name_en")
-    .or(`name_am.ilike.%${escaped}%,name_en.ilike.%${escaped}%`)
+    .or(containsFilter(["name_am", "name_en"], trimmed))
     .order("name_am")
     .limit(8);
 
@@ -335,7 +342,6 @@ export async function searchPoems(
   const limit = await checkRateLimit(supabase, "search", ip);
   if (!limit.allowed) return [];
 
-  const escaped = escapeLike(trimmed);
   if (!selectedCategory) {
     const rpcResult = await supabase.rpc("search_poems", {
       p_query: trimmed,
@@ -354,9 +360,7 @@ export async function searchPoems(
     .neq("attribution_status", "disputed")
     .order("created_at", { ascending: false });
   if (trimmed) {
-    queryBuilder = queryBuilder.or(
-      `title.ilike.%${escaped}%,body.ilike.%${escaped}%`,
-    );
+    queryBuilder = queryBuilder.or(containsFilter(["title", "body"], trimmed));
   }
   if (selectedCategory) {
     queryBuilder = queryBuilder.eq("category_id", selectedCategory);
@@ -468,32 +472,81 @@ export async function updateCategory(
   return { success: "Category updated." };
 }
 
-export async function deleteCategory(formData: FormData): Promise<void> {
+export async function deleteCategory(
+  _prevState: CategoryFormState,
+  formData: FormData,
+): Promise<CategoryFormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) return { error: "You must be logged in." };
   const { data: profile } = await supabase.from("profiles").select("role").eq(
     "id",
     user.id,
   ).maybeSingle();
-  if (!requireModeratorRole(profile?.role)) return;
+  if (!requireModeratorRole(profile?.role)) {
+    return { error: "You are not authorized to delete categories." };
+  }
   const rateLimitErr = await enforceRateLimit(
     supabase,
     "moderationAction",
     user.id,
   );
-  if (rateLimitErr) return;
+  if (rateLimitErr) return { error: rateLimitErr };
   const categoryId = String(formData.get("category_id") ?? "").trim();
-  if (!categoryId) return;
-  await supabase.rpc("delete_category", { p_category_id: categoryId });
+  if (!categoryId) return { error: "Missing category." };
+  const { error } = await supabase.rpc("delete_category", {
+    p_category_id: categoryId,
+  });
+  if (error) {
+    return {
+      error: /still used/i.test(error.message)
+        ? "This category is still used by a poem or submission, so it cannot be deleted."
+        : "Could not delete category.",
+    };
+  }
   revalidatePath("/moderate");
   revalidatePath("/submit");
+  return { success: "Category deleted." };
 }
 
 // Tags reach the server as a single space-separated string (the hidden input
 // inside TagInput) and are stored as a deduplicated text[].
 function parseTags(raw: string): string[] | null {
   return parseAndNormalizeTags(raw);
+}
+
+// Title, text, tags, and source, cleaned and checked against the same limits as
+// the database, so an over-long poem gets a reason instead of "try again".
+function parsePoemFields(
+  formData: FormData,
+  source: string,
+):
+  | { fields: { title: string; body: string; tags: string[] | null; source: string } }
+  | { error: string } {
+  const parsed = poemSubmissionSchema.omit({ categoryId: true }).safeParse({
+    title: String(formData.get("title") ?? ""),
+    body: String(formData.get("body") ?? ""),
+    source,
+    tags: parseTags(String(formData.get("tags") ?? "")),
+  });
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Please check the poem details.",
+    };
+  }
+  return { fields: parsed.data };
+}
+
+function proposedPoetError(
+  nameAm: string,
+  nameEn: string,
+  bio: string,
+): string | null {
+  if (!nameAm) return null;
+  const parsed = poetProfileSchema.safeParse({ nameAm, nameEn, bio });
+  return parsed.success
+    ? null
+    : (parsed.error.issues[0]?.message ?? "Please check the poet details.");
 }
 
 // Every submission — new or edited — must name a category that actually exists:
@@ -528,7 +581,21 @@ export async function submitPoem(
   const rateLimitErr = await enforceRateLimit(supabase, "submitPoem", user.id);
   if (rateLimitErr) return { error: rateLimitErr };
 
-  const poetId = String(formData.get("poet_id") ?? "").trim();
+  const isOwnSubmission = formData.get("submission_mode") === "own";
+  // On the "my own poem" path the attribution is the caller's linked poet
+  // record, never an id taken from the form.
+  let poetId = String(formData.get("poet_id") ?? "").trim();
+  if (isOwnSubmission) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("poet_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!profile?.poet_id) {
+      return { error: "Please set up your poet profile first." };
+    }
+    poetId = profile.poet_id;
+  }
   const proposedNameAm = String(
     formData.get("proposed_poet_name_am") ?? "",
   ).trim();
@@ -536,11 +603,7 @@ export async function submitPoem(
     formData.get("proposed_poet_name_en") ?? "",
   ).trim();
   const proposedBio = String(formData.get("proposed_poet_bio") ?? "").trim();
-  const title = String(formData.get("title") ?? "").trim();
-  const body = String(formData.get("body") ?? "");
   const categoryId = String(formData.get("category_id") ?? "").trim();
-  const tagsRaw = String(formData.get("tags") ?? "").trim();
-  const isOwnSubmission = formData.get("submission_mode") === "own";
   const sourceInput = String(formData.get("source") ?? "").trim();
   const source = sourceInput || (isOwnSubmission ? "Personal knowledge" : "");
 
@@ -563,13 +626,11 @@ export async function submitPoem(
       error: "Either select an existing poet or propose a new one — not both.",
     };
   }
-  if (!title) return { error: "Title is required." };
-  if (!body.trim()) return { error: "Poem text is required." };
-  if (!source && !isOwnSubmission) {
-    return {
-      error: "Source is required — it helps our moderators verify attribution.",
-    };
-  }
+  const parsed = parsePoemFields(formData, source);
+  if ("error" in parsed) return { error: parsed.error };
+  const { fields } = parsed;
+  const proposalError = proposedPoetError(proposedNameAm, proposedNameEn, proposedBio);
+  if (proposalError) return { error: proposalError };
   if (poetId) {
     // The poet_id always comes from the search-and-select control, but we
     // re-validate it server-side: it must reference an existing poet row.
@@ -586,23 +647,26 @@ export async function submitPoem(
     }
   }
 
-  const tags = parseTags(tagsRaw);
-
   const { error } = await supabase.from("poem_submissions").insert({
     submitted_by: user.id,
     poet_id: poetId || null,
     proposed_poet_name_am: proposedNameAm || null,
     proposed_poet_name_en: proposedNameEn || null,
     proposed_poet_bio: proposedBio || null,
-    title,
-    body,
+    title: fields.title,
+    body: fields.body,
     category_id: categoryId,
-    tags,
-    source,
+    tags: fields.tags,
+    source: fields.source,
   });
 
   if (error) {
-    return { error: "Could not submit your poem. Please try again." };
+    return {
+      error: mapDbError(
+        error,
+        "Could not submit your poem. Please try again.",
+      ),
+    };
   }
   // A new pending row changes the totals behind the header's moderation dot.
   revalidatePath("/", "layout");
@@ -672,13 +736,13 @@ export async function updateMySubmission(
   if (!loaded.ok) return { error: loaded.error };
   const { submission } = loaded;
 
-  const title = String(formData.get("title") ?? "").trim();
-  const body = String(formData.get("body") ?? "");
   const categoryId = String(formData.get("category_id") ?? "").trim();
-  const tagsRaw = String(formData.get("tags") ?? "").trim();
-
-  if (!title) return { error: "Title is required." };
-  if (!body.trim()) return { error: "Poem text is required." };
+  const parsed = parsePoemFields(
+    formData,
+    String(formData.get("source") ?? ""),
+  );
+  if ("error" in parsed) return { error: parsed.error };
+  const { fields } = parsed;
   const categoryError = await validateCategory(supabase, categoryId);
   if (categoryError) return { error: categoryError };
 
@@ -696,10 +760,10 @@ export async function updateMySubmission(
     submission.poet_id === profile?.poet_id;
 
   const updates: Record<string, unknown> = {
-    title,
-    body,
+    title: fields.title,
+    body: fields.body,
     category_id: categoryId,
-    tags: parseTags(tagsRaw),
+    tags: fields.tags,
   };
 
   if (!isOwnPoem) {
@@ -713,7 +777,6 @@ export async function updateMySubmission(
       formData.get("proposed_poet_name_en") ?? "",
     ).trim();
     const proposedBio = String(formData.get("proposed_poet_bio") ?? "").trim();
-    const source = String(formData.get("source") ?? "").trim();
 
     // Mirror of the poem_submissions_poet_xor check constraint: exactly one of
     // an existing poet OR a proposed new poet.
@@ -729,12 +792,8 @@ export async function updateMySubmission(
           "Either select an existing poet or propose a new one — not both.",
       };
     }
-    if (!source) {
-      return {
-        error:
-          "Source is required — it helps our moderators verify attribution.",
-      };
-    }
+    const proposalError = proposedPoetError(proposedNameAm, proposedNameEn, proposedBio);
+    if (proposalError) return { error: proposalError };
     if (poetId) {
       // The poet_id always comes from the search-and-select control, but we
       // re-validate it server-side: it must reference an existing poet row.
@@ -758,7 +817,7 @@ export async function updateMySubmission(
     updates.proposed_poet_name_am = proposedNameAm || null;
     updates.proposed_poet_name_en = proposedNameEn || null;
     updates.proposed_poet_bio = proposedBio || null;
-    updates.source = source;
+    updates.source = fields.source;
   }
 
   // `.eq("status", "pending")` sits on top of the RLS USING clause as a
@@ -776,7 +835,10 @@ export async function updateMySubmission(
 
   if (error) {
     return {
-      error: error.message || "Could not save your changes. Please try again.",
+      error: mapDbError(
+        error,
+        "Could not save your changes. Please try again.",
+      ),
     };
   }
   if (!updated || updated.length === 0) {
@@ -841,6 +903,9 @@ export async function cancelMySubmission(
   revalidatePath("/", "layout");
   return { success: true };
 }
+
+const ALREADY_REVIEWED =
+  "This submission has already been reviewed or withdrawn. Refresh the page to see the current queue.";
 
 function requireModeratorRole(role: string | null | undefined) {
   return (
@@ -935,13 +1000,16 @@ export async function approveSubmission(
   if (parseError || !updates) {
     return { error: parseError ?? "Invalid input." };
   }
-  const { error: saveError } = await supabase
+  const { data: saved, error: saveError } = await supabase
     .from("poem_submissions")
     .update(updates)
-    .eq("id", submissionId);
+    .eq("id", submissionId)
+    .eq("status", "pending")
+    .select("id");
   if (saveError) {
     return { error: `Could not save your edits: ${saveError.message}` };
   }
+  if (!saved?.length) return { error: ALREADY_REVIEWED };
 
   // p_poet_id: the moderator's resolved poet — the submission's own poet,
   // a fuzzy-matched existing poet, or null to create the proposed poet.
@@ -998,17 +1066,22 @@ export async function rejectSubmission(
   }
   const reason = parsedReason.data;
 
-  const { error } = await supabase
+  // Only while pending: a second moderator, or a tab left open, must not turn
+  // a published submission into a rejected one.
+  const { data: rejected, error } = await supabase
     .from("poem_submissions")
     .update({
       status: "rejected",
       rejection_reason: reason,
       reviewed_by: user.id,
     })
-    .eq("id", submissionId);
+    .eq("id", submissionId)
+    .eq("status", "pending")
+    .select("id");
   if (error) {
     return { error: `Could not reject: ${error.message}` };
   }
+  if (!rejected?.length) return { error: ALREADY_REVIEWED };
 
   revalidatePath("/moderate/submissions");
   revalidatePath("/moderate");
@@ -1050,13 +1123,16 @@ export async function updateSubmission(
     return { error: parseError ?? "Invalid input." };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("poem_submissions")
     .update(updates)
-    .eq("id", submissionId);
+    .eq("id", submissionId)
+    .eq("status", "pending")
+    .select("id");
   if (error) {
     return { error: `Could not save edits: ${error.message}` };
   }
+  if (!updated?.length) return { error: ALREADY_REVIEWED };
 
   revalidatePath("/moderate/submissions");
   return { success: true };
@@ -1195,7 +1271,20 @@ export async function republishDisputedPoem(
     return { error: "This poem is not currently disputed." };
   }
 
-  const restoreTo = report.former_attribution_status ?? "community";
+  // A report filed after the poem was already disputed carries no former tag,
+  // so take it from the report that led to the dispute.
+  let restoreTo = report.former_attribution_status;
+  if (!restoreTo) {
+    const { data: stamped } = await supabase
+      .from("reports")
+      .select("former_attribution_status")
+      .eq("poem_id", poem.id)
+      .not("former_attribution_status", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    restoreTo = stamped?.former_attribution_status ?? "community";
+  }
   const { error: restoreError } = await supabase
     .from("poems")
     .update({ attribution_status: restoreTo })
@@ -1321,8 +1410,6 @@ export async function reportPoem(
   }
   const { poemId, reason } = parsedReport.data;
 
-  // The poem must exist and be visible to the reporter. Disputed poems are
-  // hidden from members by RLS, so they cannot report what they cannot see.
   const { data: poem } = await supabase
     .from("poems")
     .select("id")
@@ -1343,7 +1430,12 @@ export async function reportPoem(
     if (error.code === "23505") {
       return { error: "You've already reported this poem." };
     }
-    return { error: "Could not submit your report. Please try again." };
+    return {
+      error: mapDbError(
+        error,
+        "Could not submit your report. Please try again.",
+      ),
+    };
   }
   // An open report is one half of what the header's moderation dot counts.
   revalidatePath("/", "layout");
@@ -1438,7 +1530,7 @@ export async function savePoetProfile(
   let birthYear: number | null = null;
   if (birthYearRaw) {
     const n = Number(birthYearRaw);
-    if (!Number.isInteger(n) || n < 1000 || n > new Date().getFullYear()) {
+    if (!Number.isInteger(n) || n < 1000 || n > currentEcYear()) {
       return { error: "Birth year must be a valid year." };
     }
     // The user inputs an Ethiopian calendar (EC) year. Convert it to a single
@@ -1454,7 +1546,7 @@ export async function savePoetProfile(
   });
   if (error) {
     return {
-      error: error.message || "Could not save your poet details.",
+      error: mapDbError(error, "Could not save your poet details."),
     };
   }
   if (!poetId) {
@@ -1468,7 +1560,7 @@ export async function savePoetProfile(
   // this action, so they never trigger this.)
   const target = internalPath(String(formData.get("redirect_to") ?? "")) ??
     internalPath(String(formData.get("came_from") ?? "")) ??
-    "/";
+    "/home";
   redirect(target);
 }
 

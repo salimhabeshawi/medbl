@@ -26,9 +26,12 @@ export default async function SubmitPage({
   searchParams: Promise<{ type?: string | string[] }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
   const type = param((await searchParams).type);
+  if (!user) {
+    const target =
+      type === "own" || type === "other" ? `/submit?type=${type}` : "/submit";
+    redirect(`/login?next=${encodeURIComponent(target)}`);
+  }
 
   const supabase = await createClient();
   const { data: categoryRows } = await supabase

@@ -45,8 +45,7 @@
     "likes_asc": "Least liked",
     "poems_desc": "Most poems",
     "poems_asc": "Fewest poems",
-    "avg_likes_desc": "Highest avg likes per poem",
-    "avg_likes_asc": "Lowest avg likes per poem"
+    "views_desc": "Most read"
   },
   "NotFound": {
     "title": "Page not found",
@@ -179,8 +178,10 @@
     "noPoetsYetDesc": "Poets will appear here as the registry grows.",
     "noPublishedPoems": "No published poems yet",
     "noPublishedPoemsDesc": "This poet does not have any published poems in the anthology.",
-    "likeCount": "{count} likes",
-    "avgLikesPerPoem": "Avg. {value} likes/poem"
+    "likeCount": "{count, plural, =1 {1 like} other {# likes}}",
+    "readCount": "{count, plural, =1 {1 read} other {# reads}}",
+    "mostLoved": "Most loved poem",
+    "mostRead": "Most read poem"
   },
   "Poems": {
     "heading": "Poems",
@@ -595,6 +596,7 @@
     "light": "Light",
     "dark": "Dark",
     "device": "Device",
+    "connectionError": "Could not reach Medbl. Check your connection and try again.",
     "pageOf": "Page {page} of {total}"
   },
   "Stats": {

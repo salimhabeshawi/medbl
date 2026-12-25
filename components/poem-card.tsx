@@ -109,7 +109,7 @@ export function PoemCard({
                       className="rounded-full border-border bg-card text-secondary shadow-none transition hover:border-primary/60 hover:bg-accent"
                     >
                       <Link
-                        href="/login"
+                        href={`/login?next=/poems/${poem.id}`}
                         aria-label={tPoems("loginToFavorite")}
                       >
                         <Heart className="size-4" aria-hidden="true" />
