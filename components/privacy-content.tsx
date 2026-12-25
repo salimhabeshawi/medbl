@@ -139,7 +139,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
                 "Send account-related emails (e.g. email or password change confirmations) — these are handled automatically by our authentication provider.",
               ],
               [
-                "Email you each time your account is signed in to, so you can spot a sign-in that wasn't yours. The email contains the time of the sign-in, not your IP address or device.",
+                "Email you each time your account is signed in to, so you can spot a sign-in that wasn't yours. The email contains the time of the sign-in, not your IP address or device. Delivery can occasionally fail, so don't rely on it as your only warning.",
               ],
               [
                 "Maintain the security and integrity of the Platform (e.g. investigating reported content or abuse).",
@@ -418,7 +418,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
                 "ከመለያ ጋር የተያያዙ ኢሜይሎችን (ለምሳሌ የኢሜይል ወይም የይለፍ ቃል ለውጥ ማረጋገጫዎችን) ለመላክ — እነዚህ በማረጋገጫ አቅራቢያችን በራስ-ሰር ይላካሉ።",
               ],
               [
-                "ወደ መለያዎ በተገባ ቁጥር ኢሜይል ለመላክ፤ ይህም እርስዎ ያልፈጸሙትን መግባት እንዲያውቁ ይረዳዎታል። ኢሜይሉ የተገባበትን ሰዓት ይይዛል፤ የIP አድራሻዎን ወይም የመሣሪያዎን መረጃ አይይዝም።",
+                "ወደ መለያዎ በተገባ ቁጥር ኢሜይል ለመላክ፤ ይህም እርስዎ ያልፈጸሙትን መግባት እንዲያውቁ ይረዳዎታል። ኢሜይሉ የተገባበትን ሰዓት ይይዛል፤ የIP አድራሻዎን ወይም የመሣሪያዎን መረጃ አይይዝም። አልፎ አልፎ ኢሜይሉ ላይደርስ ስለሚችል ብቸኛ ማስጠንቀቂያዎ አድርገው አይመኩበት።",
               ],
               [
                 "የመድረኩን ደህንነትና ታማኝነት ለመጠበቅ (ለምሳሌ ሪፖርት የተደረጉ ይዘቶችን ወይም አግባብ ያልሆነ አጠቃቀምን ለማጣራት)።",
