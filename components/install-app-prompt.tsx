@@ -17,7 +17,13 @@ export function InstallAppPrompt() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js");
+      // The version makes every deployment refresh the stored offline pages.
+      const version = encodeURIComponent(
+        process.env.NEXT_PUBLIC_APP_VERSION ?? "1",
+      );
+      navigator.serviceWorker.register(`/sw.js?v=${version}`).catch(() => {
+        // Offline support is an extra: the site works without it.
+      });
     }
     if (window.matchMedia("(min-width: 768px)").matches) return;
     if (window.matchMedia("(display-mode: standalone)").matches) return;

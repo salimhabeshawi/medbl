@@ -7,6 +7,8 @@
     "categories": "መደቦች",
     "submit": "ግጥም አስገባ",
     "favorites": "የወደድኳቸው",
+    "_savedNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "saved": "የተቀመጡ ግጥሞች",
     "mySubmissions": "ያስገባኋቸው",
     "moderate": "ቁጥጥር",
     "profile": "መገለጫ",
@@ -241,6 +243,31 @@
     "verifiedTooltip": "የዚህ ግጥም ደራሲነት በአወያይ ከታመነ ምንጭ ጋር ተረጋግጧል።",
     "communityTooltip": "የዚህ ግጥም ደራሲነት በአወያይ ተቀባይነት አግኝቷል፤ ነገር ግን ገለልተኛ ማረጋገጫ አላገኘም።",
     "disputedTooltip": "የዚህ ግጥም ደራሲነት አጠያያቂ ሆኖ በአወያዮች እየተጠና ነው።"
+  },
+  "Saved": {
+    "_note": "DRAFT TRANSLATION — review this whole section with a native Amharic speaker.",
+    "title": "የተቀመጡ ግጥሞች",
+    "subtitle": "በዚህ ስልክ ላይ ተቀምጠዋል፤ ያለ ኢንተርኔት ማንበብ ይችላሉ።",
+    "savePoem": "ያለ ኢንተርኔት ለማንበብ አስቀምጥ",
+    "removePoem": "ከተቀመጡ ግጥሞች አስወግድ",
+    "saved": "ተቀምጧል። ያለ ኢንተርኔት ማንበብ ይችላሉ።",
+    "removed": "ከተቀመጡ ግጥሞች ተወግዷል።",
+    "storageFull": "ግጥሙን ለማስቀመጥ በዚህ ስልክ ላይ በቂ ቦታ የለም።",
+    "emptyTitle": "እስካሁን የተቀመጠ ግጥም የለም",
+    "emptyDesc": "ግጥም ከፍተው የዕልባት ምልክቱን በመንካት ያለ ኢንተርኔት ለማንበብ ያስቀምጡ።",
+    "backToSaved": "ወደ የተቀመጡ ግጥሞች ተመለስ",
+    "offlineBanner": "ከኢንተርኔት ውጭ ነዎት። የተቀመጡ ግጥሞችዎ እዚሁ አሉ።",
+    "takenDown": "{count, plural, =1 {1 የተቀመጠ ግጥም ከእንግዲህ ስለማይታተም ተወግዷል።} other {# የተቀመጡ ግጥሞች ከእንግዲህ ስለማይታተሙ ተወግደዋል።}}",
+    "appOnly": "ግጥሞችን ያለ ኢንተርኔት ለማንበብ ማስቀመጥ የሚቻለው በስልክዎ ላይ በተጫነው የመድብል መተግበሪያ ነው። ከአሳሽዎ ማውጫ መድብልን ይጫኑ፤ ከዚያም በማንኛውም ግጥም ላይ የዕልባት ምልክቱን ይንኩ።"
+  },
+  "Offline": {
+    "_note": "DRAFT TRANSLATION — review this whole section with a native Amharic speaker.",
+    "title": "ከኢንተርኔት ውጭ ነዎት",
+    "description": "ይህ ገጽ የኢንተርኔት ግንኙነት ይፈልጋል። ግንኙነትዎ ሲመለስ በራሱ ይከፈታል።",
+    "savedHint": "እስከዚያው በዚህ ስልክ ላይ ያስቀመጧቸውን ግጥሞች ያንብቡ።",
+    "nothingSavedHint": "እስካሁን የተቀመጠ ግጥም የለዎትም። ግንኙነትዎ ሲመለስ በግጥም ላይ የዕልባት ምልክቱን በመንካት ያስቀምጡ።",
+    "readSaved": "{count, plural, =1 {የተቀመጠውን ግጥም ያንብቡ} other {የተቀመጡትን # ግጥሞች ያንብቡ}}",
+    "retry": "እንደገና ሞክር"
   },
   "Submit": {
     "title": "ግጥም አስገባ",

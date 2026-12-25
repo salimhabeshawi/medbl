@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FavoriteToggle } from "@/components/favorite-toggle";
+import { SavePoemButton } from "@/components/save-poem-button";
 import {
   Tooltip,
   TooltipContent,
@@ -25,6 +26,8 @@ function recordShare(poemId: string) {
 
 export function PoemActions({
   poemId,
+  poemNumber = null,
+  attributionStatus = null,
   title,
   body,
   poetNameAm,
@@ -36,6 +39,8 @@ export function PoemActions({
   showCopyShare = true,
 }: {
   poemId: string;
+  poemNumber?: number | null;
+  attributionStatus?: string | null;
   title: string;
   body: string;
   poetNameAm: string;
@@ -55,7 +60,9 @@ export function PoemActions({
   // targets would append it a second time). Body line breaks are preserved
   // exactly as stored.
   function buildShareText(): string {
-    return [title, body, `በ ${poetNameAm}`, window.location.href].join("\n\n");
+    // Not window.location: a saved poem is read at /saved.
+    const url = `${window.location.origin}/poems/${poemId}`;
+    return [title, body, `በ ${poetNameAm}`, url].join("\n\n");
   }
 
   async function copyPoem() {
@@ -108,7 +115,7 @@ export function PoemActions({
                   size="icon"
                   className="rounded-full border-border bg-card text-secondary shadow-none transition hover:border-primary/60 hover:bg-accent"
                 >
-                  <Link href="/login" aria-label={tPoems("loginToFavorite")}>
+                  <Link href={`/login?next=/poems/${poemId}`} aria-label={tPoems("loginToFavorite")}>
                     <Heart className="size-4" aria-hidden="true" />
                   </Link>
                 </Button>
@@ -157,6 +164,17 @@ export function PoemActions({
               </TooltipTrigger>
               <TooltipContent>{tPoems("sharePoem")}</TooltipContent>
             </Tooltip>
+
+            <SavePoemButton
+              poem={{
+                id: poemId,
+                number: poemNumber,
+                title,
+                body,
+                poetNameAm,
+                attributionStatus,
+              }}
+            />
           </>
         ) : null}
       </div>

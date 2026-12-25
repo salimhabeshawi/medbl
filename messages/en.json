@@ -7,6 +7,7 @@
     "categories": "Categories",
     "submit": "Submit Poem",
     "favorites": "Favorites",
+    "saved": "Saved poems",
     "mySubmissions": "My Submissions",
     "moderate": "Moderation",
     "profile": "Profile",
@@ -237,6 +238,29 @@
     "verifiedTooltip": "This poem's attribution has been confirmed by a moderator against a reliable source.",
     "communityTooltip": "This poem's attribution was accepted by a moderator but not independently verified against a reliable source.",
     "disputedTooltip": "This poem's attribution has been disputed and is currently under review by moderators."
+  },
+  "Saved": {
+    "title": "Saved poems",
+    "subtitle": "Kept on this device, so you can read them without internet.",
+    "savePoem": "Save for offline reading",
+    "removePoem": "Remove from saved poems",
+    "saved": "Saved. You can read it offline.",
+    "removed": "Removed from saved poems.",
+    "storageFull": "There is no space left on this device to save the poem.",
+    "emptyTitle": "No saved poems yet",
+    "emptyDesc": "Open a poem and tap the bookmark to keep it for offline reading.",
+    "backToSaved": "Back to saved poems",
+    "offlineBanner": "You are offline. Your saved poems are still here.",
+    "takenDown": "{count, plural, =1 {1 saved poem is no longer published and was removed.} other {# saved poems are no longer published and were removed.}}",
+    "appOnly": "Saving poems for offline reading works in the Medbl app on your phone. Install Medbl from your browser menu, then tap the bookmark on any poem."
+  },
+  "Offline": {
+    "title": "You are offline",
+    "description": "This page needs an internet connection. It opens by itself when you are connected again.",
+    "savedHint": "While you wait, read the poems you saved on this phone.",
+    "nothingSavedHint": "You have no saved poems yet. When you are back online, tap the bookmark on a poem to keep it for moments like this.",
+    "readSaved": "{count, plural, =1 {Read your saved poem} other {Read your # saved poems}}",
+    "retry": "Try again"
   },
   "Submit": {
     "title": "Submit a Poem",

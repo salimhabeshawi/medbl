@@ -2,6 +2,13 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The app installed on a phone or tablet. Saved poems exist only there. Doing
+   this in CSS keeps server and client markup identical, so nothing flashes. */
+@custom-variant mobile-app {
+  @media (pointer: coarse) and (display-mode: standalone), (pointer: coarse) and (display-mode: minimal-ui), (pointer: coarse) and (display-mode: fullscreen) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
