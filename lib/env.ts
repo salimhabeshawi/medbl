@@ -27,6 +27,7 @@ const serverEnvSchema = z
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalString,
     UPSTASH_REDIS_REST_URL: optionalUrl,
     UPSTASH_REDIS_REST_TOKEN: optionalString,
+    RESEND_API_KEY: optionalString,
     NEXT_PUBLIC_SENTRY_DSN: optionalUrl,
     SENTRY_AUTH_TOKEN: optionalString,
     SENTRY_ORG: optionalString,

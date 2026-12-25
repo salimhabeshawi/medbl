@@ -558,6 +558,14 @@
     "retry": "Try again",
     "backHome": "Back to home"
   },
+  "SignInEmail": {
+    "subject": "New sign-in to your Medbl account",
+    "heading": "New sign-in to Medbl",
+    "intro": "Someone signed in to your Medbl account on {time}.",
+    "wasYou": "If this was you, there is nothing to do.",
+    "notYou": "If this wasn't you, reset your password now. If you sign in with Google, check the security of your Google account too. Reply to this email if you need help.",
+    "resetLink": "Reset your password"
+  },
   "Recovery": {
     "forgotTitle": "Reset your password",
     "forgotSubtitle": "Enter your email address and we'll send you a reset link if an account exists.",

@@ -112,7 +112,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
           {
             type: "p",
             content: [
-              "When you choose Sign in with Google, Medbl receives only your email address, name, and profile picture URL as provided by Google through the basic openid, email, and profile scopes. We use this data only to create and authenticate your account. It is never sold, never used for advertising, never used to train AI models, and never shared except with our infrastructure providers, Supabase for authentication and database and Vercel for hosting, as needed to run the service. Medbl's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Data is retained while your account exists and can be deleted on request at ",
+              "When you choose Sign in with Google, Medbl receives only your email address, name, and profile picture URL as provided by Google through the basic openid, email, and profile scopes. We use this data only to create and authenticate your account. It is never sold, never used for advertising, never used to train AI models, and never shared except with our infrastructure providers, Supabase for authentication and database, Vercel for hosting, and Resend for email delivery, as needed to run the service. Medbl's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Data is retained while your account exists and can be deleted on request at ",
               { email: CONTACT_EMAIL },
               ".",
             ],
@@ -137,6 +137,9 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               ],
               [
                 "Send account-related emails (e.g. email or password change confirmations) — these are handled automatically by our authentication provider.",
+              ],
+              [
+                "Email you each time your account is signed in to, so you can spot a sign-in that wasn't yours. The email contains the time of the sign-in, not your IP address or device. Delivery can occasionally fail, so don't rely on it as your only warning.",
               ],
               [
                 "Maintain the security and integrity of the Platform (e.g. investigating reported content or abuse).",
@@ -172,6 +175,10 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               [
                 { strong: "Vercel" },
                 " — hosts and serves the Medbl website.",
+              ],
+              [
+                { strong: "Resend" },
+                " — delivers our emails, and receives your email address and the content of each email to do so.",
               ],
               [
                 { strong: "Google" },
@@ -384,7 +391,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
           {
             type: "p",
             content: [
-              "በGoogle መግባትን ሲመርጡ መድብል ከGoogle በመሠረታዊ openid፣ email እና profile ፈቃዶች (scopes) የሚቀርቡትን የኢሜይል አድራሻዎን፣ ስምዎን እና የመገለጫ ምስል አድራሻ (URL) ብቻ ይቀበላል። ይህን መረጃ መለያዎን ለመፍጠርና ለማረጋገጥ ብቻ እንጠቀምበታለን። በፍጹም አይሸጥም፣ ለማስታወቂያ አይውልም፣ የAI ሞዴሎችን ለማሰልጠን አይውልም፣ እንዲሁም አገልግሎቱን ለማስኬድ እንደሚያስፈልግ ከመሠረተ ልማት አቅራቢዎቻችን — Supabase (ለማረጋገጫና ዳታቤዝ) እና Vercel (ለድረ-ገጽ ማስተናገጃ) — ውጪ ለማንም አይጋራም። መድብል ከGoogle APIs የሚቀበለውን መረጃ አጠቃቀም የGoogle API Services User Data Policyን፣ Limited Use መስፈርቶችን ጨምሮ፣ ያከብራል። መረጃው መለያዎ እስካለ ድረስ ይቀመጣል፤ በ ",
+              "በGoogle መግባትን ሲመርጡ መድብል ከGoogle በመሠረታዊ openid፣ email እና profile ፈቃዶች (scopes) የሚቀርቡትን የኢሜይል አድራሻዎን፣ ስምዎን እና የመገለጫ ምስል አድራሻ (URL) ብቻ ይቀበላል። ይህን መረጃ መለያዎን ለመፍጠርና ለማረጋገጥ ብቻ እንጠቀምበታለን። በፍጹም አይሸጥም፣ ለማስታወቂያ አይውልም፣ የAI ሞዴሎችን ለማሰልጠን አይውልም፣ እንዲሁም አገልግሎቱን ለማስኬድ እንደሚያስፈልግ ከመሠረተ ልማት አቅራቢዎቻችን — Supabase (ለማረጋገጫና ዳታቤዝ)፣ Vercel (ለድረ-ገጽ ማስተናገጃ) እና Resend (ለኢሜይል መላኪያ) — ውጪ ለማንም አይጋራም። መድብል ከGoogle APIs የሚቀበለውን መረጃ አጠቃቀም የGoogle API Services User Data Policyን፣ Limited Use መስፈርቶችን ጨምሮ፣ ያከብራል። መረጃው መለያዎ እስካለ ድረስ ይቀመጣል፤ በ ",
               { email: CONTACT_EMAIL },
               " በመጠየቅም ሊሰረዝ ይችላል።",
             ],
@@ -409,6 +416,9 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               ],
               [
                 "ከመለያ ጋር የተያያዙ ኢሜይሎችን (ለምሳሌ የኢሜይል ወይም የይለፍ ቃል ለውጥ ማረጋገጫዎችን) ለመላክ — እነዚህ በማረጋገጫ አቅራቢያችን በራስ-ሰር ይላካሉ።",
+              ],
+              [
+                "ወደ መለያዎ በተገባ ቁጥር ኢሜይል ለመላክ፤ ይህም እርስዎ ያልፈጸሙትን መግባት እንዲያውቁ ይረዳዎታል። ኢሜይሉ የተገባበትን ሰዓት ይይዛል፤ የIP አድራሻዎን ወይም የመሣሪያዎን መረጃ አይይዝም። አልፎ አልፎ ኢሜይሉ ላይደርስ ስለሚችል ብቸኛ ማስጠንቀቂያዎ አድርገው አይመኩበት።",
               ],
               [
                 "የመድረኩን ደህንነትና ታማኝነት ለመጠበቅ (ለምሳሌ ሪፖርት የተደረጉ ይዘቶችን ወይም አግባብ ያልሆነ አጠቃቀምን ለማጣራት)።",
@@ -444,6 +454,10 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               [
                 { strong: "Vercel" },
                 " — የመድብል ድረ-ገጽን ያስተናግዳልና ያቀርባል።",
+              ],
+              [
+                { strong: "Resend" },
+                " — ኢሜይሎቻችንን ያደርሳል፤ ለዚህም የኢሜይል አድራሻዎን እና የእያንዳንዱን ኢሜይል ይዘት ይቀበላል።",
               ],
               [
                 { strong: "Google" },

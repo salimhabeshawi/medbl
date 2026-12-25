@@ -116,6 +116,14 @@ The `handle_new_user()` trigger on `auth.users` only creates a
 identically regardless of sign-in method (email/password or Google).
 Do not change this.
 
+**Sign-in email:** every completed sign-in emails the account owner through
+`sendSignInEmail()` (`lib/sign-in-email.ts`), called by `login()` and
+`/auth/callback`; any new sign-in path must call it too. It uses the Resend HTTP
+API with the server-only `RESEND_API_KEY` (unset = no email), runs in `after()`,
+and must never delay or break signing in. It contains the time only, never an IP
+address or device. The privacy policy describes this; change both together. The
+Amharic drafts in `SignInEmail` and the privacy policy need native review.
+
 ## Internationalization (next-intl)
 
 - Locales: `am` (default) and `en`. The active locale is stored ONLY in

@@ -37,6 +37,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: LOCAL_KEY,
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
       NEXT_PUBLIC_SENTRY_DSN: "",
+      RESEND_API_KEY: "",
     },
   },
 });

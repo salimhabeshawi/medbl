@@ -25,7 +25,7 @@ See [restore-poem.md](./restore-poem.md).
 4. **Cloudflare Turnstile secret:** Cloudflare Dashboard → Turnstile → rotate → update Supabase Auth CAPTCHA secret; update `NEXT_PUBLIC_TURNSTILE_SITE_KEY` only if site key changed.
 5. **Upstash Redis token:** Upstash Console → rotate REST token → update Vercel env vars → redeploy. *(App falls back to Postgres rate limiter seamlessly during swap.)*
 6. **Sentry auth token:** Sentry → Auth Tokens → revoke & regenerate → update Vercel build env.
-7. **SMTP credentials:** SMTP provider → regenerate key → update Supabase Auth → SMTP settings.
+7. **SMTP credentials:** SMTP provider → regenerate key → update Supabase Auth → SMTP settings. The sign-in email uses its own Resend key: create a new sending-only key scoped to `medbl.et` → update `RESEND_API_KEY` in Vercel Production → redeploy → delete the old key in Resend. *(If the key leaked, delete it first; sign-in still works without it.)*
 8. **Backup `age` keypair:** Generate new keypair (`age-keygen -o backup-key.txt`), store private key offline (password manager), update GitHub Secret `BACKUP_AGE_PUBLIC_KEY`. *(Keep old private key to decrypt prior backups.)*
 
 ## 6. Compromised moderator or super admin account

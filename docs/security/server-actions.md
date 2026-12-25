@@ -4,12 +4,12 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 
 | Action / Route | Auth Required | Role / Ownership Check | Input Validation | Rate Limited | Error Handling |
 |---|---|---|---|---|---|
-| `login` | No | Public auth | Email/password | `loginIp` (10/15m), `loginEmail` (8/15m) | `mapAuthError` + `logSecurityEvent` |
+| `login` | No | Public auth | Email/password | `loginIp` (10/15m), `loginEmail` (8/15m) | `mapAuthError` + `logSecurityEvent`; sends the sign-in email |
 | `signup` | No | Public auth | Email/password | `signupIp` (5/1h) | `mapAuthError` |
 | `signOut` | No | Session signout | None | No | Redirect `/` |
 | `requestPasswordReset` | No | Public (neutral response) | `emailSchema` | `passwordReset` (5/1h/IP) | Always neutral success |
 | `completePasswordReset` | Yes | Valid recovery session | Min 8 chars | Via Auth | `mapAuthError` |
-| `GET /auth/callback` | No | Exchanges PKCE code | Code length + `safeRedirectPath` | `oauthCallbackIp` (20/5m) | Fixed error message |
+| `GET /auth/callback` | No | Exchanges PKCE code | Code length + `safeRedirectPath` | `oauthCallbackIp` (20/5m) | Fixed error message; sends the sign-in email |
 | `POST /api/poems/[id]/view` | No | `Origin`/`Sec-Fetch-Site`, `isbot`, 6h `HttpOnly` cookie | UUID | `viewIncrement` (120/1h/IP) | Status-only JSON |
 | `POST /api/poems/[id]/share` | No | `Origin`/`Sec-Fetch-Site`; daily caps inside `record_poem_share()` | UUID | In the database (10/poem/day/user; 200/poem/day anonymous) | Status only |
 | `GET /api/health` | No | Read-only DB ping (2.5s timeout) | None | Vercel WAF recommended | `{status:"ok"/"error"}` |
