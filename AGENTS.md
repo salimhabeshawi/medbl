@@ -43,7 +43,8 @@ A site where:
   RPC — no external search service
 - i18n: next-intl v4 (cookie-based locale, no URL routing) — see the
   "Internationalization" section below
-- PWA: installable (app/manifest.ts + install prompt component)
+- PWA: installable (app/manifest.ts + install prompt component), with offline
+  reading of saved poems (see "Offline and saved poems")
 - Auth: Supabase Auth via @supabase/ssr (email/password + Google OAuth),
   with browser + server client utilities and session-refresh middleware
   already in place
@@ -336,12 +337,13 @@ inside and are revoked from `public` / granted to specific roles.
 - `approve_poem_submission(p_submission_id, p_attribution_status,
   p_poet_id)` — staff-only; resolves the poet (explicit choice →
   proposed new poet → submission's own poet_id), inserts into `poems`
-  (copying `category_id`), marks the submission approved.
+  (copying `category_id`), marks the submission approved. Locks the row, so
+  two moderators cannot publish one submission twice.
 - `upsert_my_poet_profile(p_name_am, p_name_en, p_birth_year, p_bio)` —
-  authenticated users; creates or updates the caller's own poet record
-  (matched by `created_by`, oldest wins) and links it on
-  `profiles.poet_id`. Self-heals a missing profiles row; fails loudly
-  if linking is impossible.
+  authenticated users; updates the poet record linked on the caller's
+  `profiles.poet_id`, or creates and links a new one. NEVER look the record up
+  by `created_by`: approval stores the submitter there for poets they proposed,
+  so that would overwrite another poet. Self-heals a missing profiles row.
 - `match_poets(p_name)` — top-3 existing poets similar to a proposed
   name (pg_trgm, session similarity threshold lowered to 0.2 for the
   lookup). Staff use.
@@ -363,8 +365,12 @@ inside and are revoked from `public` / granted to specific roles.
 - `get_poems_page(p_sort, p_limit, p_offset, p_query, p_category_id, p_tag)` —
   public sorted, paginated poem listing with like counts and an exact total;
   disputed poems remain included.
-- `list_poets(p_sort, p_query)` — public poet listing with inclusive poem and
-  like counts plus thresholded `avg_likes_per_poem` (NULL below two poems).
+- `list_poets(p_sort, p_query, p_limit, p_offset)` — public, paginated poet
+  listing with inclusive poem and like counts. Sorts: poems, likes,
+  `views_desc`. `avg_likes_per_poem` is still returned but no longer shown.
+- `get_poet_highlights(p_poet_ids)` — public; for up to 100 poets, total reads
+  (disputed poems included) and the title and likes of the most-liked poem, or
+  the most-read one when none is liked (disputed poems never picked).
 - `get_recommended_same_category(p_poem_id, p_limit)` — public random
   recommendations from the same category, excluding the current and disputed
   poems.
@@ -392,7 +398,8 @@ inside and are revoked from `public` / granted to specific roles.
   regular user affects `poets` is indirectly, through the security
   definer function `upsert_my_poet_profile()`, which only ever touches
   the calling user's own linked poet row.
-- `poem_submissions`: users read/insert only their own rows. Staff read
+- `poem_submissions`: users read/insert only their own rows, and can never set
+  a status other than `pending` or any review field. Staff read
   and update all. Own-row `update` and `delete` are also allowed, but ONLY
   while the row is still `pending` — `poem_submissions_update_own` (using AND
   with check `auth.uid() = submitted_by and status = 'pending'`) and
@@ -410,7 +417,8 @@ inside and are revoked from `public` / granted to specific roles.
 - `favorites`: standard own-row policies for insert/read/delete.
   Aggregate counts reach the public only through the
   `get_poem_favorite_counts` / featured RPCs above.
-- `reports`: any authenticated user can insert one; read/update are
+- `reports`: any authenticated user can insert one (always `open`, with no
+  resolver and no former tag); read/update are
   staff-only (that's why `has_open_report()` exists for the UI).
   `reports_delete_own_open` lets a user delete their own report while it is
   still `open` (`auth.uid() = reported_by and status = 'open'`, plus the
@@ -418,7 +426,7 @@ inside and are revoked from `public` / granted to specific roles.
   Hard delete, no "cancelled" status; the moment a moderator resolves the
   report the clause stops matching and the reporter can no longer withdraw it.
 - `profiles`: users read/update their own row but cannot change their
-  own `role`. No policy lets anyone update another profile. Staff can read all
+  own `role` or `poet_id` (only `upsert_my_poet_profile()` links a poet). No policy lets anyone update another profile. Staff can read all
   profiles.
 - `categories`: public read; staff-only insert/delete (insert requires
   `created_by = auth.uid()`); no direct update for clients.
@@ -488,12 +496,35 @@ browse/search. Moderators, from a report card, can:
   rendered inside the normal header/footer chrome). Shown for
   unmatched routes and for `notFound()` calls (e.g. unknown
   `/poems/[id]` or `/poets/[id]`).
+- `/saved` — poems saved on this device (installed mobile app only; elsewhere it
+  explains that). An open poem is `/saved#<id>`.
+- `/offline` — shown by the service worker when a page cannot be reached.
 - `app/manifest.ts` — PWA web manifest (installable app;
   `install-app-prompt.tsx` shows the install banner).
 
 There is no standalone `/categories` or `/search` page: search is the
 `UniversalSearch` component in the header (calls `search_poems`), and
 category administration lives on `/moderate`.
+
+## Offline and saved poems
+
+- Saving works ONLY in the app installed on a phone or tablet. Visibility is
+  pure CSS: the `mobile-app:` Tailwind variant in `app/globals.css` (coarse
+  pointer plus standalone display mode). Never gate it with JavaScript state.
+- `SavePoemButton` (bookmark) sits beside copy and share in `PoemActions`.
+  Copies live in localStorage through `lib/saved-poems.ts`: no account, no table,
+  nothing sent to Medbl. The privacy policy describes this; change both together.
+- Opening `/saved` online refreshes the copies and removes poems that are no
+  longer published, so takedowns reach devices. Keep this. A failed request must
+  never be read as "taken down".
+- `public/sw.js` stores only `/offline`, `/saved`, and their assets, fetched
+  WITHOUT cookies. Never cache any other page or an API response. Both pages must
+  hold nothing personal and work without the server; links on them that must work
+  offline are plain `<a>` elements.
+- The worker is registered as `/sw.js?v=<build>` (`NEXT_PUBLIC_APP_VERSION`), so
+  each deployment renews the stored copy and deletes the old one.
+- The installed app shows the compact footer everywhere except on the landing
+  page `/`, which always shows the full footer.
 
 ## Profile page (`/profile`)
 
@@ -966,6 +997,21 @@ detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
      `20261225050000` applied live. Amharic drafts in the `Stats` namespace and
      from `Moderate.adminsTab` on, plus the usage-counts bullet in the privacy
      policy, need review by a native speaker — done
+  44. Offline support and saved poems for the installed app, the full footer on
+     the app's landing page, and `PoetCard` (most loved or most read poem, likes,
+     reads; zero figures hidden) in place of the average-likes badge described
+     in item 30 — done
+  45. App-wide logic audit. Migration
+     `20261226000000_integrity_and_poet_highlights.sql` fixes the poet-profile
+     overwrite, review fields writable by members, and double approval. In the
+     app: reviewed submissions cannot be rejected or edited, sign-in keeps its
+     `next` path, `/favorites` search filters the shelf (`ListSearch`),
+     PostgREST `or` filters are built only by `containsFilter()`, submissions are
+     validated against `lib/limits.ts` with a clear reason, the category manager
+     refreshes and explains a refused delete, birth years are limited by the
+     Ethiopian year, and lost connections no longer freeze the heart button or
+     searches. Amharic drafts in `Saved`, `Offline`, `Poets`, and the privacy
+     policy need review by a native speaker — done
 
 ## Stats dashboard rules
 

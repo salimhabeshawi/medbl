@@ -10,21 +10,32 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+// Stores the offline pages (public/sw.js). It waits for the page to finish
+// loading, so it never competes with what the reader came for. The version
+// makes every deployment refresh the stored copy.
+function registerOfflineSupport() {
+  const version = encodeURIComponent(process.env.NEXT_PUBLIC_APP_VERSION ?? "1");
+  navigator.serviceWorker.register(`/sw.js?v=${version}`).catch(() => {
+    // Offline support is an extra: the site works without it.
+  });
+}
+
 export function InstallAppPrompt() {
   const t = useTranslations("Common");
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      // The version makes every deployment refresh the stored offline pages.
-      const version = encodeURIComponent(
-        process.env.NEXT_PUBLIC_APP_VERSION ?? "1",
-      );
-      navigator.serviceWorker.register(`/sw.js?v=${version}`).catch(() => {
-        // Offline support is an extra: the site works without it.
-      });
+    if (!("serviceWorker" in navigator)) return;
+    if (document.readyState === "complete") {
+      registerOfflineSupport();
+      return;
     }
+    window.addEventListener("load", registerOfflineSupport, { once: true });
+    return () => window.removeEventListener("load", registerOfflineSupport);
+  }, []);
+
+  useEffect(() => {
     if (window.matchMedia("(min-width: 768px)").matches) return;
     if (window.matchMedia("(display-mode: standalone)").matches) return;
 
