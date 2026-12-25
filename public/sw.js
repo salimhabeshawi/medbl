@@ -10,10 +10,11 @@ const PAGES = ["/offline", "/saved"];
 const EXTRAS = ["/brand/medbl-lockup-horizontal-currentcolor.svg"];
 
 // Next.js names its files in the HTML, both as full paths and, inside the
-// streamed page data, relative to /_next/.
+// streamed page data, relative to /_next/. The folders differ by host: Vercel
+// serves /_next/static/immutable/chunks/, a local build /_next/static/chunks/.
 function assetsIn(html) {
   const found = new Set();
-  for (const match of html.matchAll(/(?:\/_next\/)?static\/(?:chunks|css|media)\/[\w./~%@()+-]+\.(?:js|css|woff2)/g)) {
+  for (const match of html.matchAll(/(?:\/_next\/)?static\/[\w./~%@()+-]+\.(?:js|css|woff2)/g)) {
     found.add(match[0].startsWith("/") ? match[0] : `/_next/${match[0]}`);
   }
   return found;
@@ -31,6 +32,8 @@ async function precache() {
       await cache.put(path, response);
     }),
   );
+  // Pages without their scripts would be stored but dead. Keep the previous copy.
+  if (![...assets].some((asset) => asset.endsWith(".js"))) throw new Error("No scripts found");
   await cache.addAll([...assets]);
 }
 

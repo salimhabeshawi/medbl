@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
+import vm from "node:vm";
 import { containsFilter } from "../lib/postgrest.ts";
 import { currentEcYear } from "../lib/calendar.ts";
 import {
@@ -99,4 +101,24 @@ test("the Ethiopian year changes in September", () => {
   assert.equal(currentEcYear(new Date(2026, 8, 10)), 2018);
   assert.equal(currentEcYear(new Date(2026, 8, 11)), 2019);
   assert.equal(currentEcYear(new Date(2026, 11, 25)), 2019);
+});
+
+test("the service worker finds page assets on Vercel and in a local build", () => {
+  const context = vm.createContext({
+    self: { location: { href: "https://x.test/sw.js?v=1" }, addEventListener() {} },
+    URL,
+  });
+  vm.runInContext(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), context);
+  const html = `<script src="/_next/static/immutable/chunks/a-1_.js"></script>
+    <script src="/_next/static/chunks/b.js?dpl=x"></script>
+    <link href="/_next/static/immutable/media/c.p.29e.woff2">
+    <script>push("[\\"static/chunks/d.js\\",\\"/_next/static/css/e.css\\"]")</script>
+    <img src="/images/static.png">`;
+  assert.deepEqual([...context.assetsIn(html)].sort(), [
+    "/_next/static/chunks/b.js",
+    "/_next/static/chunks/d.js",
+    "/_next/static/css/e.css",
+    "/_next/static/immutable/chunks/a-1_.js",
+    "/_next/static/immutable/media/c.p.29e.woff2",
+  ]);
 });
