@@ -77,6 +77,14 @@
   --border: #D9C7AC;
   --input: #D9C7AC;
   --ring: #B5651D;
+
+  /* Chart series, in fixed order. Validated for color-vision deficiency and
+     contrast against --card; re-validate before changing a value. */
+  --chart-1: #B5651D;
+  --chart-2: #00809A;
+  --chart-3: #B08A12;
+  --chart-4: #9A3350;
+  --chart-5: #64852F;
 }
 
 .dark {
@@ -108,6 +116,11 @@
   --border: #5A4234;
   --input: #5A4234;
   --ring: #D58A3A;
+  --chart-1: #D07A2C;
+  --chart-2: #1F9DB5;
+  --chart-3: #B3941F;
+  --chart-4: #BF4A68;
+  --chart-5: #8CAA45;
 }
 
 body {
@@ -511,4 +524,18 @@ body:has(.marketing-landing) .site-footer-full {
   .landing-poem-panel:hover .landing-poem-excerpt,
   .landing-poet-card:hover,
   .landing-theme-pill:hover { transform: none; }
+}
+
+/* Stats charts: one short enter animation, none with reduced motion. */
+.chart-reveal { transform-origin: left center; animation: chart-reveal 400ms ease-out; }
+.chart-grow { transform-origin: left center; animation: chart-reveal 400ms ease-out; }
+
+@keyframes chart-reveal {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-reveal,
+  .chart-grow { animation: none; }
 }

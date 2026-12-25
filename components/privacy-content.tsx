@@ -42,7 +42,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
   en: {
     eyebrow: "Legal",
     title: "Privacy Policy",
-    lastUpdated: "Last updated: September 8, 2026",
+    lastUpdated: "Last updated: December 25, 2026",
     tocLabel: "Contents",
     intro: [
       'This Privacy Policy explains what information Medbl ("we," "us," "our") collects, how we use it, and the choices you have. By using Medbl, you agree to the practices described here.',
@@ -93,6 +93,9 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
             items: [
               [
                 "Basic technical data needed to operate the Platform (such as authentication session tokens), handled by our infrastructure providers described below. We do not run third-party advertising trackers or sell any data to advertisers.",
+              ],
+              [
+                "Usage counts. We count poem views and shares as anonymous daily totals, and we record which signed-in accounts were active on a given day. We use this only to understand how Medbl is used and to keep the site healthy. We do not store an IP address, device fingerprint, or tracking cookie for this, and only the site owner can see it, in aggregated form.",
               ],
             ],
           },
@@ -305,7 +308,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
   am: {
     eyebrow: "ህጋዊ ሰነድ",
     title: "የግላዊነት መመሪያ",
-    lastUpdated: "መጨረሻ የተሻሻለው፦ ጳጉሜን 3፣ 2018 ዓ.ም. (September 8, 2026)",
+    lastUpdated: "መጨረሻ የተሻሻለው፦ ታኅሣሥ 16፣ 2019 ዓ.ም. (December 25, 2026)",
     translationNote:
       "ይህ የአማርኛ ትርጉም ለግንዛቤ እንዲረዳ የቀረበ ነው። በአማርኛውና በእንግሊዝኛው ትርጓሜ መካከል ልዩነት ቢፈጠር የእንግሊዝኛው ቅጂ የበላይነት ይኖረዋል።",
     tocLabel: "ማውጫ",
@@ -358,6 +361,10 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
             items: [
               [
                 "መድረኩን ለማስኬድ የሚያስፈልጉ መሠረታዊ ቴክኒካዊ መረጃዎች (ለምሳሌ የመግቢያ ክፍለ-ጊዜ ቶከኖች)፤ እነዚህ ከታች በተዘረዘሩት የመሠረተ ልማት አቅራቢዎቻችን ይያዛሉ። የሶስተኛ ወገን የማስታወቂያ መከታተያዎችን አንጠቀምም እንዲሁም ማንኛውንም መረጃ ለአስተዋዋቂዎች አንሸጥም።",
+              ],
+              // DRAFT TRANSLATION: review with a native Amharic speaker.
+              [
+                "የአጠቃቀም ቆጠራ። የግጥም ዕይታዎችንና ማጋራቶችን ማንነትን በማይገልጽ ዕለታዊ ድምር እንቆጥራለን፤ እንዲሁም በአንድ ቀን የትኞቹ የገቡ መለያዎች ንቁ እንደነበሩ እንመዘግባለን። ይህን የምንጠቀመው የመድብልን አጠቃቀም ለመረዳትና የድረ-ገጹን ጤንነት ለመጠበቅ ብቻ ነው። ለዚህ ዓላማ የIP አድራሻ፣ የመሣሪያ አሻራ ወይም የመከታተያ ኩኪ አናስቀምጥም፤ መረጃውንም በድምር መልክ የሚያየው የድረ-ገጹ ባለቤት ብቻ ነው።",
               ],
             ],
           },

@@ -93,7 +93,11 @@ const securityHeaders = [
   },
 ];
 
+// Pages named `page.dev.tsx` exist only in development and in E2E builds.
+const devPages = isDev || process.env.MEDBL_E2E_BUILD === "1";
+
 const nextConfig: NextConfig = {
+  pageExtensions: [...(devPages ? ["dev.tsx"] : []), "tsx", "ts", "jsx", "js"],
   poweredByHeader: false,
   async headers() {
     return [

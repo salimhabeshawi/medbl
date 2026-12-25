@@ -28,9 +28,9 @@ See [restore-poem.md](./restore-poem.md).
 7. **SMTP credentials:** SMTP provider → regenerate key → update Supabase Auth → SMTP settings.
 8. **Backup `age` keypair:** Generate new keypair (`age-keygen -o backup-key.txt`), store private key offline (password manager), update GitHub Secret `BACKUP_AGE_PUBLIC_KEY`. *(Keep old private key to decrypt prior backups.)*
 
-## 6. Compromised moderator or admin account
+## 6. Compromised moderator or super admin account
 1. Revoke all sessions in Supabase Dashboard → Authentication → Users → target user → **Sign out / Revoke**.
-2. Demote immediately via SQL: `select public.set_user_role('<user-uuid>', 'member');` (or direct SQL as DB owner if it was the last admin).
+2. Moderator: remove them at `/moderate/admins`. Super admin: follow `docs/runbook-super-admin.md`.
 3. Inspect `public.audit_log` for every action by `actor_id = '<user-uuid>'` over the compromise window and restore altered/deleted poems.
 4. Rotate credentials and enable 2FA on all staff accounts.
 

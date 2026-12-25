@@ -3,6 +3,7 @@ import { isbot } from "isbot";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { isCrossSiteRequest } from "@/lib/same-origin";
 
 const uuidSchema = z.string().uuid();
 const DEDUPE_SECONDS = 6 * 60 * 60; // 6 hours
@@ -12,12 +13,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   // Reject cross-site POSTs to prevent forged view inflation.
-  const secFetchSite = request.headers.get("sec-fetch-site");
-  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "same-site") {
-    return NextResponse.json({ ok: false }, { status: 403 });
-  }
-  const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
+  if (isCrossSiteRequest(request)) {
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
