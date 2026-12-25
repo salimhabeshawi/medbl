@@ -13,6 +13,7 @@ Medbl **does not use** a Supabase `service_role` / `sb_secret_` key anywhere in 
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Browser + Server | Empty (no-op) | Test site key | Production site key | Empty |
 | `UPSTASH_REDIS_REST_URL` | Server-only | Empty (Postgres fallback) | Staging Redis | Production Redis | Empty |
 | `UPSTASH_REDIS_REST_TOKEN` | Server-only | Empty (Postgres fallback) | Staging Redis | Production Redis | Empty |
+| `RESEND_API_KEY` | Server-only | Empty (no sign-in email) | Empty | Sending-only key scoped to `medbl.et` | Empty |
 | `NEXT_PUBLIC_SENTRY_DSN` | Browser + Server | Empty (no-op) | Staging DSN (optional) | Production DSN | Empty |
 | `SENTRY_AUTH_TOKEN` | Build-only secret | Empty | Empty | Vercel Production only | Empty |
 | `SENTRY_ORG` / `SENTRY_PROJECT` | Build-only config | Empty | Empty | Vercel Production only | Empty |

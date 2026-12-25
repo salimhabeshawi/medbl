@@ -568,6 +568,15 @@
     "retry": "እንደገና ይሞክሩ",
     "backHome": "ወደ መነሻ ተመለስ"
   },
+  "SignInEmail": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "subject": "ወደ መድብል (Medbl) መለያዎ አዲስ መግባት",
+    "heading": "ወደ መድብል አዲስ መግባት",
+    "intro": "በ{time} ወደ መድብል መለያዎ ተገብቷል።",
+    "wasYou": "የገቡት እርስዎ ከሆኑ ምንም ማድረግ አያስፈልግዎትም።",
+    "notYou": "እርስዎ ካልሆኑ የይለፍ ቃልዎን አሁኑኑ ይቀይሩ። በGoogle የሚገቡ ከሆነ የGoogle መለያዎን ደህንነትም ያረጋግጡ። እርዳታ ከፈለጉ ለዚህ ኢሜይል ምላሽ ይስጡ።",
+    "resetLink": "የይለፍ ቃልዎን ይቀይሩ"
+  },
   "Recovery": {
     "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
     "forgotTitle": "የይለፍ ቃልዎን ይቀይሩ",

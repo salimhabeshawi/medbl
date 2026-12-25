@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { sendSignInEmail } from "@/lib/sign-in-email";
 import {
   checkRateLimit,
   formatRateLimitMessage,
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
     return response;
   }
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     return errorRedirect(
@@ -45,6 +46,10 @@ export async function GET(request: NextRequest) {
       "Sign-in failed or the link has expired. Please try again.",
     );
   }
+
+  // Every code exchanged here signs the user in: Google, and the links in
+  // confirmation and password-reset emails.
+  sendSignInEmail(data.user);
 
   const target = safeRedirectPath(next, "/home");
   return NextResponse.redirect(`${origin}${target}`);

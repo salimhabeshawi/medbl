@@ -9,6 +9,7 @@ import { getSiteUrl } from "@/lib/env";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { mapAuthError, mapDbError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
+import { sendSignInEmail } from "@/lib/sign-in-email";
 import {
   emailSchema,
   normalizeLineText,
@@ -91,7 +92,7 @@ export async function login(formData: FormData) {
 
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signInData, error } = await supabase.auth.signInWithPassword({
     ...data,
     ...(captchaToken ? { options: { captchaToken } } : {}),
   });
@@ -107,6 +108,8 @@ export async function login(formData: FormData) {
     );
     redirect(authUrl("/login", { error: humanAuthError(error), next }));
   }
+
+  sendSignInEmail(signInData.user);
 
   revalidatePath("/", "layout");
   redirect(next ?? "/home");
