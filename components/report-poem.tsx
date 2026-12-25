@@ -47,12 +47,15 @@ export function ReportPoem({
   // locally the moment the server confirms it — the report link comes straight
   // back without a page reload, matching what has_open_report() would answer on
   // the next render.
-  const [cancelled, setCancelled] = useState(false);
+  // Holds the form state that was cancelled, so a new report shows as reported.
+  const [cancelledState, setCancelledState] = useState<FormState | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, startCancelling] = useTransition();
 
-  const reported = (alreadyReported || state.success) && !cancelled;
+  const reported = cancelledState
+    ? state !== cancelledState && Boolean(state.success)
+    : alreadyReported || Boolean(state.success);
 
   function confirmCancel() {
     const formData = new FormData();
@@ -67,7 +70,7 @@ export function ReportPoem({
       }
       setConfirmOpen(false);
       setCancelError(null);
-      setCancelled(true);
+      setCancelledState(state);
       setOpen(false);
       setReason("");
       toast.success(tPoems("reportCancelled"));
@@ -161,7 +164,7 @@ export function ReportPoem({
     <form action={formAction} className="form-stack">
       <input type="hidden" name="poem_id" value={poemId} />
       <p className="text-xs text-muted-foreground">
-        {tPoems("reportSubmittedDesc")}
+        {tPoems("reportReasonLabel")}
       </p>
       <Textarea
         name="reason"

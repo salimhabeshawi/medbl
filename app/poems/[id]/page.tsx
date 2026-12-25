@@ -332,7 +332,10 @@ export default async function PoemPage({
               <ReportPoem poemId={poem.id} alreadyReported={alreadyReported} />
             ) : (
               <p className="text-xs text-muted-foreground">
-                <Link href="/login" className="underline hover:text-primary">
+                <Link
+                  href={`/login?next=/poems/${poem.id}`}
+                  className="underline hover:text-primary"
+                >
                   <T ns="Poems" k="loginToReport" />
                 </Link>{" "}
               </p>
@@ -343,6 +346,8 @@ export default async function PoemPage({
 
       <ReadingToolbar
         poemId={poem.id}
+        poemNumber={poem.poem_number}
+        attributionStatus={poem.attribution_status}
         title={poem.title}
         body={poem.body}
         poetNameAm={poet?.name_am ?? ""}

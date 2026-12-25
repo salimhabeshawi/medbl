@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Card } from "@/components/ui/card";
+import { getPoetHighlights } from "@/lib/poet-highlights";
 import { UniversalSearch } from "@/components/universal-search";
-import { Badge } from "@/components/ui/badge";
+import { PoetCard } from "@/components/poet-card";
 import { ListSortSelect, type ListSort } from "@/components/list-sort-select";
 import {
   LocalizedEmptyState,
@@ -54,7 +54,6 @@ type PoetRow = {
   verified: boolean;
   poems_count: number;
   likes_count: number;
-  avg_likes_per_poem: number | null;
   total_count: number;
 };
 
@@ -76,8 +75,7 @@ export default async function PoetsPage({
     "poems_asc",
     "likes_desc",
     "likes_asc",
-    "avg_likes_desc",
-    "avg_likes_asc",
+    "views_desc",
   ].includes(rawSort ?? "")
     ? (rawSort as ListSort)
     : "poems_desc";
@@ -90,6 +88,15 @@ export default async function PoetsPage({
     p_offset: (page - 1) * PAGE_SIZE,
   });
   const poets = (data ?? []) as PoetRow[];
+  // A page past the end (an old link, or a list that got shorter) would look
+  // like an empty registry.
+  if (!error && page > 1 && poets.length === 0) {
+    redirect(pageUrl({ q, page: 1, sort }));
+  }
+  const highlights = await getPoetHighlights(
+    supabase,
+    poets.map((poet) => poet.id),
+  );
   const totalCount = Number(poets[0]?.total_count ?? 0);
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -122,8 +129,7 @@ export default async function PoetsPage({
             "poems_asc",
             "likes_desc",
             "likes_asc",
-            "avg_likes_desc",
-            "avg_likes_asc",
+            "views_desc",
           ]}
           heightClassName="h-11"
           compact
@@ -131,55 +137,25 @@ export default async function PoetsPage({
       </div>
 
       {error ? (
-        <p className="rounded-md border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-700">
+        <p className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-6 text-center text-sm text-destructive">
           <T ns="Poets" k="loadError" />
         </p>
       ) : poets && poets.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {poets.map((poet) => {
-            return (
-              <Card
-                key={poet.id}
-                className="content-card border border-border bg-card shadow-none"
-              >
-                <Link
-                  href={`/poets/${poet.id}`}
-                  className="block p-4 text-left"
-                >
-                  <div className="font-semibold">{poet.name_am}</div>
-                  {poet.name_en ? (
-                    <div className="text-sm text-muted-foreground">
-                      {poet.name_en}
-                    </div>
-                  ) : null}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Badge variant="outline">
-                      <T ns="Poets" k="poemCount" values={{ count: poet.poems_count }} />
-                    </Badge>
-                    <Badge variant="outline">
-                      <T ns="Poets" k="likeCount" values={{ count: poet.likes_count }} />
-                    </Badge>
-                    {poet.avg_likes_per_poem !== null ? (
-                      <Badge variant="secondary">
-                        <T
-                          ns="Poets"
-                          k="avgLikesPerPoem"
-                          values={{
-                            value: Number(poet.avg_likes_per_poem).toFixed(1),
-                          }}
-                        />
-                      </Badge>
-                    ) : null}
-                  </div>
-                  {poet.verified ? (
-                    <Badge variant="verified" className="mt-3">
-                      <T ns="Poets" k="verified" />
-                    </Badge>
-                  ) : null}
-                </Link>
-              </Card>
-            );
-          })}
+          {poets.map((poet) => (
+            <PoetCard
+              key={poet.id}
+              poet={{
+                id: poet.id,
+                nameAm: poet.name_am,
+                nameEn: poet.name_en,
+                poems: Number(poet.poems_count),
+                likes: Number(poet.likes_count),
+                verified: poet.verified,
+              }}
+              highlight={highlights.get(poet.id)}
+            />
+          ))}
         </div>
       ) : (
         <LocalizedEmptyState

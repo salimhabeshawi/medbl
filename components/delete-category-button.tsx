@@ -11,9 +11,8 @@ import { useTranslations } from "next-intl";
  *
  * It is a separate component purely so it can call `useFormStatus`, which
  * reports the state of the *enclosing* `<form action={deleteCategory}>`.
- * `deleteCategory` is a bare server action (no `useActionState` state to hang
- * off), so the form itself is the only place the in-flight flag exists — and it
- * has to be read from a descendant of that form.
+ * All rows share one `useActionState`, whose pending flag cannot tell which row
+ * was clicked, so the flag is read from a descendant of that row's form.
  */
 export function DeleteCategoryButton({ label }: { label: string }) {
   const { pending } = useFormStatus();

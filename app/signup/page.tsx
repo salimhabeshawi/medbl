@@ -11,7 +11,8 @@ export default async function SignupPage({
 }: {
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error, next } = await searchParams;
+  const { error, next: rawNext } = await searchParams;
+  const next = typeof rawNext === "string" ? rawNext : undefined;
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
@@ -22,13 +23,13 @@ export default async function SignupPage({
             <h1 className="mb-6 text-2xl font-bold"><T ns="Auth" k="signupTitle" /></h1>
 
             {error ? (
-              <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             ) : null}
 
             <GoogleAuthButton
-              next={typeof next === "string" ? next : undefined}
+              next={next}
             />
 
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
@@ -39,12 +40,15 @@ export default async function SignupPage({
 
             <SignupForm
               action={signup}
-              next={typeof next === "string" ? next : undefined}
+              next={next}
             />
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
               <T ns="Auth" k="hasAccount" />{" "}
-              <Link href="/login" className="font-medium underline">
+              <Link
+                href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
+                className="font-medium underline"
+              >
                 <T ns="Auth" k="login" />
               </Link>
             </p>

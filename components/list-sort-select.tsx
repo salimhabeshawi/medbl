@@ -19,8 +19,7 @@ export type ListSort =
   | "likes_asc"
   | "poems_desc"
   | "poems_asc"
-  | "avg_likes_desc"
-  | "avg_likes_asc";
+  | "views_desc";
 
 export function ListSortSelect({
   value,

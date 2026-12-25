@@ -31,6 +31,16 @@ export function gcToEc(gcYear: number): number {
 }
 
 /**
+ * The Ethiopian year today. New Year falls on 11 September (12 September before
+ * a Gregorian leap year); a year limit does not need that last day.
+ */
+export function currentEcYear(now = new Date()): number {
+  const afterNewYear =
+    now.getMonth() > 8 || (now.getMonth() === 8 && now.getDate() >= 11);
+  return now.getFullYear() - (afterNewYear ? 7 : 8);
+}
+
+/**
  * Formats an Ethiopian calendar year as the Gregorian dual-year range it spans.
  * Output format: "{firstYear}/{lastTwoDigitsOfSecondYear} gc" (e.g., "2025/26 gc").
  * Returns null if the year is invalid or non-positive.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getFavoritePoemIds } from "@/lib/favorites";
 import { UniversalSearch } from "@/components/universal-search";
@@ -116,7 +117,7 @@ export default async function PoemsPage({
 
   const supabase = await createClient();
 
-  const { data: poemRows } = await supabase.rpc("get_poems_page", {
+  const { data: poemRows, error } = await supabase.rpc("get_poems_page", {
     p_sort: sort,
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
@@ -125,6 +126,11 @@ export default async function PoemsPage({
     p_tag: tag || null,
   });
   const poems = (poemRows ?? []) as PoemPageRow[];
+  // A page past the end (an old link, or a list that got shorter) would look
+  // like an empty collection.
+  if (!error && page > 1 && poems.length === 0) {
+    redirect(pageUrl({ q, category, tag, page: 1, sort }));
+  }
   const { data: categoryRows } = await supabase
     .from("categories")
     .select("id, name_am, name_en")

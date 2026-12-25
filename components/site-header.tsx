@@ -22,6 +22,7 @@ type NavIcon =
   | "poets"
   | "submit"
   | "favorites"
+  | "saved"
   | "submissions"
   | "profile"
   | "moderate";
@@ -32,6 +33,16 @@ type NavLink = {
   icon: NavIcon;
   /** Staff-only: render the pending-moderation dot next to the label. */
   dot?: boolean;
+  /** Only in the app installed on a phone or tablet. */
+  mobileAppOnly?: boolean;
+};
+
+// Kept on the device, so it is offered to signed-out readers too.
+const SAVED_LINK: NavLink = {
+  href: "/saved",
+  labelKey: "saved",
+  icon: "saved",
+  mobileAppOnly: true,
 };
 
 export async function SiteHeader() {
@@ -62,6 +73,7 @@ export async function SiteHeader() {
           },
         ]
       : []),
+    SAVED_LINK,
     ...(user
       ? [{ href: "/profile", labelKey: "profile", icon: "profile" as const }]
       : []),
@@ -90,6 +102,7 @@ export async function SiteHeader() {
           },
         ]
       : []),
+    SAVED_LINK,
     ...(isStaff
       ? [
           {

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sheet";
 import {
   BookOpen,
+  Bookmark,
   ClipboardList,
   Heart,
   Home,
@@ -30,7 +31,9 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { cn } from "cn";
 import { useTranslations } from "next-intl";
+import { useIsOnline } from "@/components/use-saved-poems";
 import { Logo } from "@/components/brand/logo";
 
 type LinkDef = {
@@ -38,12 +41,15 @@ type LinkDef = {
   labelKey: string;
   /** Staff-only: render the pending-moderation dot next to the label. */
   dot?: boolean;
+  /** Only in the app installed on a phone or tablet. */
+  mobileAppOnly?: boolean;
   icon:
     | "home"
     | "poems"
     | "poets"
     | "submit"
     | "favorites"
+    | "saved"
     | "submissions"
     | "profile"
     | "moderate";
@@ -55,6 +61,7 @@ const icons = {
   poets: UsersRound,
   submit: Plus,
   favorites: Heart,
+  saved: Bookmark,
   submissions: ClipboardList,
   profile: UserRound,
   moderate: ShieldCheck,
@@ -77,6 +84,9 @@ export function MobileNav({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // The stored offline pages are the signed-out ones; offering "Sign in" there
+  // would suggest the reader had been signed out.
+  const online = useIsOnline();
   const redirectParam = encodeURIComponent(pathname);
   const tNav = useTranslations("Nav");
   const tSubmit = useTranslations("Submit");
@@ -134,11 +144,13 @@ export function MobileNav({
               <SheetClose key={link.href} asChild>
                 <Link
                   href={link.href}
-                  className={
+                  className={cn(
+                    "items-center gap-3 rounded-md px-4 py-2.5 text-sm font-medium text-foreground transition",
                     active
-                      ? "flex items-center gap-3 rounded-md bg-background/10 px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-background/15"
-                      : "flex items-center gap-3 rounded-md px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-background/10"
-                  }
+                      ? "bg-background/10 hover:bg-background/15"
+                      : "hover:bg-background/10",
+                    link.mobileAppOnly ? "hidden mobile-app:flex" : "flex",
+                  )}
                 >
                   <Icon className="size-4 text-primary" aria-hidden="true" />
                   {tNav(link.labelKey)}
@@ -207,7 +219,7 @@ export function MobileNav({
                 {tNav("logout")}
               </SubmitButton>
             </form>
-          ) : (
+          ) : online ? (
             <>
               <SheetClose asChild>
                 <Button
@@ -230,7 +242,7 @@ export function MobileNav({
                 </Button>
               </SheetClose>
             </>
-          )}
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>

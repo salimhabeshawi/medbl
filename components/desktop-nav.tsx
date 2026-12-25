@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { ModerationDot } from "./moderation-dot";
 
@@ -9,6 +10,7 @@ type LinkDef = {
   href: string;
   labelKey: string;
   dot?: boolean;
+  mobileAppOnly?: boolean;
 };
 
 function isActive(pathname: string, href: string) {
@@ -32,11 +34,13 @@ export function DesktopNav({ links }: { links: LinkDef[] }) {
           <Link
             key={link.href}
             href={link.href}
-            className={
-              active
-                ? "inline-flex items-center gap-1.5 text-primary transition hover:text-primary/80"
-                : "inline-flex items-center gap-1.5 transition hover:text-primary"
-            }
+            className={cn(
+              "items-center gap-1.5 transition",
+              active ? "text-primary hover:text-primary/80" : "hover:text-primary",
+              link.mobileAppOnly
+                ? "hidden mobile-app:inline-flex"
+                : "inline-flex",
+            )}
           >
             {tNav(link.labelKey)}
             {link.dot ? <ModerationDot /> : null}

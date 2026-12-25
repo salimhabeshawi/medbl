@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -56,6 +57,13 @@ export function LocaleProvider({
     // 3. Persist cookie so future SSR loads and reloads start in the right locale.
     document.cookie = `NEXT_LOCALE=${valid}; path=/; max-age=31536000; SameSite=Lax`;
   }, []);
+
+  // The offline pages are stored without cookies, so they arrive in Amharic
+  // whatever the reader chose.
+  useEffect(() => {
+    const chosen = /(?:^|; )NEXT_LOCALE=(am|en)(?:;|$)/.exec(document.cookie);
+    if (chosen) switchLocale(chosen[1]);
+  }, [switchLocale]);
 
   const messages = locale === "en" ? messagesEn : messagesAm;
 

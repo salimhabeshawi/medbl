@@ -13,7 +13,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string; message?: string; next?: string }>;
 }) {
-  const { error, message, next } = await searchParams;
+  const { error, message, next: rawNext } = await searchParams;
+  const next = typeof rawNext === "string" ? rawNext : undefined;
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
@@ -24,18 +25,18 @@ export default async function LoginPage({
             <h1 className="mb-6 text-2xl font-bold"><T ns="Auth" k="loginTitle" /></h1>
 
             {error ? (
-              <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             ) : null}
             {message ? (
-              <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+              <p className="mb-4 rounded-md border border-secondary/30 bg-secondary/10 px-3 py-2 text-sm text-secondary">
                 {message}
               </p>
             ) : null}
 
             <GoogleAuthButton
-              next={typeof next === "string" ? next : undefined}
+              next={next}
             />
 
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
@@ -53,7 +54,6 @@ export default async function LoginPage({
                   name="email"
                   required
                   autoComplete="email"
-                  className="rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm font-medium">
@@ -63,7 +63,6 @@ export default async function LoginPage({
                   name="password"
                   required
                   autoComplete="current-password"
-                  className="rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-400"
                 />
               </label>
               <TurnstileField />
@@ -86,7 +85,10 @@ export default async function LoginPage({
 
             <p className="mt-4 text-center text-sm text-muted-foreground">
               <T ns="Auth" k="noAccount" />{" "}
-              <Link href="/signup" className="font-medium underline">
+              <Link
+                href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+                className="font-medium underline"
+              >
                 <T ns="Auth" k="signup" />
               </Link>
             </p>

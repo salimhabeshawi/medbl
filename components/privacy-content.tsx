@@ -97,6 +97,9 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               [
                 "Usage counts. We count poem views and shares as anonymous daily totals, and we record which signed-in accounts were active on a given day. We use this only to understand how Medbl is used and to keep the site healthy. We do not store an IP address, device fingerprint, or tracking cookie for this, and only the site owner can see it, in aggregated form.",
               ],
+              [
+                "Saved poems. When you save a poem for offline reading in the installed app, the copy stays on your device. We do not keep a list of what you save. When you open your saved poems online, the app asks Medbl for the current version of those poems, so that corrections and takedowns reach your copy.",
+              ],
             ],
           },
         ],
@@ -365,6 +368,9 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               // DRAFT TRANSLATION: review with a native Amharic speaker.
               [
                 "የአጠቃቀም ቆጠራ። የግጥም ዕይታዎችንና ማጋራቶችን ማንነትን በማይገልጽ ዕለታዊ ድምር እንቆጥራለን፤ እንዲሁም በአንድ ቀን የትኞቹ የገቡ መለያዎች ንቁ እንደነበሩ እንመዘግባለን። ይህን የምንጠቀመው የመድብልን አጠቃቀም ለመረዳትና የድረ-ገጹን ጤንነት ለመጠበቅ ብቻ ነው። ለዚህ ዓላማ የIP አድራሻ፣ የመሣሪያ አሻራ ወይም የመከታተያ ኩኪ አናስቀምጥም፤ መረጃውንም በድምር መልክ የሚያየው የድረ-ገጹ ባለቤት ብቻ ነው።",
+              ],
+              [
+                "የተቀመጡ ግጥሞች። በተጫነው መተግበሪያ ያለ ኢንተርኔት ለማንበብ የሚያስቀምጧቸው ግጥሞች በመሣሪያዎ ላይ ብቻ ይቀመጣሉ። ያስቀመጧቸውን ግጥሞች ዝርዝር አንይዝም። የተቀመጡ ግጥሞችን ከኢንተርኔት ጋር ሆነው ሲከፍቱ እርማቶችና የተነሱ ግጥሞች በቅጂዎ ላይም እንዲተገበሩ መተግበሪያው የግጥሞቹን ወቅታዊ ቅጂ ከመድብል ይጠይቃል።",
               ],
             ],
           },

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import { FavoriteRow } from "@/components/favorite-row";
-import { UniversalSearch } from "@/components/universal-search";
+import { ListSearch } from "@/components/list-search";
 import { getFavoriteCounts } from "@/lib/favorites";
 import { optionList, type ListFilterOption } from "@/lib/filter-options";
 import { ListFilters } from "@/components/list-filters";
@@ -27,6 +27,7 @@ type PoemRow = {
   body: string;
   category_id: string | null;
   poem_number: number | null;
+  attribution_status: string;
   view_count: number | null;
   categories: CategoryRow[] | null;
   tags: string[] | null;
@@ -60,7 +61,8 @@ export default async function FavoritesPage({
   }>;
 }) {
   const params = await searchParams;
-  const q = param(params.q).trim().toLocaleLowerCase();
+  const q = param(params.q).trim();
+  const needle = q.toLocaleLowerCase();
   const category = param(params.category);
   const poet = param(params.poet);
   const supabase = await createClient();
@@ -68,12 +70,12 @@ export default async function FavoritesPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/favorites");
 
   const { data: favorites, error } = await supabase
     .from("favorites")
     .select(
-      "id, poem_id, created_at, poems(id, title, body, category_id, poem_number, view_count, categories(id, name_am, name_en), tags, poets(id, name_am, name_en))",
+      "id, poem_id, created_at, poems(id, title, body, category_id, poem_number, attribution_status, view_count, categories(id, name_am, name_en), tags, poets(id, name_am, name_en))",
     )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
@@ -117,7 +119,7 @@ export default async function FavoritesPage({
   );
 
   // Category and poet filters combine (category AND poet), and both stack on
-  // top of the client-side text search. Filter state lives in the URL.
+  // top of the text search. Filter state lives in the URL.
   const filteredRows = rows
     .filter(
       (row) =>
@@ -125,12 +127,12 @@ export default async function FavoritesPage({
         (!poet || row.poet?.id === poet),
     )
     .filter(({ poem, poet }) =>
-      q
+      needle
         ? [poem.title, ...(poem.tags ?? []), poet?.name_am, poet?.name_en]
             .filter(Boolean)
             .join(" ")
             .toLocaleLowerCase()
-            .includes(q)
+            .includes(needle)
         : true,
     );
   const favoriteCounts = await getFavoriteCounts(
@@ -152,8 +154,8 @@ export default async function FavoritesPage({
         </p>
       </div>
       <div className="mb-8">
-        <UniversalSearch
-          defaultValue={q}
+        <ListSearch
+          value={q}
           placeholderKey={{ ns: "Favorites", k: "searchPlaceholder" }}
         />
       </div>

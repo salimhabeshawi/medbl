@@ -97,6 +97,11 @@ const securityHeaders = [
 const devPages = isDev || process.env.MEDBL_E2E_BUILD === "1";
 
 const nextConfig: NextConfig = {
+  // Names the offline copy kept by public/sw.js, so it is renewed per build.
+  env: {
+    NEXT_PUBLIC_APP_VERSION:
+      process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? String(Date.now()),
+  },
   pageExtensions: [...(devPages ? ["dev.tsx"] : []), "tsx", "ts", "jsx", "js"],
   poweredByHeader: false,
   async headers() {
@@ -106,7 +111,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/(moderate|profile|favorites|my-submissions|submit|auth)(.*)",
+        source: "/(moderate|profile|favorites|my-submissions|submit|auth|saved|offline)(.*)",
         headers: [
           {
             key: "X-Robots-Tag",

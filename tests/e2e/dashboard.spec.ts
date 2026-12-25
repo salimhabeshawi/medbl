@@ -89,6 +89,7 @@ test("tooltip, keyboard, legend, table, and CSV", async ({ browser }) => {
 });
 
 test("every page works on a phone in both languages", async ({ browser }) => {
+  test.slow(); // Twelve pages in one test.
   for (const uiLocale of ["en", "am"] as const) {
     const { page, context } = await signIn(browser, "owner", { viewport: { width: 375, height: 812 }, uiLocale });
     const errors = watchErrors(page);

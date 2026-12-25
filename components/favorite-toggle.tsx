@@ -34,6 +34,7 @@ export function FavoriteToggle({
   // Prevent a second click while a request is already in flight.
   const inFlight = useRef(false);
   const tPoems = useTranslations("Poems");
+  const tCommon = useTranslations("Common");
 
   async function handleClick() {
     if (inFlight.current) return;
@@ -55,7 +56,13 @@ export function FavoriteToggle({
     setPending(true);
     // ────────────────────────────────────────────────────────────────────────
 
-    const result = await toggleFavorite(poemId);
+    // A lost connection rejects the call. Without the catch the heart kept
+    // spinning, showing a like that was never saved.
+    const result = await toggleFavorite(poemId).catch(() => ({
+      favorited: prevFavorited,
+      favoriteCount: undefined,
+      error: tCommon("connectionError"),
+    }));
 
     inFlight.current = false;
     setPending(false);
