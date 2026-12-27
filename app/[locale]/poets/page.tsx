@@ -103,7 +103,7 @@ export default async function PoetsPage({ searchParams }: Props) {
         </p>
       </div>
 
-      <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+      <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
         <div className="min-w-0 flex-1">
           <UniversalSearch
             mode="poets"

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { LinkChips } from "@/components/link-chips";
 import { ListPagination } from "@/components/list-pagination";
@@ -9,14 +10,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { LocalizedCategory, LocalizedEmptyState, T } from "@/components/i18n/localized";
-import { searchEverything } from "@/lib/public/search";
+import { MAX_RESULTS, searchEverything } from "@/lib/public/search";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { displayTitle, pageTitle } from "@/lib/seo/text";
 import { categoryPath, parsePage, poemPath, poetPath } from "@/lib/seo/urls";
 
 const PAGE_SIZE = 20;
-/** The database stops at 1,000 results. */
-const MAX_PAGE = 50;
+const MAX_PAGE = MAX_RESULTS / PAGE_SIZE;
+
+const resultsHref = (query: string, page = 1) =>
+  `/search?q=${encodeURIComponent(query)}${page > 1 ? `&page=${page}` : ""}`;
 
 // Result pages are never indexed: the poems themselves are.
 export const metadata: Metadata = publicMetadata({
@@ -40,6 +43,11 @@ export default async function SearchPage({
     offset: (page - 1) * PAGE_SIZE,
   });
   const { query } = result;
+  // A page past the end (an old link, or fewer results than before) would claim
+  // that nothing was found.
+  if (result.ok && query && page > 1 && result.poems.length === 0) {
+    redirect(resultsHref(query));
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
@@ -71,8 +79,8 @@ export default async function SearchPage({
           <p role="status" className="mb-4 mt-8 text-sm text-muted-foreground">
             <T
               ns="SearchPage"
-              k="results"
-              values={{ count: result.total + result.poets.length + result.categories.length }}
+              k={result.total >= MAX_RESULTS ? "manyResults" : "results"}
+              values={{ count: result.total + (result.total >= MAX_RESULTS ? 0 : result.poets.length + result.categories.length) }}
             />
           </p>
           {result.poems.length > 0 ? (
@@ -111,9 +119,7 @@ export default async function SearchPage({
               <ListPagination
                 page={page}
                 totalPages={Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))}
-                href={(target) =>
-                  `/search?q=${encodeURIComponent(query)}${target > 1 ? `&page=${target}` : ""}`
-                }
+                href={(target) => resultsHref(query, target)}
               />
             </section>
           ) : null}

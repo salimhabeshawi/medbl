@@ -4,7 +4,6 @@ import { ownDataChanged, publicContentChanged } from "@/lib/public/revalidate";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { currentEcYear, ecToGc } from "@/lib/calendar";
-import { containsFilter } from "@/lib/postgrest";
 import { getSiteUrl } from "@/lib/env";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { mapAuthError, mapDbError } from "@/lib/errors";
@@ -15,14 +14,12 @@ import { pingIndexNow } from "@/lib/seo/indexnow";
 import { categoryPath, isUuid, poemPath, poetPath } from "@/lib/seo/urls";
 import {
   emailSchema,
-  normalizeLineText,
   normalizePoemBody,
   poemSubmissionSchema,
   poetProfileSchema,
   parseAndNormalizeTags,
   rejectionReasonSchema,
   reportSchema,
-  searchQuerySchema,
 } from "@/lib/validation";
 import {
   checkRateLimit,
@@ -247,152 +244,6 @@ export async function toggleFavorite(
     favorited: true,
     favoriteCount: Number(counts?.[0]?.favorite_count ?? 0),
   };
-}
-
-export type PoetResult = {
-  id: string;
-  /** Only search results carry it. */
-  slug?: string;
-  name_am: string;
-  name_en: string | null;
-};
-
-export async function searchPoets(
-  query: string,
-): Promise<PoetResult[]> {
-  const supabase = await createClient();
-  const trimmed = searchQuerySchema.safeParse(query).success
-    ? normalizeLineText(query)
-    : "";
-  if (!trimmed) return [];
-
-  const ip = await getClientIp();
-  const limit = await checkRateLimit(supabase, "search", ip);
-  if (!limit.allowed) return [];
-
-  const { data } = await supabase
-    .from("poets")
-    .select("id, slug, name_am, name_en")
-    .or(containsFilter(["name_am", "name_en"], trimmed))
-    .order("name_am")
-    .limit(8);
-
-  return (data ?? []).map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    name_am: p.name_am,
-    name_en: p.name_en ?? null,
-  }));
-}
-
-export type UniversalPoemResult = {
-  id: string;
-  number: number;
-  slug: string;
-  title: string;
-  body: string;
-  category_id: string | null;
-  category_name_am: string | null;
-  category_name_en: string | null;
-  tags: string[] | null;
-  attribution_status: string;
-  poet_name_am: string;
-  poet_name_en: string | null;
-};
-
-function normalizePoemResults(rows: unknown[]): UniversalPoemResult[] {
-  return rows.map((row) => {
-    const poem = row as Record<string, unknown>;
-    const poet = poem.poets as
-      | { name_am?: string; name_en?: string | null }
-      | { name_am?: string; name_en?: string | null }[]
-      | null
-      | undefined;
-    const relatedPoet = Array.isArray(poet) ? poet[0] : poet;
-    const category = poem.categories as
-      | { name_am?: string | null; name_en?: string | null }
-      | { name_am?: string | null; name_en?: string | null }[]
-      | null
-      | undefined;
-    const relatedCategory = Array.isArray(category) ? category[0] : category;
-    return {
-      id: String(poem.id),
-      number: Number(poem.poem_number),
-      slug: String(poem.slug ?? ""),
-      title: String(poem.title ?? ""),
-      body: String(poem.body ?? ""),
-      category_id: typeof poem.category_id === "string"
-        ? poem.category_id
-        : null,
-      category_name_am: typeof poem.category_name_am === "string"
-        ? poem.category_name_am
-        : relatedCategory?.name_am ?? null,
-      category_name_en: typeof poem.category_name_en === "string"
-        ? poem.category_name_en
-        : relatedCategory?.name_en ?? null,
-      tags: Array.isArray(poem.tags) ? (poem.tags as string[]) : null,
-      attribution_status: String(poem.attribution_status ?? "community"),
-      poet_name_am: String(poem.poet_name_am ?? relatedPoet?.name_am ?? ""),
-      poet_name_en: (poem.poet_name_en as string | null | undefined) ??
-        relatedPoet?.name_en ??
-        null,
-    };
-  });
-}
-
-export async function searchPoems(
-  query: string,
-  category?: string,
-): Promise<UniversalPoemResult[]> {
-  const supabase = await createClient();
-  const trimmed = searchQuerySchema.safeParse(query).success
-    ? normalizeLineText(query)
-    : "";
-  const selectedCategory = category?.trim();
-  if (!trimmed && !selectedCategory) return [];
-
-  const ip = await getClientIp();
-  const limit = await checkRateLimit(supabase, "search", ip);
-  if (!limit.allowed) return [];
-
-  if (!selectedCategory) {
-    const rpcResult = await supabase.rpc("search_poems", {
-      p_query: trimmed,
-      p_limit: 30,
-    });
-    if (!rpcResult.error && rpcResult.data && rpcResult.data.length > 0) {
-      return normalizePoemResults(rpcResult.data);
-    }
-  }
-
-  let queryBuilder = supabase
-    .from("poems")
-    .select(
-      "id, poem_number, slug, title, body, category_id, categories(name_am, name_en), tags, attribution_status, poets(name_am, name_en)",
-    )
-    .neq("attribution_status", "disputed")
-    .order("created_at", { ascending: false });
-  if (trimmed) {
-    queryBuilder = queryBuilder.or(containsFilter(["title", "body"], trimmed));
-  }
-  if (selectedCategory) {
-    queryBuilder = queryBuilder.eq("category_id", selectedCategory);
-  }
-  const { data } = await queryBuilder.limit(50);
-
-  const needle = trimmed.toLocaleLowerCase();
-  return normalizePoemResults(data ?? []).filter((poem) =>
-    !needle ||
-    [
-      poem.title,
-      poem.body,
-      poem.category_name_am,
-      poem.category_name_en,
-      ...(poem.tags ?? []),
-      poem.poet_name_am,
-      poem.poet_name_en,
-    ].filter(Boolean).join(" ").toLocaleLowerCase().includes(needle)
-  );
 }
 
 export type FormState = { error?: string; success?: boolean };

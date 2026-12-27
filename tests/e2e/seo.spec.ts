@@ -78,6 +78,24 @@ test("a pasted line finds its poem, whatever the spelling, and shows the line", 
   await expect(page.locator("main ol li")).toHaveCount(0);
 });
 
+test("search pages do not repeat poems, and a page past the end goes back to the first", async ({ page }) => {
+  const q = encodeURIComponent("ግጥም");
+  await page.goto(`/search?q=${q}`);
+  const total = await page.locator("main ol li").count();
+  expect(total).toBeGreaterThan(0);
+  await page.goto(`/search?q=${q}&page=50`);
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(page.locator("main ol li")).toHaveCount(total);
+});
+
+test("a poet is found with the names swapped or misspelled", async ({ page }) => {
+  await page.goto("/poets");
+  for (const name of ["ሙከራ ሐይሉ", "hailu mukra"]) {
+    await page.getByRole("searchbox").fill(name);
+    await expect(page.locator("main form").getByRole("link", { name: /ሐይሉ ሙከራ/ })).toBeVisible();
+  }
+});
+
 test("the search box in the header works from the keyboard", async ({ page, context }) => {
   await setLanguage(context, "en");
   await page.goto("/terms");

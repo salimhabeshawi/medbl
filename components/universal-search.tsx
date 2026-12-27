@@ -1,16 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import { Filter, Search } from "lucide-react";
-import {
-  searchPoems,
-  searchPoets,
-  type PoetResult,
-  type UniversalPoemResult,
-} from "@/app/actions";
+import { SearchSnippet } from "@/components/search-snippet";
+import { useSuggestions } from "@/components/use-suggestions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -23,8 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useLocale, useTranslations } from "next-intl";
-import { displayTitle } from "@/lib/seo/text";
-import { poemPath, poetPath } from "@/lib/seo/urls";
+import { suggestUrl } from "@/lib/suggestions";
 
 export type CategorySearchItem = {
   id: string;
@@ -53,7 +48,7 @@ export function UniversalSearch({
   const tSearch = useTranslations("Search");
   const tPoems = useTranslations("Poems");
   const tPoets = useTranslations("Poets");
-  const tCommon = useTranslations("Common");
+  const tResults = useTranslations("SearchPage");
   const tPlaceholder = useTranslations(placeholderKey?.ns ?? "Search");
   const router = useRouter();
   const pathname = usePublicPathname();
@@ -63,60 +58,35 @@ export function UniversalSearch({
     (placeholderKey ? tPlaceholder(placeholderKey.k) : tSearch("placeholder"));
 
   const [value, setValue] = useState(defaultValue);
-  const [results, setResults] = useState<UniversalPoemResult[]>([]);
-  const [poetResults, setPoetResults] = useState<PoetResult[]>([]);
-  const [searching, setSearching] = useState(Boolean(defaultValue.trim()));
+  // The page already shows the results of the words in its address, so the list
+  // under the box only opens once something is typed or chosen here.
+  const [touched, setTouched] = useState(false);
   const [category, setCategory] = useState(selectedCategory || "all");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const visibleResults =
-    category === "all"
-      ? results
-      : results.filter((poem) => poem.category_id === category);
-
+  const query = value.trim();
   // With the category in the URL the page below already lists that category, so
   // this only searches once something is typed.
-  const active = Boolean(
-    value.trim() || (category !== "all" && !syncCategoryToUrl),
+  const active =
+    touched &&
+    (query.length > 1 || (!query && category !== "all" && !syncCategoryToUrl));
+  const { found, error, searching } = useSuggestions(
+    active
+      ? suggestUrl({
+          query,
+          kind: mode === "poets" ? "poets" : "all",
+          category: category === "all" ? "" : category,
+          limit: mode === "poets" ? 8 : 20,
+        })
+      : null,
   );
-
-  useEffect(() => {
-    const nextValue = value.trim();
-    if (!active) return;
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      // A failed request ends as "nothing found" instead of an endless spinner.
-      const nextResults = await (
-        mode === "poets"
-          ? searchPoets(nextValue)
-          : searchPoems(nextValue, category === "all" ? undefined : category)
-      ).catch(() => []);
-      if (cancelled) return;
-      if (mode === "poets") setPoetResults(nextResults as PoetResult[]);
-      else setResults(nextResults as UniversalPoemResult[]);
-      setSearching(false);
-    }, 300);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [active, category, mode, value]);
-
-  function handleChange(nextValue: string) {
-    setValue(nextValue);
-    if (nextValue.trim()) setSearching(true);
-    else {
-      setResults([]);
-      setPoetResults([]);
-      setSearching(false);
-    }
-  }
+  const poems = found?.poems ?? [];
+  const poets = found?.poets ?? [];
+  const isEmpty = mode === "poets" ? poets.length === 0 : poems.length === 0;
 
   function handleCategoryChange(nextCategory: string) {
     setCategory(nextCategory);
-    setSearching(
-      Boolean(value.trim()) || (nextCategory !== "all" && !syncCategoryToUrl),
-    );
+    setTouched(true);
     if (syncCategoryToUrl) {
       const params = new URLSearchParams(window.location.search);
       if (nextCategory === "all") params.delete("category");
@@ -125,11 +95,6 @@ export function UniversalSearch({
       const query = params.toString();
       router.push(query ? `${pathname}?${query}` : pathname);
     }
-  }
-
-  function excerpt(body: string): string {
-    const compact = body.replace(/\s+/g, " ").trim();
-    return compact.length > 140 ? `${compact.slice(0, 140)}...` : compact;
   }
 
   const getCategoryLabel = (item: CategorySearchItem) => {
@@ -147,8 +112,11 @@ export function UniversalSearch({
       action={mode === "poets" ? "/poets" : "/search"}
       onSubmit={(event) => {
         event.preventDefault();
-        if (mode === "poems" && value.trim()) {
-          router.push(`/search?q=${encodeURIComponent(value.trim())}`);
+        if (mode === "poems" && query) {
+          router.push(`/search?q=${encodeURIComponent(query)}`);
+        } else if (mode === "poets") {
+          setTouched(false);
+          router.push(query ? `/poets?q=${encodeURIComponent(query)}` : "/poets");
         }
       }}
       className="w-full"
@@ -161,7 +129,7 @@ export function UniversalSearch({
         }
       >
         <div className="relative min-w-0">
-          {/* The search RPC is debounced and hits the network, so the field's
+          {/* The search is debounced and hits the network, so the field's
               magnifier becomes the standard LoadingSpinner while it runs —
               feedback right where the user is looking, not just in the results
               list far below. */}
@@ -174,7 +142,10 @@ export function UniversalSearch({
             type="search"
             name="q"
             value={value}
-            onChange={(event) => handleChange(event.target.value)}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setTouched(true);
+            }}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             className="h-11 pl-9"
@@ -215,7 +186,11 @@ export function UniversalSearch({
 
       {active ? (
         <div className="mt-3 space-y-2">
-          {searching ? (
+          {error ? (
+            <p role="alert" className="px-1 text-sm text-destructive">
+              {tResults(error)}
+            </p>
+          ) : searching && isEmpty ? (
             Array.from({ length: mode === "poets" ? 3 : 4 }, (_, index) => (
               <Card key={index} className="border-primary/15">
                 <CardContent className="space-y-2 p-4">
@@ -225,39 +200,38 @@ export function UniversalSearch({
                 </CardContent>
               </Card>
             ))
-          ) : mode === "poets" && poetResults.length > 0 ? (
-            poetResults.map((poet) => (
-              <Link key={poet.id} href={poetPath(poet.slug ?? poet.id)} className="block">
+          ) : mode === "poets" && !isEmpty ? (
+            poets.map((poet) => (
+              <Link key={poet.id} href={poet.href} className="block">
                 <Card className="content-card border-primary/15">
                   <CardContent className="p-4">
                     <p className="font-serif font-semibold text-foreground">
-                      {poet.name_am}
+                      {poet.nameAm}
                     </p>
-                    {poet.name_en ? (
+                    {poet.nameEn ? (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {poet.name_en}
+                        {poet.nameEn}
                       </p>
                     ) : null}
                   </CardContent>
                 </Card>
               </Link>
             ))
-          ) : mode === "poems" && visibleResults.length > 0 ? (
-            visibleResults.map((poem) => (
-              <Link key={poem.id} href={poemPath(poem)} className="block">
+          ) : mode === "poems" && !isEmpty ? (
+            poems.map((poem) => (
+              <Link key={poem.href} href={poem.href} className="block">
                 <Card className="content-card border-primary/15">
                   <CardContent className="p-4">
                     <p className="font-serif font-semibold text-foreground">
-                      {displayTitle(poem.title, poem.body)}
+                      {poem.title}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {poem.poet_name_am ||
-                        poem.poet_name_en ||
-                        tCommon("unknownPoet")}
+                      {poem.poet}
                     </p>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {excerpt(poem.body)}
-                    </p>
+                    <SearchSnippet
+                      parts={poem.snippet}
+                      className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-muted-foreground"
+                    />
                   </CardContent>
                 </Card>
               </Link>

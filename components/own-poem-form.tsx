@@ -1,7 +1,7 @@
 "use client";
 
 import { PoemSubmissionForm } from "./poem-submission-form";
-import type { PoetResult } from "@/app/actions";
+import type { PoetResult } from "@/lib/suggestions";
 import { type CategorySelectRecord } from "./category-select";
 
 /**

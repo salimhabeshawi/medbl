@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, LayoutGrid, Search, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { SearchSnippet } from "@/components/search-snippet";
+import { useSuggestions } from "@/components/use-suggestions";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -21,17 +22,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { suggestUrl } from "@/lib/suggestions";
 
-type Named = { href: string; nameAm: string | null; nameEn: string | null };
-type Suggestions = {
-  total: number;
-  poems: { href: string; title: string; poet: string; snippet: { t: string; h: boolean }[] }[];
-  poets: Named[];
-  categories: Named[];
-};
-type Answer = { query: string; found?: Suggestions; error?: "error" | "tooMany" };
-
-const DELAY = 250;
+type Named = { nameAm: string | null; nameEn: string | null };
 
 /**
  * The search box in the header. Suggestions come while typing; Enter opens the
@@ -43,30 +36,10 @@ export function SearchDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
-  const [answer, setAnswer] = useState<Answer | null>(null);
   const query = value.trim();
-  const current = answer?.query === query ? answer : null;
-  const searching = query.length > 1 && !current;
-
-  useEffect(() => {
-    if (!open || query.length < 2) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch(`/api/suggest?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-        });
-        if (response.ok) setAnswer({ query, found: await response.json() });
-        else setAnswer({ query, error: response.status === 429 ? "tooMany" : "error" });
-      } catch {
-        if (!controller.signal.aborted) setAnswer({ query, error: "error" });
-      }
-    }, DELAY);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [open, query]);
+  const { found, error, searching } = useSuggestions(
+    open && query.length > 1 ? suggestUrl({ query }) : null,
+  );
 
   function go(href: string) {
     setOpen(false);
@@ -76,8 +49,7 @@ export function SearchDialog() {
   const resultsHref = `/search?q=${encodeURIComponent(query)}`;
   const nameOf = ({ nameAm, nameEn }: Named) =>
     (locale === "am" ? nameAm || nameEn : nameEn || nameAm) ?? "";
-  const found = current?.found;
-  const nothing = found && !found.poems.length && !found.poets.length && !found.categories.length;
+  const nothing = found && !searching && !error && !found.poems.length && !found.poets.length && !found.categories.length;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -118,9 +90,9 @@ export function SearchDialog() {
                 </CommandItem>
               </CommandGroup>
             )}
-            {current?.error ? (
+            {error ? (
               <p role="alert" className="px-4 pb-4 text-sm text-destructive">
-                {t(current.error)}
+                {t(error)}
               </p>
             ) : null}
             {nothing ? (
@@ -152,7 +124,7 @@ export function SearchDialog() {
                 {found.poets.map((poet) => (
                   <CommandItem key={poet.href} value={poet.href} onSelect={() => go(poet.href)}>
                     <UserRound className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="truncate">{poet.nameAm ?? poet.nameEn}</span>
+                    <span className="truncate">{poet.nameAm}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

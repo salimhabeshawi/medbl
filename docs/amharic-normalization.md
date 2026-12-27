@@ -46,6 +46,12 @@ to merge safely.
 spacing. `first_fidel()` gives the letter under which a title is listed: ሐ, ኀ, and
 ሀ share one page in the index.
 
+## Near matches
+
+`amharic_skeleton()` drops the vowels of normalized text (ሰላም and ሰለም become the same).
+It only suggests near matches when nothing reads as typed, and never decides that two
+spellings are equal. See `search.md`.
+
 ## Changing the mapping
 
 Write a new migration that replaces the function and refreshes the stored search

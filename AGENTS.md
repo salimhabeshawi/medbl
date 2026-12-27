@@ -334,8 +334,12 @@ inside and are revoked from `public` / granted to specific roles.
 - `normalize_amharic(text)` — the ONLY definition of which spellings are equal
   (`docs/amharic-normalization.md`); `compact_amharic` and `first_fidel` build on it.
   Never repeat the mapping in TypeScript or elsewhere.
-- `search_poems(p_query, p_limit, p_offset)` — published poems by exact line, phrase,
-  title, poet, or similar spelling, with the matching lines marked. Public.
+- `search_poems(p_query, p_limit, p_offset, p_category_id)` — published poems by title,
+  line, phrase, poet, or near match, best first, with the matching lines marked. The
+  total stops at 1,000. Public.
+- `search_poets(p_query, p_limit, p_published_only, p_near)` — poets by name in either
+  script and any order, forgiving small mistakes. Public. Helpers: `amharic_skeleton`,
+  `near_names`, `name_query_words`. How it all works: `docs/search.md`.
 - `search_directory` (poets and categories), `find_similar_poems` (staff: possible
   copies of a submission), `list_public_poems`, `list_public_poets`,
   `list_public_categories`, `browse_letters`, `get_related_poets`,
@@ -485,7 +489,8 @@ browse/search. Moderators, from a report card, can:
   a separate text card; it must remain readable without JavaScript, cookies, or
   login.
 - `/search` — full search results (noindex): poems with the matching lines, then poets
-  and categories. The header's search box suggests while typing (`/api/suggest`).
+  and categories. Every search box suggests while typing through
+  `useSuggestions()` and `GET /api/suggest`; never add a second search path.
 - `/categories`, `/categories/[slug]` — all categories and one category's poems.
 - `/browse` — index of poems and poets by first fidel (`/browse/poems/[letter]`,
   `/browse/poets/[letter]`), plus `/browse/most-viewed` and `/browse/most-loved`.
@@ -1092,6 +1097,11 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      `20261227000000` to `20261227030000`. The five articles are drafts, and the
      Amharic texts listed in `docs/seo-content-todo.md` need review by a native
      speaker — done
+
+  47. Faster and more forgiving search: one search path for every box, near matches for
+     titles, lines, and poets, stable result pages, and indexes that stay fast after edits.
+     Migration `20261228000000_faster_search.sql`. `SearchPage.manyResults` is an
+     Amharic draft that needs review by a native speaker — done
 
 ## Stats dashboard rules
 

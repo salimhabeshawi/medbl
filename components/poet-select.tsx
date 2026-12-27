@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { searchPoets, type PoetResult } from "@/app/actions";
+import { useSuggestions } from "@/components/use-suggestions";
+import { suggestUrl, type PoetResult, type SuggestedPoet } from "@/lib/suggestions";
 import { X, Search, UserRoundPlus } from "lucide-react";
 import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
@@ -20,46 +21,21 @@ export function PoetSelect({
 }) {
   const tSubmit = useTranslations("Submit");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PoetResult[]>([]);
-  const [open, setOpen] = useState(false);
-  const [searching, setSearching] = useState(false);
-  const [triedEmpty, setTriedEmpty] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestQueryRef = useRef<string>("");
-
-  useEffect(() => {
-    // NOTE: searching stays live even while a poet is selected, so a
-    // pre-selected default (Folk poetry) can be swapped for a specific poet
-    // without clearing the field first.
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(async () => {
-      const q = query.trim();
-      latestQueryRef.current = q;
-      if (!q) {
-        setResults([]);
-        setSearching(false);
-        setOpen(false);
-        setTriedEmpty(false);
-        return;
-      }
-      setSearching(true);
-      const res = await searchPoets(q).catch(() => []);
-      if (latestQueryRef.current !== q) return; // stale response
-      setSearching(false);
-      setResults(res);
-      setOpen(true);
-      setTriedEmpty(res.length === 0);
-    }, 250);
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [query, value]);
+  // Searching stays live even while a poet is selected, so a pre-selected
+  // default (Folk poetry) can be swapped without clearing the field first.
+  const trimmed = query.trim();
+  const { found, searching } = useSuggestions(
+    trimmed.length > 1 ? suggestUrl({ query: trimmed, kind: "poets", limit: 8 }) : null,
+  );
+  const results = found?.poets ?? [];
+  const open = trimmed.length > 1 && !dismissed;
 
   useEffect(() => {
     function onDocMouseDown(e: MouseEvent) {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        setDismissed(true);
       }
     }
     document.addEventListener("mousedown", onDocMouseDown);
@@ -67,19 +43,17 @@ export function PoetSelect({
   }, []);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && open && results.length > 0) {
+    if (e.key === "Enter" && open) {
+      // Never picks from the list of an earlier, half-typed name.
       e.preventDefault();
-      choose(results[0]);
+      if (!searching && results.length > 0) choose(results[0]);
     }
-    if (e.key === "Escape") setOpen(false);
+    if (e.key === "Escape") setDismissed(true);
   }
 
-  function choose(poet: PoetResult) {
-    onChange(poet);
+  function choose(poet: SuggestedPoet) {
+    onChange({ id: poet.id, name_am: poet.nameAm, name_en: poet.nameEn });
     setQuery("");
-    setResults([]);
-    setOpen(false);
-    setTriedEmpty(false);
   }
 
   function deselect() {
@@ -122,7 +96,7 @@ export function PoetSelect({
       {/* The search box stays rendered below the selected chip, so a
           pre-selected default can be replaced by a specific poet at any time
           without clearing the field first. */}
-      {/* Searching calls the searchPoets server action, so the field's
+      {/* Searching goes through /api/suggest, so the field's
           magnifier becomes the standard LoadingSpinner while it is in flight —
           consistent with the header search. */}
       <div className="relative">
@@ -134,10 +108,11 @@ export function PoetSelect({
         <Input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => {
-            if (results.length > 0) setOpen(true);
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setDismissed(false);
           }}
+          onFocus={() => setDismissed(false)}
           onKeyDown={handleKeyDown}
           placeholder={tSubmit("searchPoetPlaceholder")}
           autoComplete="off"
@@ -147,7 +122,7 @@ export function PoetSelect({
       </div>
       {open ? (
         <ul className="absolute left-0 right-0 z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-primary/15 bg-card p-1 shadow-xl">
-          {searching ? (
+          {searching && results.length === 0 ? (
             Array.from({ length: 3 }, (_, index) => (
               <li key={index} className="flex items-center gap-3 px-3 py-3">
                 <Skeleton className="size-8 rounded-full" />
@@ -159,7 +134,7 @@ export function PoetSelect({
             ))
           ) : results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-muted-foreground">
-              {triedEmpty ? tSubmit("noPoetsFound") : tSubmit("typeToSearch")}
+              {tSubmit("noPoetsFound")}
             </li>
           ) : (
             results.map((poet) => (
@@ -173,10 +148,10 @@ export function PoetSelect({
                     <UserRoundPlus className="size-4" />
                   </span>
                   <span>
-                    <span className="block font-medium">{poet.name_am}</span>
-                    {poet.name_en ? (
+                    <span className="block font-medium">{poet.nameAm}</span>
+                    {poet.nameEn ? (
                       <span className="block text-xs text-muted-foreground">
-                        {poet.name_en}
+                        {poet.nameEn}
                       </span>
                     ) : null}
                   </span>
@@ -189,7 +164,7 @@ export function PoetSelect({
               <button
                 type="button"
                 onClick={() => {
-                  setOpen(false);
+                  setDismissed(true);
                   onRequestNew();
                 }}
                 className="inline-flex items-center gap-2 text-xs font-medium text-primary hover:underline"
