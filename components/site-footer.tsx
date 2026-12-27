@@ -88,7 +88,7 @@ export function SiteFooter({ categories }: { categories: FooterCategory[] }) {
             </div>
 
             <div
-              className="flex items-center gap-2.5"
+              className="-ml-2.5 flex items-center gap-1"
               aria-label="Social links"
             >
               {SOCIAL_LINKS.map(({ name, href, Icon }) => {
@@ -101,7 +101,7 @@ export function SiteFooter({ categories }: { categories: FooterCategory[] }) {
                     {...(isExternal
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}
-                    className="inline-flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <Icon className="size-4" aria-hidden="true" />
                   </a>
