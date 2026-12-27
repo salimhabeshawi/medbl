@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { MarketingLanding } from "@/components/marketing-landing";
 import { isLocale } from "@/lib/locale";
+import { logSecurityEvent } from "@/lib/logger";
+import { getSiteTotals } from "@/lib/public/data";
 import { publicMetadata } from "@/lib/seo/metadata";
 
 export const revalidate = 600;
@@ -21,5 +23,10 @@ export default async function LandingPage({
   params: Promise<{ locale: string }>;
 }) {
   if (!isLocale((await params).locale)) notFound();
-  return <MarketingLanding />;
+  // The page must open even when the database does not answer.
+  const totals = await getSiteTotals().catch(() => {
+    logSecurityEvent("server_error", { route: "/", reason: "landing totals unavailable" });
+    return null;
+  });
+  return <MarketingLanding totals={totals} />;
 }

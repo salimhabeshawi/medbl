@@ -484,10 +484,16 @@ browse/search. Moderators, from a report card, can:
 - `/` — public informational landing page for Medbl, with bilingual product
   explanations, photography, moderation and attribution details, and links to
   `/signup` and `/home`. It contains no live app search, poem listings, or
-  account tools; its hero uses the crisp `public/images/hero-bg.jpg` as a
+  account tools. Its only live data are the totals from `getSiteTotals()` (poems, poets,
+  reads, favorites; zeros hidden, never invented), in their own section, one
+  centered card each, which count up with `CountUp`; its hero uses the crisp `public/images/hero-bg.jpg` as a
   standalone rounded image with white copy over the darker lower area, without
   a separate text card; it must remain readable without JavaScript, cookies, or
-  login.
+  login. Its motion is tied to the scroll position in CSS ("Landing motion" in
+  `app/globals.css`): the page slides over the hero, and words, cards, and photos come
+  into focus. Browsers without scroll timelines get `useRevealFallback()`. Nothing may
+  be hidden without JavaScript or under reduced motion, and links must stay sharp while
+  they can be used.
 - `/search` — full search results (noindex): poems with the matching lines, then poets
   and categories. Every search box suggests while typing through
   `useSuggestions()` and `GET /api/suggest`; never add a second search path.

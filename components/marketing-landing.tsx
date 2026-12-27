@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -19,8 +20,66 @@ import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/brand/logo";
+import { CountUp } from "@/components/count-up";
+import type { SiteTotals } from "@/lib/public/data";
 
-export function MarketingLanding() {
+/** Position in a group, for motion that runs through it one by one. */
+const order = (index: number, count = 1) =>
+  ({ "--i": index, "--n": count }) as CSSProperties;
+
+/** Text whose words come into focus one after another as the reader scrolls. */
+function Words({ children }: { children: string }) {
+  const words = children.split(/\s+/).filter(Boolean);
+  return words.map((word, index) => (
+    // The space stays outside the span, so lines break and copy as usual.
+    <span key={index}>
+      <span className="motion-word" style={order(index, words.length)}>
+        {word}
+      </span>{" "}
+    </span>
+  ));
+}
+
+/**
+ * The motion follows the scroll position in CSS (globals.css, "Landing motion").
+ * Browsers without scroll timelines get a simple reveal instead. Nothing is
+ * hidden before this runs, so the page never depends on it.
+ */
+function useRevealFallback() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (
+      CSS.supports("animation-timeline: view()") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const items = [...(root.current?.querySelectorAll<HTMLElement>("[data-motion]") ?? [])];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          (target as HTMLElement).dataset.motion = "in";
+          observer.unobserve(target);
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    for (const item of items) {
+      if (item.getBoundingClientRect().top < window.innerHeight) continue;
+      item.dataset.motion = "waiting";
+      observer.observe(item);
+    }
+    return () => {
+      observer.disconnect();
+      for (const item of items) item.dataset.motion = "";
+    };
+  }, []);
+  return root;
+}
+
+export function MarketingLanding({ totals }: { totals: SiteTotals | null }) {
+  const root = useRevealFallback();
   const locale = useLocale();
   const isAmharic = locale === "am";
   const t = useTranslations("Landing");
@@ -37,19 +96,30 @@ export function MarketingLanding() {
     { href: "#community", label: t("navCommunity") },
   ];
 
+  // A zero says nothing about the collection, so it is left out.
+  const figures = [
+    { label: t("statsPoems"), value: totals?.poems ?? 0 },
+    { label: t("statsPoets"), value: totals?.poets ?? 0 },
+    { label: t("statsReads"), value: totals?.reads ?? 0 },
+    { label: t("statsFavorites"), value: totals?.favorites ?? 0 },
+  ].filter((figure) => figure.value > 0);
+
+  // One numeral system at a time, following the language.
+  const numerals = isAmharic ? ["፩", "፪", "፫"] : ["1", "2", "3"];
+
   const pillars = [
     {
-      numeral: "፩",
+      numeral: numerals[0],
       title: t("pillarPoetsTitle"),
       description: t("pillarPoetsDesc"),
     },
     {
-      numeral: "፪",
+      numeral: numerals[1],
       title: t("pillarBilingualTitle"),
       description: t("pillarBilingualDesc"),
     },
     {
-      numeral: "፫",
+      numeral: numerals[2],
       title: t("pillarCuratedTitle"),
       description: t("pillarCuratedDesc"),
     },
@@ -57,22 +127,19 @@ export function MarketingLanding() {
 
   const steps = [
     {
-      numeral: "፩",
-      index: "01",
+      numeral: numerals[0],
       title: t("readTitle"),
       description: t("readDescription"),
       Icon: BookOpen,
     },
     {
-      numeral: "፪",
-      index: "02",
+      numeral: numerals[1],
       title: t("contributeTitle"),
       description: t("contributeDescription"),
       Icon: Feather,
     },
     {
-      numeral: "፫",
-      index: "03",
+      numeral: numerals[2],
       title: t("reviewTitle"),
       description: t("reviewDescription"),
       Icon: ShieldCheck,
@@ -106,28 +173,42 @@ export function MarketingLanding() {
     },
   ];
 
-  const themes = [
-    { am: t("sampleThemeLoveAm"), en: t("sampleThemeLoveEn") },
-    { am: t("sampleThemeCultureAm"), en: t("sampleThemeCultureEn") },
-    { am: t("sampleThemeNatureAm"), en: t("sampleThemeNatureEn") },
-    { am: t("sampleThemeSpiritAm"), en: t("sampleThemeSpiritEn") },
-    { am: t("sampleThemeSocietyAm"), en: t("sampleThemeSocietyEn") },
-    { am: t("sampleThemeHistoryAm"), en: t("sampleThemeHistoryEn") },
-    { am: t("sampleThemeModernAm"), en: t("sampleThemeModernEn") },
-  ];
+  const themes = (
+    ["Love", "Culture", "Nature", "Spirit", "Society", "History", "Modern"] as const
+  ).map((theme) => t(isAmharic ? `sampleTheme${theme}Am` : `sampleTheme${theme}En`));
 
   return (
-    <div className="marketing-landing bg-background text-foreground">
+    <div ref={root} className="marketing-landing bg-background text-foreground">
       {/* Hero */}
-      <section className="marketing-hero relative isolate overflow-hidden">
-        <Image
-          src="/images/hero-bg.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-[72%_center]"
-        />
+      <section
+        className="marketing-hero relative isolate overflow-hidden"
+        // The page slides over the hero, so a link reached with the keyboard
+        // could be focused underneath it.
+        onFocus={(event) => {
+          if (window.scrollY > 0 && event.target.matches(":focus-visible")) {
+            window.scrollTo({ top: 0 });
+          }
+        }}
+      >
+        <div aria-hidden="true" className="motion-hero-photo absolute inset-0">
+          <Image
+            src="/images/hero-bg.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[72%_center]"
+          />
+          {/* A tiny copy, blurred once and faded in: far cheaper than blurring
+              the full photo again on every frame. */}
+          <Image
+            src="/images/hero-bg.jpg"
+            alt=""
+            fill
+            sizes="64px"
+            className="motion-hero-blur object-cover object-[72%_center]"
+          />
+        </div>
         <div
           aria-hidden="true"
           className="marketing-hero-top-scrim pointer-events-none absolute inset-x-0 top-0 z-[1] h-36"
@@ -178,7 +259,7 @@ export function MarketingLanding() {
             </div>
           </header>
 
-          <div className="mt-auto flex items-end justify-between gap-8 pb-20 pt-16 sm:pb-24 lg:pb-28">
+          <div className="motion-hero-copy mt-auto flex items-end justify-between gap-8 pb-20 pt-16 sm:pb-24 lg:pb-28">
             <div className="max-w-3xl">
               <p className={cn(eyebrowClass, "marketing-hero-copy mb-5 opacity-95 sm:text-sm")}>
                 <span
@@ -235,6 +316,7 @@ export function MarketingLanding() {
         </div>
       </section>
 
+      <div className="motion-sheet">
       {/* About / Editorial Diptych */}
       <section
         id="about"
@@ -245,9 +327,9 @@ export function MarketingLanding() {
           <div className="relative mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-3 -left-3 right-6 top-6 rounded-2xl border border-border bg-accent/45 sm:-bottom-4 sm:-left-4"
+              className="motion-rise pointer-events-none absolute -bottom-3 -left-3 right-6 top-6 rounded-2xl border border-border bg-accent/45 sm:-bottom-4 sm:-left-4"
             />
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm">
+            <div data-motion="" className="motion-photo relative aspect-[3/4] overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm">
               <Image
                 src="/images/dessie.jpeg"
                 alt=""
@@ -264,16 +346,17 @@ export function MarketingLanding() {
               {t("whatEyebrow")}
             </p>
             <h2
+              data-motion=""
               id="about-title"
               className={cn(
-                "text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
+                "motion-words text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
                 isAmharic ? "leading-[1.3]" : "leading-[1.12] tracking-tight",
               )}
             >
-              {t("whatTitle")}
+              <Words>{t("whatTitle")}</Words>
             </h2>
-            <p className="mt-6 text-base leading-8 text-muted-foreground sm:text-lg sm:leading-9">
-              {isAmharic ? t("purposeAmharic") : t("purposeEnglish")}
+            <p data-motion="" className="motion-words motion-words-read mt-6 text-base leading-8 text-muted-foreground sm:text-lg sm:leading-9">
+              <Words>{isAmharic ? t("purposeAmharic") : t("purposeEnglish")}</Words>
             </p>
             {/* For readers who know the site by its Latin name. */}
             <p lang="en" className="mt-4 text-sm text-muted-foreground">
@@ -281,8 +364,13 @@ export function MarketingLanding() {
             </p>
 
             <dl className="mt-10 grid gap-7 border-t border-border pt-8 sm:grid-cols-3 sm:gap-6">
-              {pillars.map((pillar) => (
-                <div key={pillar.numeral} className="space-y-2">
+              {pillars.map((pillar, position) => (
+                <div
+                  key={pillar.numeral}
+                  data-motion=""
+                  style={order(position)}
+                  className="motion-rise space-y-2"
+                >
                   <dt className="font-serif text-base font-semibold text-foreground">
                     <span
                       aria-hidden="true"
@@ -302,6 +390,54 @@ export function MarketingLanding() {
         </div>
       </section>
 
+      {/* The collection in numbers */}
+      {figures.length > 0 && (
+        <section
+          id="numbers"
+          aria-labelledby="numbers-title"
+          className="border-t border-border"
+        >
+          <div className="mx-auto max-w-4xl px-4 py-16 sm:px-8 sm:py-24">
+            <h2
+              id="numbers-title"
+              data-motion=""
+              className={cn(
+                "motion-words text-balance text-center text-3xl font-medium text-foreground sm:text-4xl",
+                isAmharic ? "leading-[1.3]" : "leading-[1.12] tracking-tight",
+              )}
+            >
+              <Words>{t("statsTitle")}</Words>
+            </h2>
+            <dl
+              className={cn(
+                "motion-stage mt-10 grid gap-3 sm:mt-12 sm:gap-5",
+                figures.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "auto-cols-fr grid-flow-col",
+              )}
+              // All the numbers share one size, small enough for the longest.
+              style={
+                {
+                  "--chars": Math.max(...figures.map(({ value }) => value.toLocaleString("en").length)),
+                } as CSSProperties
+              }
+            >
+              {figures.map(({ label, value }, position) => (
+                <div
+                  key={label}
+                  data-motion=""
+                  style={order(position)}
+                  className="motion-card flex flex-col-reverse items-center gap-2 rounded-2xl border border-border bg-card px-3 py-6 text-center shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-primary/45 hover:shadow-md sm:py-8"
+                >
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="landing-figure w-full font-sans font-semibold tracking-tight text-foreground tabular-nums">
+                    <CountUp value={value} delay={position * 120} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      )}
+
       {/* How It Works */}
       <section
         id="how-it-works"
@@ -316,38 +452,36 @@ export function MarketingLanding() {
                 {t("trustEyebrow")}
               </p>
               <h2
+              data-motion=""
                 id="how-title"
                 className={cn(
-                  "text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
+                  "motion-words text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
                   isAmharic ? "leading-[1.3]" : "leading-[1.12] tracking-tight",
                 )}
               >
-                {t("howTitle")}
+                <Words>{t("howTitle")}</Words>
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-7 text-muted-foreground sm:text-base">
+            <p data-motion="" className="motion-rise max-w-md text-sm leading-7 text-muted-foreground sm:text-base">
               {t("howSubtitle")}
             </p>
           </div>
 
-          <ol className="mt-12 grid gap-6 md:grid-cols-3 lg:gap-7">
-            {steps.map(({ numeral, index, title, description, Icon }) => (
+          <ol className="motion-stage mt-12 grid gap-6 md:grid-cols-3 lg:gap-7">
+            {steps.map(({ numeral, title, description, Icon }, position) => (
               <li
-                key={index}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-7 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-md sm:p-8"
+                key={numeral}
+                data-motion=""
+                style={order(position)}
+                className="motion-card group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-7 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-md sm:p-8"
               >
                 <div className="mb-8 flex items-center justify-between">
-                  <div className="flex items-baseline gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="font-serif text-3xl font-medium leading-none text-primary"
-                    >
-                      {numeral}
-                    </span>
-                    <span className="font-mono text-xs tracking-widest text-muted-foreground">
-                      / {index}
-                    </span>
-                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="font-serif text-3xl font-medium leading-none text-primary"
+                  >
+                    {numeral}
+                  </span>
                   <span className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-accent/70 text-secondary transition-colors group-hover:border-primary/30 group-hover:text-primary">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
@@ -381,15 +515,16 @@ export function MarketingLanding() {
               {t("trustEyebrow")}
             </p>
             <h2
+              data-motion=""
               id="trust-title"
               className={cn(
-                "text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
+                "motion-words text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
                 isAmharic ? "leading-[1.3]" : "leading-[1.12] tracking-tight",
               )}
             >
-              {t("trustTitle")}
+              <Words>{t("trustTitle")}</Words>
             </h2>
-            <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground sm:text-lg">
+            <p data-motion="" className="motion-rise mt-5 max-w-xl text-base leading-8 text-muted-foreground sm:text-lg">
               {t("trustDescription")}
             </p>
 
@@ -397,7 +532,8 @@ export function MarketingLanding() {
               {attributionTiers.map(({ key, label, description, variant, Icon, iconClass }) => (
                 <li
                   key={key}
-                  className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 sm:flex-row sm:items-start sm:gap-4 sm:p-5"
+                  data-motion=""
+                  className="motion-slide flex flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 sm:flex-row sm:items-start sm:gap-4 sm:p-5"
                 >
                   <span
                     className={cn(
@@ -421,9 +557,9 @@ export function MarketingLanding() {
           <div className="relative mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-3 -right-3 left-6 top-6 rounded-2xl border border-border bg-accent/45 sm:-bottom-4 sm:-right-4"
+              className="motion-rise pointer-events-none absolute -bottom-3 -right-3 left-6 top-6 rounded-2xl border border-border bg-accent/45 sm:-bottom-4 sm:-right-4"
             />
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm">
+            <div data-motion="" className="motion-photo relative aspect-[3/4] overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm">
               <Image
                 src="/images/harego.jpg"
                 alt=""
@@ -442,42 +578,44 @@ export function MarketingLanding() {
         aria-labelledby="themes-title"
       >
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-18 lg:px-12">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col items-center gap-4 text-center">
             <div>
               <p className={cn(eyebrowClass, "mb-3 text-secondary")}>
                 <span aria-hidden="true" className="inline-block h-px w-8 bg-primary" />
                 {t("themesEyebrow")}
+                <span aria-hidden="true" className="inline-block h-px w-8 bg-primary" />
               </p>
               <h2
+              data-motion=""
                 id="themes-title"
                 className={cn(
-                  "text-2xl font-medium text-foreground sm:text-3xl",
+                  "motion-words text-balance text-2xl font-medium text-foreground sm:text-3xl",
                   isAmharic ? "leading-[1.3]" : "leading-tight tracking-tight",
                 )}
               >
-                {t("themesTitle")}
+                <Words>{t("themesTitle")}</Words>
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-6 text-muted-foreground">
+            <p data-motion="" className="motion-rise max-w-md text-balance text-sm leading-6 text-muted-foreground">
               {t("themesNote")}
             </p>
           </div>
 
-          <ul className="mt-8 flex flex-wrap gap-3">
-            {themes.map((theme) => (
+          <ul className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-y-2">
+            {/* Plain words on purpose: as pills, people took them for buttons. */}
+            {themes.map((theme, position) => (
               <li
-                key={theme.en}
-                className="inline-flex items-baseline gap-2.5 rounded-full border border-border bg-card px-5 py-2.5 text-sm shadow-[0_1px_0_0_color-mix(in_oklch,var(--border),transparent_40%)]"
+                key={theme}
+                data-motion=""
+                style={order(position)}
+                className="motion-chip text-sm font-medium text-status-community-ink sm:text-base"
               >
-                <span className="font-serif font-medium text-foreground">
-                  {isAmharic ? theme.am : theme.en}
-                </span>
-                <span aria-hidden="true" className="text-border">
-                  ·
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {isAmharic ? theme.en : theme.am}
-                </span>
+                {theme}
+                {position < themes.length - 1 && (
+                  <span aria-hidden="true" className="mx-2.5 opacity-60 sm:mx-3.5">
+                    ·
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -490,8 +628,8 @@ export function MarketingLanding() {
         className="mx-auto max-w-7xl px-4 py-16 sm:px-8 sm:py-24 lg:px-12 lg:py-28"
         aria-labelledby="community-title"
       >
-        <div className="grid overflow-hidden rounded-3xl border border-border bg-card shadow-sm lg:grid-cols-[0.95fr_1.05fr]">
-          <div className="relative aspect-[4/5] bg-muted lg:aspect-auto lg:min-h-[36rem]">
+        <div data-motion="" className="motion-panel grid overflow-hidden rounded-3xl border border-border bg-card shadow-sm lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="motion-photo motion-photo-inset relative aspect-[4/5] overflow-hidden bg-muted lg:aspect-auto lg:min-h-[36rem]">
             <Image
               src="/images/image2.jpeg"
               alt=""
@@ -507,13 +645,14 @@ export function MarketingLanding() {
               {t("communityEyebrow")}
             </p>
             <h2
+              data-motion=""
               id="community-title"
               className={cn(
-                "text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
+                "motion-words text-balance text-3xl font-medium text-foreground sm:text-4xl lg:text-5xl",
                 isAmharic ? "leading-[1.3]" : "leading-[1.12] tracking-tight",
               )}
             >
-              {t("communityTitle")}
+              <Words>{t("communityTitle")}</Words>
             </h2>
             <p className="mt-6 max-w-lg text-base leading-8 text-muted-foreground sm:text-lg">
               {t("communityDescription")}
@@ -541,7 +680,7 @@ export function MarketingLanding() {
       </section>
 
       {/* Closing CTA */}
-      <section className="relative isolate mx-3 mb-3 overflow-hidden rounded-2xl bg-secondary text-secondary-foreground sm:mx-5 sm:mb-5 sm:rounded-[1.25rem]">
+      <section data-motion="" className="motion-panel motion-cta relative isolate mx-3 mb-3 overflow-hidden rounded-2xl bg-secondary text-secondary-foreground sm:mx-5 sm:mb-5 sm:rounded-[1.25rem]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-3 rounded-xl border border-secondary-foreground/15 sm:inset-5"
@@ -563,12 +702,13 @@ export function MarketingLanding() {
               {t("joinArchive")}
             </p>
             <h2
+              data-motion=""
               className={cn(
-                "text-balance text-3xl font-medium sm:text-4xl lg:text-5xl",
+                "motion-words text-balance text-3xl font-medium sm:text-4xl lg:text-5xl",
                 isAmharic ? "leading-[1.3]" : "leading-[1.12] tracking-tight",
               )}
             >
-              {t("ctaTitle")}
+              <Words>{t("ctaTitle")}</Words>
             </h2>
             <p className="mt-5 max-w-xl text-base leading-7 text-secondary-foreground/85 sm:text-lg">
               {t("ctaDescription")}
@@ -599,6 +739,7 @@ export function MarketingLanding() {
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }

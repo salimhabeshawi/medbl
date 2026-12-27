@@ -105,6 +105,31 @@ export const listCategories = cache(async (): Promise<PublicCategory[]> =>
   ),
 );
 
+export type SiteTotals = { poems: number; poets: number; reads: number; favorites: number };
+
+/** Totals of the published collection, for the landing page. */
+export async function getSiteTotals(): Promise<SiteTotals> {
+  const supabase = createPublicClient();
+  const [totals] = rowsOrThrow<Record<"poems_count" | "poets_count" | "favorites_count", number>>(
+    await supabase.rpc("get_site_stats"),
+  );
+  let reads = 0;
+  // The API returns at most 1,000 rows at a time.
+  for (let from = 0, size = 1_000; ; from += size) {
+    const rows = rowsOrThrow<{ view_count: number }>(
+      await supabase.from("poems").select("view_count").order("id").range(from, from + size - 1),
+    );
+    reads += rows.reduce((sum, row) => sum + row.view_count, 0);
+    if (rows.length < size) break;
+  }
+  return {
+    poems: Number(totals?.poems_count ?? 0),
+    poets: Number(totals?.poets_count ?? 0),
+    reads,
+    favorites: Number(totals?.favorites_count ?? 0),
+  };
+}
+
 export type Letter = { letter: string; count: number };
 
 export const listLetters = cache(async (): Promise<{ poems: Letter[]; poets: Letter[] }> => {
