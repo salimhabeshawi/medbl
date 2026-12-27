@@ -48,7 +48,7 @@ test("a poem that is not published answers 404 and reveals nothing", async ({ re
   sql(`insert into public.poem_submissions (id, submitted_by, poet_id, title, body, category_id, source)
     select '${id}', '${MEMBER}', p.id, 'ያልታተመ ምስጢር', 'ያልታተመ ስንኝ', c.id, 's' from public.poets p, public.categories c limit 1
     on conflict do nothing`);
-  for (const path of [`/poems/${id}`, "/poems/999999", "/poems/999999/x", "/poets/nobody-here", "/categories/nothing", "/browse/poems/zz", "/learn/none", "/nothing-here"]) {
+  for (const path of [`/poems/${id}`, "/poems/999999", "/poems/999999/x", "/poets/nobody-here", "/categories/nothing", "/browse/poems/zz", "/browse/endings/zz", "/learn/none", "/nothing-here"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);
     expect(await response.text(), path).not.toContain("ያልታተመ");
@@ -86,6 +86,21 @@ test("search pages do not repeat poems, and a page past the end goes back to the
   await page.goto(`/search?q=${q}&page=50`);
   await expect(page).not.toHaveURL(/page=/);
   await expect(page.locator("main ol li")).toHaveCount(total);
+});
+
+test("home leads to poems by letter and to lines by their last letter", async ({ page, context }) => {
+  await setLanguage(context, "en");
+  await page.goto("/home");
+  const index = page.getByRole("region", { name: "Discover by alphabet" });
+  await expect(index.locator('a[href^="/browse/poems/"]').first()).toBeVisible();
+  await index.getByRole("tab", { name: "Last letter" }).click();
+  await index.getByRole("button").first().click();
+  const form = index.locator('a[href^="/browse/endings/"]').first();
+  const letter = (await form.locator("span").first().textContent())!;
+  await form.click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(letter);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
+  await expect(page.locator("main ol li").first()).toContainText(letter);
 });
 
 test("a poet is found with the names swapped or misspelled", async ({ page }) => {

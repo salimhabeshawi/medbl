@@ -253,3 +253,24 @@ export function LinkGroupsSkeleton({ groups = 3 }: { groups?: number }) {
     </div>
   );
 }
+
+/** Matches the pages that list poems with some of their lines. */
+export function EndingSkeleton() {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <Skeleton className="mb-4 h-5 w-48" />
+      <Skeleton className="mb-3 h-10 w-72 max-w-full" />
+      <Skeleton className="mb-6 h-5 w-24" />
+      <div className="mb-8 flex flex-wrap gap-3">
+        {Array.from({ length: 5 }, (_, index) => (
+          <Skeleton key={index} className="h-9 w-16 rounded-lg" />
+        ))}
+      </div>
+      <div className="space-y-3">
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-40 rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -24,6 +24,9 @@ export const categoryPath = (slug: string) =>
 export const letterPath = (kind: "poems" | "poets", letter: string) =>
   `/browse/${kind}/${encodeURIComponent(letter === "#" ? "other" : letter)}`;
 
+/** Poems with lines that end in the letter. */
+export const endingPath = (letter: string) => `/browse/endings/${encodeURIComponent(letter)}`;
+
 /** Page 1 has no parameter, so it never competes with "?page=1". */
 export const pagePath = (path: string, page: number) =>
   page > 1 ? `${path}?page=${page}` : path;

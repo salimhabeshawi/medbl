@@ -346,6 +346,9 @@ inside and are revoked from `public` / granted to specific roles.
   `sitemap_entries` — public listings of published content.
 - `set_poet_slug`, `set_category_seo`, `mark_poem_duplicate` — staff-only. There is no
   screen for a poet's slug yet.
+- `browse_line_endings()`, `list_poems_by_line_ending(p_letter, p_limit, p_offset)` —
+  poems by the letter their lines end with (rhyme). Public. They read
+  `poem_line_endings`, which a trigger fills and clients cannot touch.
 - `get_featured_poems(p_limit)` — most-favorited non-disputed poems
   with favorite counts. Public.
 - `get_poem_favorite_counts(p_poem_ids uuid[])` — per-poem favorite
@@ -499,10 +502,12 @@ browse/search. Moderators, from a report card, can:
   `useSuggestions()` and `GET /api/suggest`; never add a second search path.
 - `/categories`, `/categories/[slug]` — all categories and one category's poems.
 - `/browse` — index of poems and poets by first fidel (`/browse/poems/[letter]`,
-  `/browse/poets/[letter]`), plus `/browse/most-viewed` and `/browse/most-loved`.
+  `/browse/poets/[letter]`), of lines by last letter (`/browse/endings/[letter]`, the
+  exact syllable, noindex), plus `/browse/most-viewed` and `/browse/most-loved`.
 - `/learn/[slug]` — articles from `lib/content/articles.ts`. Drafts are noindex and
   linked from nowhere (`docs/seo-content-todo.md`).
-- `/home` — app home: featured poets (`get_featured_poets`), featured poems
+- `/home` — app home: "Discover by alphabet" (`AlphabetIndex`: poems and poets by first
+  letter, lines by last letter), featured poets (`get_featured_poets`), featured poems
   (`get_featured_poems`), recent poems, category browsing, and favorite counts.
 - `/poems`, `/poems/[number]/[slug]` — poem browse and detail. The poem page hosts
   favorite toggle, report dialog, and the disputed tag when applicable. Old
@@ -565,7 +570,7 @@ Category administration lives on `/moderate`.
   is English. One `h1` per page. Untitled poems show their first line
   (`displayTitle`).
 - **Never indexed:** moderation, account, sign-in, and submit pages (`PRIVATE_ROBOTS`);
-  `/search`; and lists with any parameter other than `page` (`noindex, follow`, with
+  `/search`; `/browse/endings/…`; and lists with any parameter other than `page` (`noindex, follow`, with
   the clean list as canonical). robots.txt closes `/api/`, `/moderate`, `/auth`,
   `/profile`, `/my-submissions`, and `/submit`; those pages also send noindex. Do not
   close any other noindex page there, or crawlers cannot read the noindex.
@@ -1108,6 +1113,10 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      titles, lines, and poets, stable result pages, and indexes that stay fast after edits.
      Migration `20261228000000_faster_search.sql`. `SearchPage.manyResults` is an
      Amharic draft that needs review by a native speaker — done
+
+  48. "Discover by alphabet" on `/home`, with lines by their last letter. Migration
+     `20261229000000_line_endings.sql`; until it is applied the last-letter tab is
+     hidden. New Amharic texts in `Home` and `Hubs` need review by a native speaker — done
 
 ## Stats dashboard rules
 

@@ -2,10 +2,10 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LinkChips } from "@/components/link-chips";
 import { T } from "@/components/i18n/localized";
 import { publishedArticles } from "@/lib/content/articles";
-import { listLetters, type Letter } from "@/lib/public/data";
+import { listLetters, listLineEndings, type Letter } from "@/lib/public/data";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { pageTitle } from "@/lib/seo/text";
-import { letterPath } from "@/lib/seo/urls";
+import { endingPath, letterPath } from "@/lib/seo/urls";
 
 export const revalidate = 600;
 export const dynamic = "force-static";
@@ -26,7 +26,7 @@ const chips = (kind: "poems" | "poets", letters: Letter[]) =>
   }));
 
 export default async function BrowsePage() {
-  const letters = await listLetters();
+  const [letters, endings] = await Promise.all([listLetters(), listLineEndings()]);
   const articles = publishedArticles();
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
@@ -47,6 +47,17 @@ export default async function BrowsePage() {
         <h2 className="mb-4 text-2xl font-semibold"><T ns="Hubs" k="poetsByLetter" /></h2>
         <LinkChips items={chips("poets", letters.poets)} />
       </section>
+      {endings.length > 0 ? (
+        <section className="mb-10">
+          <h2 className="mb-2 text-2xl font-semibold"><T ns="Hubs" k="linesByEnding" /></h2>
+          <p className="mb-4 text-sm leading-7 text-muted-foreground">
+            <T ns="Hubs" k="linesByEndingIntro" />
+          </p>
+          <LinkChips
+            items={endings.map(({ letter, count }) => ({ href: endingPath(letter), label: letter, count }))}
+          />
+        </section>
+      ) : null}
       <section className="mb-10">
         <h2 className="mb-4 text-2xl font-semibold"><T ns="Hubs" k="collections" /></h2>
         <LinkChips

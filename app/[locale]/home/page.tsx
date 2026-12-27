@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { AlphabetIndex } from "@/components/alphabet-index";
 import { UniversalSearch } from "@/components/universal-search";
 import { PoemCard } from "@/components/poem-card";
 import { PoetCard } from "@/components/poet-card";
@@ -11,7 +12,14 @@ import {
 } from "@/components/i18n/localized";
 import { getPoetHighlights } from "@/lib/poet-highlights";
 import { createPublicClient, rowsOrThrow } from "@/lib/public/client";
-import { getPoemCards, listCategories, listPoems, toPoemCard } from "@/lib/public/data";
+import {
+  getPoemCards,
+  listCategories,
+  listLetters,
+  listLineEndings,
+  listPoems,
+  toPoemCard,
+} from "@/lib/public/data";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { categoryPath } from "@/lib/seo/urls";
 
@@ -68,11 +76,13 @@ async function getFeaturedPoems() {
 }
 
 export default async function Home() {
-  const [{ poems: recentPoems }, featuredPoets, featuredPoems, categories] = await Promise.all([
+  const [{ poems: recentPoems }, featuredPoets, featuredPoems, categories, letters, endings] = await Promise.all([
     listPoems({ limit: 6 }),
     getFeaturedPoets(),
     getFeaturedPoems(),
     listCategories(),
+    listLetters(),
+    listLineEndings(),
   ]);
   const poetHighlights = await getPoetHighlights(featuredPoets.map(({ id }) => id));
 
@@ -91,6 +101,18 @@ export default async function Home() {
             <PostPoemAction />
           </div>
         </div>
+      </section>
+
+      <section className="mb-12" aria-labelledby="alphabet-title">
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <h2 id="alphabet-title" className="text-2xl font-semibold">
+            <T ns="Home" k="discoverByAlphabet" />
+          </h2>
+          <Link href="/browse" className="shrink-0 text-sm underline">
+            <T ns="Home" k="fullIndex" />
+          </Link>
+        </div>
+        <AlphabetIndex poems={letters.poems} poets={letters.poets} endings={endings} />
       </section>
 
       <section className="mb-12">

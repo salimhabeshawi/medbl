@@ -52,8 +52,14 @@ spacing. `first_fidel()` gives the letter under which a title is listed: ሐ, �
 It only suggests near matches when nothing reads as typed, and never decides that two
 spellings are equal. See `search.md`.
 
+## Last letters
+
+`line_endings()` takes the last letter of every normalized line, for finding rhymes at
+`/browse/endings/ና`. The vowel is kept, because ና and ን do not rhyme. A trigger
+stores the result in `poem_line_endings` whenever a poem's text changes.
+
 ## Changing the mapping
 
 Write a new migration that replaces the function and refreshes the stored search
-text of every poem, poet, and category. Then add the case to
+text and the line endings of every poem, and of every poet and category. Then add the case to
 `supabase/tests/005_verse_search.sql`.

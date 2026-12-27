@@ -4,7 +4,7 @@ import { canonicalHost, canonicalPath, isUnlocalizedPath } from "../lib/canonica
 import { ARTICLES, findArticle, publishedArticles } from "../lib/content/articles.ts";
 import { breadcrumbLd, collectionLd, organizationLd, personLd, poemLd, serializeJsonLd, webSiteLd } from "../lib/seo/json-ld.ts";
 import { clampDescription, displayTitle, pageTitle, poemDescription, poemStanzas, poetTitle, quotedList, truncateWords } from "../lib/seo/text.ts";
-import { absoluteUrl, categoryPath, decodeSegment, letterPath, pagePath, parsePage, parsePoemNumber, poemPath, poetPath, siteOrigin } from "../lib/seo/urls.ts";
+import { absoluteUrl, categoryPath, decodeSegment, endingPath, letterPath, pagePath, parsePage, parsePoemNumber, poemPath, poetPath, siteOrigin } from "../lib/seo/urls.ts";
 import { escapeXml, parseSitemapFile, rssXml, sitemapIndexXml, sitemapPageCount, urlsetXml } from "../lib/seo/xml.ts";
 
 const ORIGIN = "https://medbl.et";
@@ -64,6 +64,7 @@ test("addresses have one form", () => {
   assert.equal(poetPath("hailu"), "/poets/hailu");
   assert.equal(categoryPath("love"), "/categories/love");
   assert.equal(letterPath("poems", "#"), "/browse/poems/other");
+  assert.equal(endingPath("ና"), "/browse/endings/%E1%8A%93");
   assert.equal(pagePath("/poems", 1), "/poems");
   assert.equal(pagePath("/poems", 3), "/poems?page=3");
   assert.equal(decodeSegment("%E1%8D"), "");

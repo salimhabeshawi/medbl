@@ -150,6 +150,40 @@ export const listLetters = cache(async (): Promise<{ poems: Letter[]; poets: Let
 type PoetRelation = { id: string; slug: string; name_am: string; name_en: string | null };
 type CategoryRelation = { id: string; slug: string; name_am: string | null; name_en: string | null };
 
+/** The last letter of a line, filed under the first form of that letter. */
+export type LineEnding = { letter: string; family: string; count: number };
+
+export const listLineEndings = cache(async (): Promise<LineEnding[]> => {
+  const result = await createPublicClient().rpc("browse_line_endings");
+  // The database is updated separately: without the function there is no such index yet.
+  if (result.error?.code === "PGRST202") return [];
+  return rowsOrThrow<{ letter: string; family: string; poem_count: number }>(result)
+    .map(({ letter, family, poem_count }) => ({ letter, family, count: Number(poem_count) }))
+    .sort((a, b) => a.letter.codePointAt(0)! - b.letter.codePointAt(0)!);
+});
+
+export type EndingPoem = {
+  id: string;
+  poem_number: number;
+  slug: string;
+  title: string;
+  opening: string;
+  poet_name_am: string;
+  lines: string[];
+  line_count: number;
+};
+
+export async function listPoemsByLineEnding(letter: string, limit: number, offset: number) {
+  const poems = rowsOrThrow<EndingPoem & { total_count: number }>(
+    await createPublicClient().rpc("list_poems_by_line_ending", {
+      p_letter: letter,
+      p_limit: limit,
+      p_offset: offset,
+    }),
+  );
+  return { poems, total: Number(poems[0]?.total_count ?? 0) };
+}
+
 export type PublicPoem = PoemRef & {
   id: string; title: string; body: string; tags: string[]; attributionStatus: string;
   source: string | null; viewCount: number; createdAt: string; updatedAt: string;
