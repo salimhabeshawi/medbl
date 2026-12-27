@@ -8,6 +8,9 @@ import { FavoriteToggle } from "@/components/favorite-toggle";
 import { AttributionBadge } from "@/components/attribution-badge";
 import { PoemViewCount } from "@/components/poem-view-count";
 import { useLocale, useTranslations } from "next-intl";
+import { useSession } from "@/components/session-provider";
+import { displayTitle } from "@/lib/seo/text";
+import { poemPath } from "@/lib/seo/urls";
 import { Heart } from "lucide-react";
 
 export type CategoryData = {
@@ -18,13 +21,14 @@ export type CategoryData = {
 
 export type PoemCardData = {
   id: string;
+  number: number;
+  slug: string;
   title: string;
   body?: string;
   category?: CategoryData | string | null;
   categoryName?: string | null;
   tags?: string[] | null;
   attribution_status?: string;
-  poemNumber?: number | null;
   poetName?: string | null;
   viewCount?: number | null;
 };
@@ -39,19 +43,21 @@ function getPoemPreview(body: string): { text: string; hasMore: boolean } {
 
 export function PoemCard({
   poem,
-  favorited = false,
   favoriteCount = 0,
-  showFavorite = true,
-  showFavoriteCount = showFavorite,
+  showFavoriteCount = true,
 }: {
   poem: PoemCardData;
-  favorited?: boolean;
   favoriteCount?: number;
-  showFavorite?: boolean;
+  /** Whether guests see the like count too. Signed-in readers always do. */
   showFavoriteCount?: boolean;
 }) {
   const locale = useLocale();
   const tPoems = useTranslations("Poems");
+  const { user, version, isFavorite } = useSession();
+  const showFavorite = Boolean(user);
+  const favorited = isFavorite(poem.id);
+  const href = poemPath(poem);
+  const title = displayTitle(poem.title, poem.body ?? "");
 
   const displayCategory = poem.categoryName
     ? poem.categoryName
@@ -70,21 +76,17 @@ export function PoemCard({
   return (
     <Card className="content-card relative border-border bg-card shadow-none">
       <Link
-        href={`/poems/${poem.id}`}
+        href={href}
         className="absolute inset-0 z-0 rounded-xl"
-        aria-label={`${tPoems("openPoem")}: ${poem.title}`}
+        aria-label={`${tPoems("openPoem")}: ${title}`}
       />
       <CardHeader className="relative z-10 gap-2 pointer-events-none">
         {/* Poem number top-left, view/favorite stats top-right; the title gets
             its own full-width line below, so long titles never wrap because of
             the stats. */}
-        {poem.poemNumber != null ||
-        showFavorite ||
-        showFavoriteCount ||
-        poem.viewCount != null ? (
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold tabular-nums text-base text-muted-foreground">
-              {poem.poemNumber != null ? `#${poem.poemNumber}` : null}
+              #{poem.number}
             </span>
             {showFavorite || showFavoriteCount || poem.viewCount != null ? (
               <div className="pointer-events-auto flex items-center gap-2">
@@ -93,9 +95,11 @@ export function PoemCard({
                 ) : null}
                 {showFavorite ? (
                   <FavoriteToggle
+                    key={version}
                     poemId={poem.id}
                     initialFavorited={favorited}
-                    initialFavoriteCount={favoriteCount}
+                    // The stored page can be older than the reader's own like.
+                    initialFavoriteCount={Math.max(favoriteCount, favorited ? 1 : 0)}
                   />
                 ) : showFavoriteCount ? (
                   <span
@@ -109,7 +113,9 @@ export function PoemCard({
                       className="rounded-full border-border bg-card text-secondary shadow-none transition hover:border-primary/60 hover:bg-accent"
                     >
                       <Link
-                        href={`/login?next=/poems/${poem.id}`}
+                        href={`/login?next=${encodeURIComponent(href)}`}
+                        prefetch={false}
+                        rel="nofollow"
                         aria-label={tPoems("loginToFavorite")}
                       >
                         <Heart className="size-4" aria-hidden="true" />
@@ -121,9 +127,8 @@ export function PoemCard({
               </div>
             ) : null}
           </div>
-        ) : null}
         <CardTitle className="font-sans text-base text-foreground">
-          <span>{poem.title}</span>
+          <h3>{title}</h3>
         </CardTitle>
       </CardHeader>
       <CardContent className="relative z-10 pointer-events-none space-y-3">

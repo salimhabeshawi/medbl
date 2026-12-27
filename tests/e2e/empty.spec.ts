@@ -17,6 +17,6 @@ test("every stats page renders with an empty database", async ({ browser }) => {
     await expectNoSidewaysScroll(page);
   }
   await page.goto("/moderate/stats/engagement");
-  await expect(page.getByText("now being counted")).toBeVisible();
+  await expect(page.locator("main").getByText("now being counted")).toBeVisible();
   expect(errors).toEqual([]);
 });

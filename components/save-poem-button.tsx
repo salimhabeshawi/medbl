@@ -25,18 +25,19 @@ export function SavePoemButton({ poem }: { poem: Omit<SavedPoem, "savedAt"> }) {
   const label = saved ? t("removePoem") : t("savePoem");
 
   // Opening a saved poem online refreshes the copy after a correction.
-  const { id, number, title, body, poetNameAm, attributionStatus } = poem;
+  const { id, number, slug, title, body, poetNameAm, attributionStatus } = poem;
   useEffect(() => {
     if (
       stored &&
       (stored.title !== title ||
         stored.body !== body ||
         stored.poetNameAm !== poetNameAm ||
-        stored.attributionStatus !== attributionStatus)
+        stored.attributionStatus !== attributionStatus ||
+        (slug && stored.slug !== slug))
     ) {
-      savePoem({ id, number, title, body, poetNameAm, attributionStatus });
+      savePoem({ id, number, slug, title, body, poetNameAm, attributionStatus });
     }
-  }, [stored, id, number, title, body, poetNameAm, attributionStatus]);
+  }, [stored, id, number, slug, title, body, poetNameAm, attributionStatus]);
 
   function toggle() {
     if (saved) {

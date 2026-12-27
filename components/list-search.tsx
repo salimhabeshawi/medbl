@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -21,7 +22,7 @@ export function ListSearch({
   const t = useTranslations(placeholderKey.ns);
   const placeholder = t(placeholderKey.k);
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const searchParams = useSearchParams();
   const [value, setValue] = useState(initialValue);
   const [pending, startTransition] = useTransition();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import {
   ChartLine,
   FileCheck2,
@@ -32,7 +32,7 @@ import { useTranslations } from "next-intl";
 export function ModerateNav({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const tMod = useTranslations("Moderate");
   const tAudit = useTranslations("Audit");
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const navRef = useActiveInView<HTMLElement>(pathname);
 
   const links = [

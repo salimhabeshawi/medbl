@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "./ui/button";
 import {
@@ -67,7 +68,7 @@ export function ListFilters({
     ? poetOptions.find((option) => option.id === poetValue) ?? null
     : null;
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const searchParams = useSearchParams();
 
   const hasActiveFilter = Boolean(categoryValue || poetValue);

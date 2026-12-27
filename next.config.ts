@@ -104,6 +104,13 @@ const nextConfig: NextConfig = {
   },
   pageExtensions: [...(devPages ? ["dev.tsx"] : []), "tsx", "ts", "jsx", "js"],
   poweredByHeader: false,
+  // Titles and descriptions are always in <head>, for every crawler and link
+  // preview, instead of only for the ones Next.js knows by name.
+  htmlLimitedBots: /.*/,
+  // Read from disk while drawing share images.
+  outputFileTracingIncludes: {
+    "/og/**": ["./app/fonts/*.ttf", "./public/brand/medbl-mark-color-512.png"],
+  },
   async headers() {
     return [
       {
@@ -111,7 +118,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/(moderate|profile|favorites|my-submissions|submit|auth|saved|offline)(.*)",
+        source: "/(moderate|profile|favorites|my-submissions|submit|auth|saved|offline|login|signup|forgot-password|reset-password|api)(.*)",
         headers: [
           {
             key: "X-Robots-Tag",

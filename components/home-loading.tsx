@@ -16,6 +16,21 @@ export function HomeLoading() {
           <Skeleton className="h-9 w-32 rounded-lg" />
         </div>
       </section>
+      <section className="mb-12">
+        <div className="mb-4 flex items-center justify-between">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+          <Skeleton className="mb-4 h-10 w-full rounded-lg sm:max-w-md" />
+          <Skeleton className="mb-4 h-5 w-64 max-w-full" />
+          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10 sm:gap-2">
+            {Array.from({ length: 29 }, (_, index) => (
+              <Skeleton key={index} className="h-14 rounded-lg" />
+            ))}
+          </div>
+        </div>
+      </section>
       <HomeSectionSkeleton count={6} />
       <HomeSectionSkeleton count={5} />
       <section className="mb-12">

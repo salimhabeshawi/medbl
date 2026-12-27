@@ -13,6 +13,7 @@ import {
 import { Copy, Heart, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { poemPath } from "@/lib/seo/urls";
 
 // Fire and forget: called only after a share or copy has succeeded, and a
 // failure here is never shown to the reader.
@@ -27,6 +28,7 @@ function recordShare(poemId: string) {
 export function PoemActions({
   poemId,
   poemNumber = null,
+  poemSlug = null,
   attributionStatus = null,
   title,
   body,
@@ -40,6 +42,8 @@ export function PoemActions({
 }: {
   poemId: string;
   poemNumber?: number | null;
+  /** Missing on copies saved before addresses had slugs. */
+  poemSlug?: string | null;
   attributionStatus?: string | null;
   title: string;
   body: string;
@@ -60,8 +64,13 @@ export function PoemActions({
   // targets would append it a second time). Body line breaks are preserved
   // exactly as stored.
   function buildShareText(): string {
-    // Not window.location: a saved poem is read at /saved.
-    const url = `${window.location.origin}/poems/${poemId}`;
+    // Not window.location: a saved poem is read at /saved. An address without
+    // the slug still works; it redirects.
+    const path =
+      poemNumber && poemSlug
+        ? poemPath({ number: poemNumber, slug: poemSlug })
+        : `/poems/${poemNumber ?? poemId}`;
+    const url = `${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || window.location.origin}${path}`;
     return [title, body, `በ ${poetNameAm}`, url].join("\n\n");
   }
 
@@ -115,7 +124,7 @@ export function PoemActions({
                   size="icon"
                   className="rounded-full border-border bg-card text-secondary shadow-none transition hover:border-primary/60 hover:bg-accent"
                 >
-                  <Link href={`/login?next=/poems/${poemId}`} aria-label={tPoems("loginToFavorite")}>
+                  <Link href={`/login?next=${encodeURIComponent(`/poems/${poemNumber ?? poemId}`)}`} prefetch={false} rel="nofollow" aria-label={tPoems("loginToFavorite")}>
                     <Heart className="size-4" aria-hidden="true" />
                   </Link>
                 </Button>
@@ -169,6 +178,7 @@ export function PoemActions({
               poem={{
                 id: poemId,
                 number: poemNumber,
+                slug: poemSlug ?? undefined,
                 title,
                 body,
                 poetNameAm,

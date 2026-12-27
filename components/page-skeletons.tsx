@@ -215,3 +215,62 @@ export function PasswordFormSkeleton() {
     </Card>
   );
 }
+
+/** Matches PoemListing, and the poet lists that share its layout. */
+export function ListingSkeleton({ kind = "poems" }: { kind?: "poems" | "poets" }) {
+  const CardSkeleton = kind === "poems" ? PoemCardSkeleton : PoetCardSkeleton;
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+      <Skeleton className="mb-4 h-5 w-48" />
+      <Skeleton className="mb-3 h-10 w-64" />
+      <Skeleton className="mb-8 h-5 w-full max-w-md" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 12 }, (_, index) => (
+          <CardSkeleton key={index} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Matches the index pages made of groups of links. */
+export function LinkGroupsSkeleton({ groups = 3 }: { groups?: number }) {
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+      <Skeleton className="mb-4 h-5 w-40" />
+      <Skeleton className="mb-3 h-10 w-64" />
+      <Skeleton className="mb-8 h-5 w-full max-w-md" />
+      {Array.from({ length: groups }, (_, group) => (
+        <section key={group} className="mb-10">
+          <Skeleton className="mb-4 h-8 w-48" />
+          <div className="flex flex-wrap gap-3">
+            {Array.from({ length: 8 }, (_, index) => (
+              <Skeleton key={index} className="h-9 w-20 rounded-lg" />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Matches the pages that list poems with some of their lines. */
+export function EndingSkeleton() {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <Skeleton className="mb-4 h-5 w-48" />
+      <Skeleton className="mb-3 h-10 w-72 max-w-full" />
+      <Skeleton className="mb-6 h-5 w-24" />
+      <div className="mb-8 flex flex-wrap gap-3">
+        {Array.from({ length: 5 }, (_, index) => (
+          <Skeleton key={index} className="h-9 w-16 rounded-lg" />
+        ))}
+      </div>
+      <div className="space-y-3">
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-40 rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
-import type { createClient } from "@/lib/supabase/server";
+import "server-only";
+import { createPublicClient } from "@/lib/public/client";
 
 export type PoetHighlight = {
   views: number;
@@ -12,11 +13,10 @@ export type PoetHighlight = {
  * error worth showing: the cards simply leave these details out.
  */
 export async function getPoetHighlights(
-  supabase: Awaited<ReturnType<typeof createClient>>,
   poetIds: string[],
 ): Promise<Map<string, PoetHighlight>> {
   if (poetIds.length === 0) return new Map();
-  const { data } = await supabase.rpc("get_poet_highlights", {
+  const { data } = await createPublicClient().rpc("get_poet_highlights", {
     p_poet_ids: poetIds,
   });
   const rows = (data ?? []) as {

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { T } from "@/components/i18n/localized";
 import type { PoetHighlight } from "@/lib/poet-highlights";
+import { poetPath } from "@/lib/seo/urls";
 
 /**
  * One poet on the home page and in the /poets directory. Figures that are still
@@ -14,7 +15,7 @@ export function PoetCard({
   highlight,
 }: {
   poet: {
-    id: string;
+    slug: string;
     nameAm: string;
     nameEn: string | null;
     poems: number;
@@ -28,10 +29,10 @@ export function PoetCard({
   return (
     <Card className="content-card h-full border border-border bg-card py-0 shadow-none">
       <Link
-        href={`/poets/${poet.id}`}
+        href={poetPath(poet.slug)}
         className="flex h-full flex-col p-4 text-left"
       >
-        <span className="font-semibold">{poet.nameAm}</span>
+        <h3 className="font-semibold">{poet.nameAm}</h3>
         {poet.nameEn ? (
           <span className="text-sm text-muted-foreground">{poet.nameEn}</span>
         ) : null}

@@ -35,7 +35,7 @@ async function syncWithPublished(): Promise<number> {
     const { data, error } = await supabase
       .from("poems")
       .select(
-        "id, poem_number, title, body, attribution_status, poets(name_am)",
+        "id, poem_number, slug, title, body, attribution_status, poets(name_am)",
       )
       .in("id", batch);
     // Never read a failed request as "these poems were taken down".
@@ -47,6 +47,7 @@ async function syncWithPublished(): Promise<number> {
         return {
           id: poem.id,
           number: poem.poem_number,
+          slug: poem.slug,
           title: poem.title,
           body: poem.body,
           poetNameAm: poet?.name_am ?? "",
@@ -93,7 +94,7 @@ export function SavedPoems() {
       <Card className="border-primary/15 shadow-sm mobile-app:hidden">
         <CardContent className="flex flex-col items-center gap-3 px-6 py-10 text-center">
           <Smartphone className="size-8 text-primary" aria-hidden="true" />
-          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <h2 className="text-2xl font-semibold">{t("title")}</h2>
           <p className="max-w-md text-sm leading-7 text-muted-foreground">
             {t("appOnly")}
           </p>
@@ -216,6 +217,7 @@ function SavedPoemReader({ poem }: { poem: SavedPoem }) {
       <ReadingToolbar
         poemId={poem.id}
         poemNumber={poem.number}
+        poemSlug={poem.slug}
         attributionStatus={poem.attributionStatus}
         title={poem.title}
         body={poem.body}

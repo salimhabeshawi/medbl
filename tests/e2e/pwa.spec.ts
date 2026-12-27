@@ -8,7 +8,7 @@ test.describe.configure({ mode: "default", timeout: 60_000 });
 const APP = "http://localhost:3105";
 const poem = (n: number) => {
   const [id, title] = sql(
-    `select id || '|' || title from public.poems where attribution_status <> 'disputed' order by poem_number desc offset ${n} limit 1`,
+    `select id || '|' || title from public.poems where attribution_status <> 'disputed' and body like '%ሁለተኛ መስመር%' order by poem_number desc offset ${n} limit 1`,
   ).split("|");
   return { id, title };
 };

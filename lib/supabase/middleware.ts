@@ -2,8 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env";
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
+/** `rewrite` is the internal address of the page, when it differs. */
+export async function updateSession(request: NextRequest, rewrite: URL | null) {
+  const respond = () =>
+    rewrite ? NextResponse.rewrite(rewrite, { request }) : NextResponse.next({ request });
+  let supabaseResponse = respond();
+
+  // Guests and crawlers have no session to verify or refresh.
+  if (!request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token/.test(name))) {
+    return supabaseResponse;
+  }
   const env = getServerEnv();
 
   const supabase = createServerClient(
@@ -18,7 +26,7 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
-          supabaseResponse = NextResponse.next({ request });
+          supabaseResponse = respond();
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           );
@@ -36,12 +44,8 @@ export async function updateSession(request: NextRequest) {
   const claims = data?.claims;
 
   const pathname = request.nextUrl.pathname;
-  const isOAuthCallbackAtRoot =
-    pathname === "/" && request.nextUrl.searchParams.has("code");
-
   if (
     claims?.sub &&
-    !isOAuthCallbackAtRoot &&
     (pathname === "/" ||
       pathname.startsWith("/login") ||
       pathname.startsWith("/signup"))

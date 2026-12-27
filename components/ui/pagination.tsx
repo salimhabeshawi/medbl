@@ -96,6 +96,7 @@ function PaginationLink({
         </Link>
       ) : (
         <span
+          role="link"
           data-slot="pagination-link"
           data-active={isActive}
           {...props}

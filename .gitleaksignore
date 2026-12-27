@@ -1,0 +1,2 @@
+# The public key that every local Supabase stack shares. It opens nothing real.
+c14944c1e6c359365f29af6843a25a610733f892:.github/workflows/ci.yml:generic-api-key:54

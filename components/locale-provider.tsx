@@ -10,6 +10,10 @@ import {
   useState,
 } from "react";
 import { NextIntlClientProvider } from "next-intl";
+// Part of the script bundle, which browsers keep between pages. As props they
+// were repeated inside the HTML of every page.
+import messagesAm from "@/messages/am.json";
+import messagesEn from "@/messages/en.json";
 
 export type AppLocale = "am" | "en";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,13 +37,9 @@ export function useLocaleSwitch() {
 
 export function LocaleProvider({
   initialLocale,
-  messagesAm,
-  messagesEn,
   children,
 }: {
   initialLocale: string;
-  messagesAm: Messages;
-  messagesEn: Messages;
   children: React.ReactNode;
 }) {
   const startLocale: AppLocale = initialLocale === "en" ? "en" : "am";
@@ -65,7 +65,7 @@ export function LocaleProvider({
     if (chosen) switchLocale(chosen[1]);
   }, [switchLocale]);
 
-  const messages = locale === "en" ? messagesEn : messagesAm;
+  const messages: Messages = locale === "en" ? messagesEn : messagesAm;
 
   const contextValue = useMemo<LocaleCtx>(
     () => ({ locale, messages, switchLocale }),

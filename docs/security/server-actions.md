@@ -13,8 +13,6 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `POST /api/poems/[id]/view` | No | `Origin`/`Sec-Fetch-Site`, `isbot`, 6h `HttpOnly` cookie | UUID | `viewIncrement` (120/1h/IP) | Status-only JSON |
 | `POST /api/poems/[id]/share` | No | `Origin`/`Sec-Fetch-Site`; daily caps inside `record_poem_share()` | UUID | In the database (10/poem/day/user; 200/poem/day anonymous) | Status only |
 | `GET /api/health` | No | Read-only DB ping (2.5s timeout) | None | Vercel WAF recommended | `{status:"ok"/"error"}` |
-| `searchPoets` | No | Public read | `searchQuerySchema` + `escapeLike` | `search` (60/1m/IP) | Returns `[]` |
-| `searchPoems` | No | Public read | `searchQuerySchema` + RPC escape | `search` (60/1m/IP) | Returns `[]` |
 | `toggleFavorite` | Yes | `user.id` + RLS (`not is_banned()`) | Poem ID | `toggleFavorite` (60/1m/user) | Generic error |
 | `submitPoem` | Yes | `user.id` + RLS + cap trigger (`not is_banned()`) | Category + XOR + DB CHECKs | `submitPoem` (10/1h/user) | Friendly error |
 | `updateMySubmission` | Yes | Own + `pending` + RLS (`not is_banned()`) | Category + XOR + DB CHECKs | `editSubmission` (30/15m/user) | Friendly error |

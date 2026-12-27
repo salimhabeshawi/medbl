@@ -8,6 +8,8 @@
 export type SavedPoem = {
   id: string;
   number: number | null;
+  /** Missing on copies saved before addresses had slugs. */
+  slug?: string;
   title: string;
   body: string;
   poetNameAm: string;

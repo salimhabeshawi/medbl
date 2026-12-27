@@ -19,6 +19,7 @@ export const LIMITS = {
   rejectionReasonMax: 1_000,
   categoryNameMin: 1,
   categoryNameMax: 60,
+  categoryDescriptionMax: 1_000,
   tagsMaxCount: 10,
   tagMinLen: 1,
   tagMaxLen: 40,
@@ -26,6 +27,8 @@ export const LIMITS = {
   birthYearMax: 2200,
   searchQueryMin: 1,
   searchQueryMax: 120,
+  /** Verse search takes whole pasted stanzas. */
+  verseQueryMax: 1_000,
   pendingSubmissionsMax: 10,
   submissionsPer24hMax: 20,
   reportsPer24hMax: 10,

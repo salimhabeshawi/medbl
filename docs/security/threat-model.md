@@ -28,7 +28,7 @@
 ## 3. Entry Points
 - **Next.js App Router pages:** `/`, `/home`, `/poems`, `/poems/[id]`, `/poets`, `/poets/[id]`, `/favorites`, `/submit`, `/my-submissions`, `/profile`, `/login`, `/signup`, `/terms`, `/privacy`, `/moderate`, `/moderate/submissions`, `/moderate/reports`, planned `/forgot-password`, `/reset-password`, `/moderate/audit`.
 - **Route handlers:** `/auth/callback` (`GET`), planned `/api/health`, planned `/api/poems/[id]/view`.
-- **Server Actions (`app/actions.ts` — public POST endpoints):** `login`, `signup`, `signOut`, `toggleFavorite`, `searchPoets`, `searchPoems`, `createCategory`, `updateCategory`, `deleteCategory`, `submitPoem`, `updateMySubmission`, `cancelMySubmission`, `approveSubmission`, `rejectSubmission`, `updateSubmission`, `markReportDisputed`, `republishDisputedPoem`, `removeDisputedPoem`, `reportPoem`, `cancelMyReport`, `savePoetProfile`, `changeEmail`, `changePassword`.
+- **Server Actions (`app/actions.ts` — public POST endpoints):** `login`, `signup`, `signOut`, `toggleFavorite`, `createCategory`, `updateCategory`, `deleteCategory`, `submitPoem`, `updateMySubmission`, `cancelMySubmission`, `approveSubmission`, `rejectSubmission`, `updateSubmission`, `markReportDisputed`, `republishDisputedPoem`, `removeDisputedPoem`, `reportPoem`, `cancelMyReport`, `savePoetProfile`, `changeEmail`, `changePassword`.
 - **Direct Supabase Data API (PostgREST & RPCs):** reachable directly by anyone holding `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, completely bypassing Next.js UI and Server Actions.
 - **Supabase Auth endpoints:** `/auth/v1/*` (signup, token, recover, Google OAuth).
 - **Email links & OAuth redirects:** confirmation, email-change, password reset, Google OAuth `code` / `next` / `redirect`.

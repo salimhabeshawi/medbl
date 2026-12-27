@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { signOut } from "@/app/actions";
 import { ModerationDot } from "@/components/moderation-dot";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -22,6 +22,7 @@ import {
   ClipboardList,
   Heart,
   Home,
+  LayoutGrid,
   LogIn,
   LogOut,
   Menu,
@@ -47,6 +48,7 @@ type LinkDef = {
     | "home"
     | "poems"
     | "poets"
+    | "categories"
     | "submit"
     | "favorites"
     | "saved"
@@ -59,6 +61,7 @@ const icons = {
   home: Home,
   poems: BookOpen,
   poets: UsersRound,
+  categories: LayoutGrid,
   submit: Plus,
   favorites: Heart,
   saved: Bookmark,
@@ -82,7 +85,7 @@ export function MobileNav({
   links: LinkDef[];
   role: "member" | "moderator" | "admin" | "super_admin" | null;
 }) {
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const [open, setOpen] = useState(false);
   // The stored offline pages are the signed-out ones; offering "Sign in" there
   // would suggest the reader had been signed out.
@@ -227,7 +230,7 @@ export function MobileNav({
                   variant="outline"
                   className="w-full border-background/20 bg-transparent text-foreground hover:bg-background/10 hover:text-foreground"
                 >
-                  <Link href="/login">
+                  <Link href="/login" prefetch={false}>
                     <LogIn className="size-4" />
                     {tNav("login")}
                   </Link>
@@ -235,7 +238,7 @@ export function MobileNav({
               </SheetClose>
               <SheetClose asChild>
                 <Button asChild className="w-full">
-                  <Link href="/signup">
+                  <Link href="/signup" prefetch={false}>
                     <Plus className="size-4" />
                     {tNav("signup")}
                   </Link>

@@ -4,6 +4,8 @@ import { useActionState, useEffect, useState } from "react";
 import { createCategory, updateCategory, deleteCategory, type CategoryFormState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { LIMITS } from "@/lib/limits";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -15,6 +17,8 @@ export type CategoryRecord = {
   id: string;
   name_am: string | null;
   name_en: string | null;
+  slug: string;
+  description_am: string | null;
 };
 
 function EditableCategoryRow({
@@ -59,6 +63,24 @@ function EditableCategoryRow({
           onChange={(event) => setEditNameEn(event.target.value)}
           placeholder={tMod("nameEnPlaceholder")}
           className="h-9 max-w-50"
+        />
+        <Input
+          name="slug"
+          defaultValue={category.slug}
+          placeholder={tMod("categorySlug")}
+          aria-label={tMod("categorySlug")}
+          title={tMod("categorySlug")}
+          className="h-9 max-w-50"
+        />
+        <Textarea
+          name="description_am"
+          lang="am"
+          rows={2}
+          maxLength={LIMITS.categoryDescriptionMax}
+          defaultValue={category.description_am ?? ""}
+          placeholder={tMod("categoryDescription")}
+          aria-label={tMod("categoryDescription")}
+          className="basis-full"
         />
         <Button
           type="submit"

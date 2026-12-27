@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seo:audit": "node scripts/seo-audit.mjs",
+    "seo:lighthouse": "node scripts/seo-lighthouse.mjs"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.7.0",

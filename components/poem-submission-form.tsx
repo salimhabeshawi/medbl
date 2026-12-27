@@ -5,8 +5,8 @@ import {
   submitPoem,
   updateMySubmission,
   type FormState,
-  type PoetResult,
 } from "@/app/actions";
+import type { PoetResult } from "@/lib/suggestions";
 import { PoetSelect } from "./poet-select";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";

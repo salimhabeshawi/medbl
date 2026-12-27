@@ -8,6 +8,8 @@ import { AttributionBadge } from "./attribution-badge";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { useLocale, useTranslations } from "next-intl";
+import { displayTitle } from "@/lib/seo/text";
+import { poemPath } from "@/lib/seo/urls";
 
 export function FavoriteRow({
   poem,
@@ -23,7 +25,8 @@ export function FavoriteRow({
     categoryAm?: string | null;
     categoryEn?: string | null;
     tags: string[] | null;
-    poem_number?: number | null;
+    poem_number: number;
+    slug: string;
     attribution_status?: string;
   };
   poet: { name_am: string; name_en: string } | null;
@@ -40,18 +43,20 @@ export function FavoriteRow({
         : poem.categoryEn || poem.categoryAm
       : poem.category;
 
+  const title = displayTitle(poem.title, poem.body);
+
   if (hidden) return null;
 
   return (
     <Card className="content-card relative border-primary/15">
-      <Link href={`/poems/${poem.id}`} className="absolute inset-0 z-0 rounded-xl" aria-label={`${tPoems("openPoem")}: ${poem.title}`} />
+      <Link href={poemPath({ number: poem.poem_number, slug: poem.slug })} className="absolute inset-0 z-0 rounded-xl" aria-label={`${tPoems("openPoem")}: ${title}`} />
       <CardHeader className="gap-2">
         {/* Poem number top-left, view/favorite stats top-right; the title gets
             its own full-width line below, so long titles never wrap because of
             the stats. */}
         <div className="pointer-events-none relative z-10 flex items-center justify-between gap-2">
           <span className="font-bold tabular-nums text-base text-muted-foreground">
-            {poem.poem_number != null ? `#${poem.poem_number}` : null}
+            #{poem.poem_number}
           </span>
           <div className="pointer-events-auto flex items-center gap-2">
             <PoemViewCount viewCount={viewCount} />
@@ -59,7 +64,7 @@ export function FavoriteRow({
           </div>
         </div>
         <CardTitle className="relative z-10 font-sans text-base pointer-events-none">
-          {poem.title}
+          {title}
         </CardTitle>
       </CardHeader>
       <CardContent className="relative z-10 pointer-events-none space-y-3">

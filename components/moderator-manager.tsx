@@ -15,7 +15,7 @@ import {
   addModerator,
   removeModerator,
   searchUsers,
-} from "@/app/moderate/(owner)/admins/actions";
+} from "@/app/[locale]/moderate/(owner)/admins/actions";
 import { LocalizedDate } from "@/components/i18n/localized";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import {

@@ -24,7 +24,8 @@ export const RATE_LIMITS = {
   loginEmail: { limit: 8, windowSeconds: 15 * 60 },
   signupIp: { limit: 5, windowSeconds: 60 * 60 },
   oauthCallbackIp: { limit: 20, windowSeconds: 5 * 60 },
-  search: { limit: 60, windowSeconds: 60 },
+  // One request per pause in typing, and many readers share one mobile address.
+  search: { limit: 180, windowSeconds: 60 },
   toggleFavorite: { limit: 60, windowSeconds: 60 },
   submitPoem: { limit: 10, windowSeconds: 60 * 60 },
   editSubmission: { limit: 30, windowSeconds: 15 * 60 },
@@ -88,6 +89,31 @@ function checkMemoryRateLimit(
   };
 }
 
+// Refusals are remembered, so a caller over the limit costs no more queries.
+const refusedUntil = new Map<string, number>();
+
+/** For reads that run next to their rate-limit check instead of after it. */
+export function isKnownRefusal(name: RateLimitName, identifier: string): boolean {
+  const key = bucketKeyOf(name, identifier);
+  const until = refusedUntil.get(key);
+  if (until === undefined) return false;
+  if (until > Date.now()) return true;
+  refusedUntil.delete(key);
+  return false;
+}
+
+function rememberRefusal(bucketKey: string, retryAfterSeconds: number) {
+  if (refusedUntil.size >= MAX_MEMORY_BUCKETS) {
+    const oldest = refusedUntil.keys().next().value;
+    if (oldest) refusedUntil.delete(oldest);
+  }
+  refusedUntil.set(bucketKey, Date.now() + retryAfterSeconds * 1000);
+}
+
+function bucketKeyOf(name: RateLimitName, identifier: string): string {
+  return `${name}:${hashIdentifier(identifier.trim().toLowerCase())}`;
+}
+
 function hashIdentifier(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
@@ -117,7 +143,7 @@ export async function checkRateLimit(
   identifier: string,
 ): Promise<RateLimitResult> {
   const rule = RATE_LIMITS[name];
-  const bucketKey = `${name}:${hashIdentifier(identifier.trim().toLowerCase())}`;
+  const bucketKey = bucketKeyOf(name, identifier);
 
   try {
     const { data, error } = await supabase.rpc("check_rate_limit", {
@@ -131,11 +157,13 @@ export async function checkRateLimit(
       return checkMemoryRateLimit(bucketKey, rule);
     }
 
-    return {
+    const result = {
       allowed: Boolean(row.allowed),
       remaining: Number(row.remaining ?? 0),
       retryAfterSeconds: Math.max(Number(row.retry_after_seconds ?? 1), 1),
     };
+    if (!result.allowed) rememberRefusal(bucketKey, result.retryAfterSeconds);
+    return result;
   } catch {
     return checkMemoryRateLimit(bucketKey, rule);
   }
