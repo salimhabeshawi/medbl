@@ -37,10 +37,11 @@ A site where:
 - Backend: Supabase (Postgres + Auth + Storage), free tier
 - Hosting: Vercel (frontend), Supabase (backend) — both free tier, live
   in production
-- Fonts: Noto Sans Ethiopic, Lora, Inter (all via next/font/google,
-  variables set in the root layout — do not override per-component)
-- Search: Postgres trigram (pg_trgm) / ilike via the `search_poems()`
-  RPC — no external search service
+- Fonts: Lora and Inter via next/font/google; Noto Sans Ethiopic via
+  next/font/local from a cut-down file (`app/fonts/README.md`). Variables are set
+  in the root layout (`app/[locale]/layout.tsx`) — do not override per-component
+- Search: Postgres (normalized text, tsvector `simple`, pg_trgm) via the
+  `search_poems()` RPC — no external search service
 - i18n: next-intl v4 (cookie-based locale, no URL routing) — see the
   "Internationalization" section below
 - PWA: installable (app/manifest.ts + install prompt component), with offline
@@ -75,8 +76,7 @@ components):
 
 **Typography:**
 
-- Amharic text: **Noto Sans Ethiopic** (configured via next/font/google
-  as `--font-noto-ethiopic`) — always used for any Amharic content,
+- Amharic text: **Noto Sans Ethiopic** (configured as `--font-noto-ethiopic`) — always used for any Amharic content,
   never overridden per-component.
 - Latin headings: **Lora** (serif, `--font-lora`)
 - Latin body/UI text: **Inter** (sans, `--font-inter`)
@@ -127,17 +127,18 @@ Amharic drafts in `SignInEmail` and the privacy policy need native review.
 ## Internationalization (next-intl)
 
 - Locales: `am` (default) and `en`. The active locale is stored ONLY in
-  the `NEXT_LOCALE` cookie — there is no locale prefix in URLs and no
-  `[locale]` route segment.
-- `i18n/request.ts` (`getRequestConfig`) reads the cookie, validates it
-  against `["am", "en"]`, falls back to `am`, and loads the matching
-  dictionary from `messages/am.json` / `messages/en.json`. It also sets
+  the `NEXT_LOCALE` cookie — there is NEVER a locale prefix in a public URL.
+  Inside the app, pages live under `app/[locale]/`: `proxy.ts` rewrites `/poems` to
+  `/am/poems` or `/en/poems` from the cookie, so stored pages exist once per
+  language. A request for `/am/…` or `/en/…` redirects (308) to the plain address.
+  Without a cookie (crawlers) the page is Amharic.
+- `i18n/request.ts` (`getRequestConfig`) takes the locale from the route segment and
+  loads the matching dictionary. Never read cookies in a public page or in the root
+  layout: that would stop the page from being stored. It also sets
   a global `timeZone: "Africa/Addis_Ababa"` so date/time formatting is
   deterministic between server and client.
 - `next.config.ts` wires this up via `createNextIntlPlugin("./i18n/request.ts")`.
-- The middleware (`proxy.ts`) does NOT do locale negotiation; it only
-  refreshes the Supabase auth session (see below). next-intl needs no
-  routing middleware under this cookie-based strategy.
+- next-intl's own routing middleware is not used.
 - A `LanguageToggle` in the header flips the cookie and refreshes.
 - Category labels use the selected UI locale with fallback to the other
   non-null name. User-generated content is never translated: poem titles,
@@ -181,6 +182,7 @@ Registry of poets. A poet row can originate from three paths:
    false).
 
 - `id`
+- `slug` (unique; see "Search engines")
 - `name_am` (Amharic name, required)
 - `name_en` (transliteration, optional)
 - `bio`
@@ -244,6 +246,10 @@ grant itself is withheld.
   were backfilled by `created_at asc, id asc`; the sequence was then
   advanced past the max. Never included in any client INSERT/UPDATE payload
   and never editable by users or moderators.
+- `slug` (unique with the number in the address; see "Search engines")
+- `canonical_poem_id` (nullable FK to `poems`) — set by a moderator when this poem is
+  a copy of an older one. Copies stay readable, name the original as canonical, and
+  are left out of sitemaps
 - `poet_id` (FK to `poets`, required)
 - `title`, `body`, `tags`
 - `category_id` (nullable FK to `categories`)
@@ -267,6 +273,8 @@ grant itself is withheld.
 - `id` (uuid primary key, default `gen_random_uuid()`)
 - `name_en` (text, unique, not null)
 - `name_am` (nullable text)
+- `slug` (unique) and `description_am` (nullable introduction on the category page),
+  changed only through `set_category_seo()`
 - `created_by` (nullable auth user id), `created_at`
 - Seeded with seven bilingual categories: Love/ፍቅር, Culture/ባህል,
   Nature/ተፈጥሮ, Spirituality/መንፈሳዊነት, Society/ህብረተሰብ,
@@ -302,7 +310,8 @@ grant itself is withheld.
 `poem_view_hourly` hold daily or hourly totals for the stats dashboard, by
 Addis Ababa day. RLS is on and clients have no grants: only
 `increment_poem_view()`, `record_poem_share()`, and `touch_user_activity()`
-write, and only `stats_*` functions read. NEVER store an IP address, user
+write, and only `stats_*` functions read them. One exception: `list_public_poems()`
+orders "most viewed this month" by `poem_view_daily`, and returns no daily figures. NEVER store an IP address, user
 agent, tracking cookie, or per-visit row. The privacy policy describes these
 counters; change both together.
 
@@ -322,9 +331,17 @@ profile on `/profile`.
 All security-definer functions carry an explicit authorization check
 inside and are revoked from `public` / granted to specific roles.
 
-- `search_poems(p_query, p_limit)` — trigram/ILIKE search over title,
-  body, tags, poet names, and both category name columns. Excludes
-  disputed poems. Public.
+- `normalize_amharic(text)` — the ONLY definition of which spellings are equal
+  (`docs/amharic-normalization.md`); `compact_amharic` and `first_fidel` build on it.
+  Never repeat the mapping in TypeScript or elsewhere.
+- `search_poems(p_query, p_limit, p_offset)` — published poems by exact line, phrase,
+  title, poet, or similar spelling, with the matching lines marked. Public.
+- `search_directory` (poets and categories), `find_similar_poems` (staff: possible
+  copies of a submission), `list_public_poems`, `list_public_poets`,
+  `list_public_categories`, `browse_letters`, `get_related_poets`,
+  `sitemap_entries` — public listings of published content.
+- `set_poet_slug`, `set_category_seo`, `mark_poem_duplicate` — staff-only. There is no
+  screen for a poet's slug yet.
 - `get_featured_poems(p_limit)` — most-favorited non-disputed poems
   with favorite counts. Public.
 - `get_poem_favorite_counts(p_poem_ids uuid[])` — per-poem favorite
@@ -467,12 +484,20 @@ browse/search. Moderators, from a report card, can:
   standalone rounded image with white copy over the darker lower area, without
   a separate text card; it must remain readable without JavaScript, cookies, or
   login.
+- `/search` — full search results (noindex): poems with the matching lines, then poets
+  and categories. The header's search box suggests while typing (`/api/suggest`).
+- `/categories`, `/categories/[slug]` — all categories and one category's poems.
+- `/browse` — index of poems and poets by first fidel (`/browse/poems/[letter]`,
+  `/browse/poets/[letter]`), plus `/browse/most-viewed` and `/browse/most-loved`.
+- `/learn/[slug]` — articles from `lib/content/articles.ts`. Drafts are noindex and
+  linked from nowhere (`docs/seo-content-todo.md`).
 - `/home` — app home: featured poets (`get_featured_poets`), featured poems
   (`get_featured_poems`), recent poems, category browsing, and favorite counts.
-- `/poems`, `/poems/[id]` — poem browse and detail. The poem page hosts
-  favorite toggle, report dialog, and the disputed tag when applicable.
-- `/poets`, `/poets/[id]` — poet directory and poet detail (their
-  published poems).
+- `/poems`, `/poems/[number]/[slug]` — poem browse and detail. The poem page hosts
+  favorite toggle, report dialog, and the disputed tag when applicable. Old
+  `/poems/<uuid>` and `/poems/<number>` addresses redirect (308).
+- `/poets`, `/poets/[slug]` — poet directory and poet detail (their
+  published poems). Old `/poets/<uuid>` addresses redirect (308).
 - `/favorites` — the signed-in user's favorited poems (redirects to
   `/login` when signed out).
 - `/submit` — poem submission entry point (see flow below).
@@ -510,9 +535,47 @@ browse/search. Moderators, from a report card, can:
 - `app/manifest.ts` — PWA web manifest (installable app;
   `install-app-prompt.tsx` shows the install banner).
 
-There is no standalone `/categories` or `/search` page: search is the
-`UniversalSearch` component in the header (calls `search_poems`), and
-category administration lives on `/moderate`.
+Category administration lives on `/moderate`.
+
+## Search engines (follow for every public page)
+
+- **Poem text is in the first HTML response**, complete, one `<p id="stanza-N">` per
+  stanza with `<br>` between lines and no interface text inside. Never load it in the
+  browser, shorten it, or show it only in an image.
+- **Addresses:** `/poems/{number}/{slug}`, `/poets/{slug}`, `/categories/{slug}`.
+  Build them only with `lib/seo/urls.ts`; never put a uuid in a public link. Slugs are
+  written by database triggers and never change by themselves. When staff change one,
+  the old one stays in `slug_redirects` and answers 308. Existence checks belong in a
+  `layout.tsx` above `loading.tsx`: below it, the status is always 200.
+- **Metadata** comes from `publicMetadata()` (`lib/seo/metadata.ts`) with the helpers
+  in `lib/seo/text.ts`: Amharic, unique, title at most 60 characters ending in
+  "| መድብል", description at most 160. Poem: `{title} — {poet} | መድብል`, described by its
+  first lines. Canonicals, titles, and structured data stay Amharic when the interface
+  is English. One `h1` per page. Untitled poems show their first line
+  (`displayTitle`).
+- **Never indexed:** moderation, account, sign-in, and submit pages (`PRIVATE_ROBOTS`);
+  `/search`; and lists with any parameter other than `page` (`noindex, follow`, with
+  the clean list as canonical). robots.txt closes `/api/`, `/moderate`, `/auth`,
+  `/profile`, `/my-submissions`, and `/submit`; those pages also send noindex. Do not
+  close any other noindex page there, or crawlers cannot read the noindex.
+- **Only published content** in sitemaps, the feed, share images, structured data, and
+  IndexNow. A waiting or rejected poem answers 404 and never appears in metadata.
+- **Structured data** only through `lib/seo/json-ld.ts`: Organization, WebSite,
+  CreativeWork (never "Poem"), Person, CollectionPage with ItemList, BreadcrumbList,
+  Article. Never ratings, reviews, FAQs, products, or view and like counts. Folk poetry
+  has no author. `sameAs` only for real profiles.
+- **Stored pages:** public pages read through `lib/public/` with a client without
+  cookies, tagged `public-content`, and are renewed every 10 minutes or at once by
+  `publicContentChanged()`. Call it, and `pingIndexNow()`, in every action that changes
+  published content. Anything about the reader (header, hearts, own report) loads in
+  the browser from `/api/me` and `/api/poems/[id]/me`, never in the stored page.
+  Links to sign-in on stored pages need `prefetch={false}`.
+- Bots are not counted as readers, and counting never delays a page.
+- Before finishing a change to public pages run `npm run seo:audit -- <address>`; CI
+  does too. `npm run seo:lighthouse` measures speed. Owner's guide:
+  `docs/seo-playbook.md`.
+- `CANONICAL_HOST_REDIRECT=1` only after `medbl.et` is the primary domain in Vercel
+  (playbook, step 1), otherwise the redirects loop.
 
 ## Offline and saved poems
 
@@ -666,15 +729,15 @@ p_attribution_status, p_poet_id)` — resolves poet_id (provided,
 
 ## Auth session middleware
 
-`proxy.ts` calls `updateSession()` from `lib/supabase/middleware.ts`,
-which verifies the session with `getClaims()`, refreshes Supabase auth
+`proxy.ts` first redirects to the one address of a page, answers the IndexNow key
+file, and picks the language variant. Then it calls `updateSession()` from
+`lib/supabase/middleware.ts`, which skips guests without a session cookie, verifies the session with `getClaims()`, refreshes Supabase auth
 cookies, and forwards session cache-control headers on matched requests.
 It does not delete cookies on a failed or missing-session check. The OAuth
 callback exchanges the PKCE code using the shared server client, whose
 cookie adapter writes the session through Next.js's Route Handler cookie
 API. If Supabase returns an OAuth code to `/` instead of the callback path,
-the root page forwards it to `/auth/callback` before rendering. Locale
-detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
+`proxy.ts` forwards it to `/auth/callback`.
 
 ## TypeScript / project config notes
 
@@ -1021,6 +1084,14 @@ detection is NOT in middleware — it's cookie-based inside `i18n/request.ts`.
      Ethiopian year, and lost connections no longer freeze the heart button or
      searches. Amharic drafts in `Saved`, `Offline`, `Poets`, and the privacy
      policy need review by a native speaker — done
+
+  46. Search engines and verse search: readable addresses with redirects, Amharic
+     metadata, structured data, share images, sitemaps, feed, IndexNow, category,
+     index, and article pages, `/search` with spelling-tolerant line search, stored
+     public pages, duplicate check for moderators, and the audit commands. Migrations
+     `20261227000000` to `20261227030000`. The five articles are drafts, and the
+     Amharic texts listed in `docs/seo-content-todo.md` need review by a native
+     speaker — done
 
 ## Stats dashboard rules
 

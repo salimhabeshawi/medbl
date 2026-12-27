@@ -206,7 +206,7 @@ export function MarketingLanding() {
                   size="lg"
                   className="h-12 gap-2.5 rounded-lg px-7 text-base font-medium shadow-md transition-transform hover:-translate-y-0.5"
                 >
-                  <Link href="/signup">
+                  <Link href="/signup" prefetch={false}>
                     {t("joinCommunity")}
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
@@ -274,6 +274,10 @@ export function MarketingLanding() {
             </h2>
             <p className="mt-6 text-base leading-8 text-muted-foreground sm:text-lg sm:leading-9">
               {isAmharic ? t("purposeAmharic") : t("purposeEnglish")}
+            </p>
+            {/* For readers who know the site by its Latin name. */}
+            <p lang="en" className="mt-4 text-sm text-muted-foreground">
+              Medbl — Amharic poetry collection.
             </p>
 
             <dl className="mt-10 grid gap-7 border-t border-border pt-8 sm:grid-cols-3 sm:gap-6">
@@ -577,7 +581,7 @@ export function MarketingLanding() {
               size="lg"
               className="h-12 gap-2.5 rounded-lg bg-card px-7 text-base font-medium text-foreground shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-card/90"
             >
-              <Link href="/signup">
+              <Link href="/signup" prefetch={false}>
                 {t("createAccount")}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>

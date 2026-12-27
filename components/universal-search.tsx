@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { Filter, Search } from "lucide-react";
 import {
   searchPoems,
@@ -22,6 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useLocale, useTranslations } from "next-intl";
+import { displayTitle } from "@/lib/seo/text";
+import { poemPath, poetPath } from "@/lib/seo/urls";
 
 export type CategorySearchItem = {
   id: string;
@@ -53,8 +56,7 @@ export function UniversalSearch({
   const tCommon = useTranslations("Common");
   const tPlaceholder = useTranslations(placeholderKey?.ns ?? "Search");
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const pathname = usePublicPathname();
 
   const searchPlaceholder =
     placeholder ||
@@ -116,7 +118,7 @@ export function UniversalSearch({
       Boolean(value.trim()) || (nextCategory !== "all" && !syncCategoryToUrl),
     );
     if (syncCategoryToUrl) {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(window.location.search);
       if (nextCategory === "all") params.delete("category");
       else params.set("category", nextCategory);
       params.delete("page");
@@ -140,7 +142,17 @@ export function UniversalSearch({
       : categories.find((item) => item.id === category) ?? null;
 
   return (
-    <form onSubmit={(event) => event.preventDefault()} className="w-full">
+    // Enter opens the full results; without JavaScript the form does the same.
+    <form
+      action={mode === "poets" ? "/poets" : "/search"}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (mode === "poems" && value.trim()) {
+          router.push(`/search?q=${encodeURIComponent(value.trim())}`);
+        }
+      }}
+      className="w-full"
+    >
       <div
         className={
           mode === "poets"
@@ -215,7 +227,7 @@ export function UniversalSearch({
             ))
           ) : mode === "poets" && poetResults.length > 0 ? (
             poetResults.map((poet) => (
-              <Link key={poet.id} href={`/poets/${poet.id}`} className="block">
+              <Link key={poet.id} href={poetPath(poet.slug ?? poet.id)} className="block">
                 <Card className="content-card border-primary/15">
                   <CardContent className="p-4">
                     <p className="font-serif font-semibold text-foreground">
@@ -232,11 +244,11 @@ export function UniversalSearch({
             ))
           ) : mode === "poems" && visibleResults.length > 0 ? (
             visibleResults.map((poem) => (
-              <Link key={poem.id} href={`/poems/${poem.id}`} className="block">
+              <Link key={poem.id} href={poemPath(poem)} className="block">
                 <Card className="content-card border-primary/15">
                   <CardContent className="p-4">
                     <p className="font-serif font-semibold text-foreground">
-                      {poem.title}
+                      {displayTitle(poem.title, poem.body)}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {poem.poet_name_am ||

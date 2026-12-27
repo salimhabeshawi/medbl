@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { CalendarDays, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DateRange } from "react-day-picker";
@@ -36,7 +37,7 @@ const TABS = ["overview", "growth", "content", "engagement", "moderation", "heal
 export function StatsShell({ context, children }: { context: RangeContext; children: React.ReactNode }) {
   const t = useTranslations("Stats");
   const locale = useLocale();
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const tabsRef = useActiveInView<HTMLElement>(pathname);
   const router = useRouter();
   const searchParams = useSearchParams();

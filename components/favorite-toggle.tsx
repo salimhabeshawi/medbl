@@ -12,6 +12,7 @@ import {
 import { Heart, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { useSession } from "@/components/session-provider";
 
 export function FavoriteToggle({
   poemId,
@@ -33,6 +34,7 @@ export function FavoriteToggle({
   const [error, setError] = useState<string | null>(null);
   // Prevent a second click while a request is already in flight.
   const inFlight = useRef(false);
+  const { setFavorite } = useSession();
   const tPoems = useTranslations("Poems");
   const tCommon = useTranslations("Common");
 
@@ -79,6 +81,7 @@ export function FavoriteToggle({
     // Correct with the authoritative server values.
     // In the normal case these match the optimistic values exactly.
     setFavorited(result.favorited);
+    setFavorite(poemId, result.favorited);
     if (result.favoriteCount !== undefined) {
       setFavoriteCount(result.favoriteCount);
     }

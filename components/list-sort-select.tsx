@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { ArrowDownUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -34,7 +35,7 @@ export function ListSortSelect({
 }) {
   const t = useTranslations("Sort");
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const searchParams = useSearchParams();
 
   function changeSort(nextValue: string) {

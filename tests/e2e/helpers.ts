@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 export const ACCOUNTS = ["owner", "moderator", "member"] as const;
 export type Account = (typeof ACCOUNTS)[number];
@@ -28,6 +28,11 @@ export async function setLanguage(context: BrowserContext, uiLocale: "en" | "am"
   await context.addCookies([{ name: "NEXT_LOCALE", value: uiLocale, domain: "localhost", path: "/" }]);
 }
 
+/** Public pages are stored. Call this after a test writes to the database directly. */
+export async function dropStoredPages(request: APIRequestContext) {
+  expect((await request.post("/api/dev-revalidate")).ok()).toBe(true);
+}
+
 export const STATS_PATHS = ["", "/growth", "/content", "/engagement", "/moderation", "/health"].map(
   (path) => `/moderate/stats${path}`,
 );
@@ -37,7 +42,7 @@ export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") errors.push(`${message.text()} ${message.location().url}`);
   });
   return errors;
 }

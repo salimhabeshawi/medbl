@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { sql } from "./db";
-import { setLanguage, signIn } from "./helpers";
+import { dropStoredPages, setLanguage, signIn } from "./helpers";
 
 const MODERATOR = "00000000-0000-4000-8000-000000000002";
 const MEMBER = "00000000-0000-4000-8000-000000000003";
 
 test("poet cards show highlights instead of an average", async ({ page, context }) => {
   sql(`update public.poems set view_count = poem_number + 1 where view_count = 0`);
+  await dropStoredPages(page.request);
   await setLanguage(context, "en");
   for (const path of ["/home", "/poets?sort=views_desc"]) {
     await page.goto(path);
@@ -61,7 +62,7 @@ test("the heart recovers when the connection drops", async ({ browser }) => {
   const poemId = sql(`select id from public.poems p where not exists
     (select 1 from public.favorites f where f.poem_id = p.id and f.user_id = '${MODERATOR}') order by poem_number limit 1`);
   await page.goto(`/poems/${poemId}`);
-  const heart = page.locator("article button[aria-pressed]").first();
+  const heart = page.locator("article button:has(.lucide-heart)").first();
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await context.setOffline(true);
   await heart.click();

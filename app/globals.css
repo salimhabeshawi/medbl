@@ -39,9 +39,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --font-sans: var(--font-inter), var(--font-noto-ethiopic), sans-serif;
-  --font-serif: var(--font-lora), var(--font-noto-ethiopic), serif;
-  --font-mono: var(--font-noto-ethiopic), monospace;
+  --font-sans: var(--font-inter), var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), sans-serif;
+  --font-serif: var(--font-lora), var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), serif;
+  --font-mono: var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -133,7 +133,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), var(--font-noto-ethiopic), sans-serif;
+  font-family: var(--font-inter), var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), sans-serif;
 }
 
 button,
@@ -195,7 +195,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-lora), var(--font-noto-ethiopic), serif;
+  font-family: var(--font-lora), var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), serif;
 }
 
 .js .reveal:not([data-in]) {
@@ -325,7 +325,7 @@ body:has(.marketing-landing) .marketing-landing header button span.font-bold {
 }
 
 .marketing-cta-glyph {
-  font-family: var(--font-noto-ethiopic), var(--font-lora), serif;
+  font-family: var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), var(--font-lora), serif;
   color: var(--secondary-foreground);
   opacity: 0.065;
 }
@@ -416,7 +416,7 @@ body:has(.marketing-landing) .site-footer-full {
   position: absolute;
   color: var(--primary);
   opacity: 0.07;
-  font-family: var(--font-noto-ethiopic), sans-serif;
+  font-family: var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), sans-serif;
   font-size: clamp(8rem, 20vw, 18rem);
   line-height: 1;
   animation: landing-drift 18s ease-in-out infinite alternate;
@@ -533,6 +533,13 @@ body:has(.marketing-landing) .site-footer-full {
   .landing-poet-card:hover,
   .landing-theme-pill:hover { transform: none; }
 }
+
+/* The page is stored signed out. The script in <head> sets this class, so the
+   sign-in links never flash for a signed-in reader. */
+.has-session .guest-only { visibility: hidden; }
+
+/* The words that a search found. */
+.search-hit { background: color-mix(in oklch, var(--primary), transparent 78%); color: inherit; border-radius: 0.2rem; }
 
 /* Stats charts: one short enter animation, none with reduced motion. */
 .chart-reveal { transform-origin: left center; animation: chart-reveal 400ms ease-out; }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { signOut } from "@/app/actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -64,7 +64,7 @@ export function UserMenu({
   email?: string;
   role: "member" | "moderator" | "admin" | "super_admin";
 }) {
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const redirectParam = encodeURIComponent(pathname);
   const tNav = useTranslations("Nav");
   const tSubmissions = useTranslations("MySubmissions");

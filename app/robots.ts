@@ -1,24 +1,18 @@
 import type { MetadataRoute } from "next";
+import { absoluteUrl } from "@/lib/seo/urls";
 
+/**
+ * Only addresses that are never worth a visit are listed. /favorites, /search,
+ * and the sign-in pages are left out on purpose: they answer "noindex", and a
+ * crawler has to be able to fetch a page to see that.
+ */
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://medbl.et"
-  ).replace(/\/+$/, "");
-
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/home", "/poems", "/poets", "/terms", "/privacy"],
-      disallow: [
-        "/moderate",
-        "/profile",
-        "/favorites",
-        "/my-submissions",
-        "/submit",
-        "/auth",
-        "/api/",
-      ],
+      allow: "/",
+      disallow: ["/api/", "/moderate", "/auth", "/profile", "/my-submissions", "/submit"],
     },
-    sitemap: `${siteUrl}/sitemap.xml`,
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

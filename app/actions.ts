@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { ownDataChanged, publicContentChanged } from "@/lib/public/revalidate";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { currentEcYear, ecToGc } from "@/lib/calendar";
@@ -10,6 +10,9 @@ import { safeRedirectPath } from "@/lib/safe-redirect";
 import { mapAuthError, mapDbError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import { sendSignInEmail } from "@/lib/sign-in-email";
+import { firstRelation } from "@/lib/relations";
+import { pingIndexNow } from "@/lib/seo/indexnow";
+import { categoryPath, isUuid, poemPath, poetPath } from "@/lib/seo/urls";
 import {
   emailSchema,
   normalizeLineText,
@@ -111,7 +114,7 @@ export async function login(formData: FormData) {
 
   sendSignInEmail(signInData.user);
 
-  revalidatePath("/", "layout");
+  ownDataChanged();
   redirect(next ?? "/home");
 }
 
@@ -145,7 +148,7 @@ export async function signup(formData: FormData) {
     redirect(authUrl("/signup", { error: humanAuthError(error), next }));
   }
 
-  revalidatePath("/", "layout");
+  ownDataChanged();
 
   if (signUpData.user?.identities?.length === 0) {
     // GoTrue returns success (no error) for an existing email and signals it
@@ -172,7 +175,7 @@ export async function signup(formData: FormData) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  revalidatePath("/", "layout");
+  ownDataChanged();
   redirect("/");
 }
 
@@ -248,6 +251,8 @@ export async function toggleFavorite(
 
 export type PoetResult = {
   id: string;
+  /** Only search results carry it. */
+  slug?: string;
   name_am: string;
   name_en: string | null;
 };
@@ -267,13 +272,14 @@ export async function searchPoets(
 
   const { data } = await supabase
     .from("poets")
-    .select("id, name_am, name_en")
+    .select("id, slug, name_am, name_en")
     .or(containsFilter(["name_am", "name_en"], trimmed))
     .order("name_am")
     .limit(8);
 
   return (data ?? []).map((p) => ({
     id: p.id,
+    slug: p.slug,
     name_am: p.name_am,
     name_en: p.name_en ?? null,
   }));
@@ -281,6 +287,8 @@ export async function searchPoets(
 
 export type UniversalPoemResult = {
   id: string;
+  number: number;
+  slug: string;
   title: string;
   body: string;
   category_id: string | null;
@@ -309,6 +317,8 @@ function normalizePoemResults(rows: unknown[]): UniversalPoemResult[] {
     const relatedCategory = Array.isArray(category) ? category[0] : category;
     return {
       id: String(poem.id),
+      number: Number(poem.poem_number),
+      slug: String(poem.slug ?? ""),
       title: String(poem.title ?? ""),
       body: String(poem.body ?? ""),
       category_id: typeof poem.category_id === "string"
@@ -358,7 +368,7 @@ export async function searchPoems(
   let queryBuilder = supabase
     .from("poems")
     .select(
-      "id, title, body, category_id, categories(name_am, name_en), tags, attribution_status, poets(name_am, name_en)",
+      "id, poem_number, slug, title, body, category_id, categories(name_am, name_en), tags, attribution_status, poets(name_am, name_en)",
     )
     .neq("attribution_status", "disputed")
     .order("created_at", { ascending: false });
@@ -426,8 +436,7 @@ export async function createCategory(
     return { error: "That category already exists." };
   }
   if (error) return { error: "Could not add category." };
-  revalidatePath("/submit");
-  revalidatePath("/moderate");
+  publicContentChanged();
   return { success: "Category added." };
 }
 
@@ -470,8 +479,19 @@ export async function updateCategory(
     return { error: "That category name already exists." };
   }
   if (error) return { error: "Could not update category." };
-  revalidatePath("/submit");
-  revalidatePath("/moderate");
+
+  const slug = String(formData.get("slug") ?? "").trim();
+  const description = normalizePoemBody(String(formData.get("description_am") ?? ""));
+  const { data: savedSlug, error: seoError } = await supabase.rpc("set_category_seo", {
+    p_category_id: categoryId,
+    p_slug: slug || null,
+    p_description_am: description || null,
+  });
+  if (seoError) {
+    return { error: "The names were saved, but not the web address or description. The address may already be in use." };
+  }
+  if (savedSlug) pingIndexNow([categoryPath(savedSlug)]);
+  publicContentChanged();
   return { success: "Category updated." };
 }
 
@@ -507,8 +527,7 @@ export async function deleteCategory(
         : "Could not delete category.",
     };
   }
-  revalidatePath("/moderate");
-  revalidatePath("/submit");
+  publicContentChanged();
   return { success: "Category deleted." };
 }
 
@@ -671,8 +690,7 @@ export async function submitPoem(
       ),
     };
   }
-  // A new pending row changes the totals behind the header's moderation dot.
-  revalidatePath("/", "layout");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -851,7 +869,7 @@ export async function updateMySubmission(
     };
   }
 
-  revalidatePath("/my-submissions");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -901,9 +919,7 @@ export async function cancelMySubmission(
     };
   }
 
-  revalidatePath("/my-submissions");
-  // Cancelling removes a pending row, so the header's moderation dot changes.
-  revalidatePath("/", "layout");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -963,6 +979,26 @@ function buildEditableUpdates(formData: FormData): {
   return { updates };
 }
 
+/** The public addresses that change with a poem: its own, its poet's, its category's. */
+async function publicPathsOfPoem(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  poemId: string,
+): Promise<string[]> {
+  const { data } = await supabase
+    .from("poems")
+    .select("poem_number, slug, poets(slug), categories(slug)")
+    .eq("id", poemId)
+    .maybeSingle();
+  if (!data) return [];
+  const poet = firstRelation<{ slug: string }>(data.poets);
+  const category = firstRelation<{ slug: string }>(data.categories);
+  return [
+    poemPath({ number: data.poem_number, slug: data.slug }),
+    ...(poet ? [poetPath(poet.slug)] : []),
+    ...(category ? [categoryPath(category.slug)] : []),
+  ];
+}
+
 export async function approveSubmission(
   _prevState: FormState,
   formData: FormData,
@@ -1016,7 +1052,7 @@ export async function approveSubmission(
 
   // p_poet_id: the moderator's resolved poet — the submission's own poet,
   // a fuzzy-matched existing poet, or null to create the proposed poet.
-  const { error } = await supabase.rpc("approve_poem_submission", {
+  const { data: poemId, error } = await supabase.rpc("approve_poem_submission", {
     p_submission_id: submissionId,
     p_attribution_status: attribution,
     p_poet_id: rawPoetId || null,
@@ -1025,11 +1061,21 @@ export async function approveSubmission(
     return { error: `Could not approve: ${error.message}` };
   }
 
-  revalidatePath("/moderate/submissions");
-  revalidatePath("/moderate");
-  // The header's pending-moderation dot is rendered in the root layout, so the
-  // queue counts it reads only refresh when the layout itself is revalidated.
-  revalidatePath("/", "layout");
+  // The moderator recognised this as a copy of a poem that is already here:
+  // it is published, and search engines are pointed to the original.
+  const originalId = String(formData.get("duplicate_of") ?? "");
+  if (isUuid(originalId)) {
+    const { error: duplicateError } = await supabase.rpc("mark_poem_duplicate", {
+      p_poem_id: poemId,
+      p_canonical_poem_id: originalId,
+    });
+    if (duplicateError) {
+      logSecurityEvent("server_error", { route: "mark_poem_duplicate", code: duplicateError.code });
+    }
+  }
+
+  pingIndexNow(await publicPathsOfPoem(supabase, poemId));
+  publicContentChanged();
   return { success: true };
 }
 
@@ -1086,9 +1132,7 @@ export async function rejectSubmission(
   }
   if (!rejected?.length) return { error: ALREADY_REVIEWED };
 
-  revalidatePath("/moderate/submissions");
-  revalidatePath("/moderate");
-  revalidatePath("/", "layout");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -1137,7 +1181,7 @@ export async function updateSubmission(
   }
   if (!updated?.length) return { error: ALREADY_REVIEWED };
 
-  revalidatePath("/moderate/submissions");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -1214,10 +1258,7 @@ export async function markReportDisputed(
     .eq("poem_id", poem.id)
     .eq("status", "open");
 
-  revalidatePath("/moderate");
-  revalidatePath("/poems");
-  revalidatePath("/");
-  revalidatePath("/", "layout");
+  publicContentChanged();
   return { success: true };
 }
 
@@ -1307,10 +1348,7 @@ export async function republishDisputedPoem(
     };
   }
 
-  revalidatePath("/moderate");
-  revalidatePath("/poems");
-  revalidatePath("/");
-  revalidatePath("/", "layout");
+  publicContentChanged();
   return { success: true };
 }
 
@@ -1369,6 +1407,7 @@ export async function removeDisputedPoem(
     };
   }
 
+  const removedPaths = await publicPathsOfPoem(supabase, poem.id);
   // Favorites and reports cascade-delete with the poem.
   const { error: deleteError } = await supabase
     .from("poems")
@@ -1378,13 +1417,8 @@ export async function removeDisputedPoem(
     return { error: `Could not remove the poem: ${deleteError.message}` };
   }
 
-  // Favorites and reports cascade-delete with the poem, so this can clear
-  // open_reports too.
-  revalidatePath("/moderate");
-  revalidatePath("/poems");
-  revalidatePath("/");
-  // The header's pending-moderation dot lives in the root layout.
-  revalidatePath("/", "layout");
+  pingIndexNow(removedPaths);
+  publicContentChanged();
   return { success: true };
 }
 
@@ -1440,8 +1474,7 @@ export async function reportPoem(
       ),
     };
   }
-  // An open report is one half of what the header's moderation dot counts.
-  revalidatePath("/", "layout");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -1492,9 +1525,7 @@ export async function cancelMyReport(
     };
   }
 
-  revalidatePath(`/poems/${poemId}`);
-  // Withdrawing removes an open report, so the header's moderation dot changes.
-  revalidatePath("/", "layout");
+  ownDataChanged();
   return { success: true };
 }
 
@@ -1556,7 +1587,15 @@ export async function savePoetProfile(
     return { error: "Could not save your poet details." };
   }
 
-  revalidatePath("/", "layout");
+  // A poet without published poems has no page worth announcing.
+  const { data: poetPage } = await supabase
+    .from("poets")
+    .select("slug, poems(id)")
+    .eq("id", poetId)
+    .limit(1, { referencedTable: "poems" })
+    .maybeSingle();
+  if (poetPage?.poems.length) pingIndexNow([poetPath(poetPage.slug)]);
+  publicContentChanged();
 
   // Redirect-after-save: explicit ?redirect= target wins, then the page
   // the user came from, then home. (Account settings don't route through
@@ -1760,6 +1799,6 @@ export async function deleteMyAccount(
 
   logSecurityEvent("account_deleted", { actorId: user.id, route: "profile" });
   await supabase.auth.signOut();
-  revalidatePath("/", "layout");
+  publicContentChanged();
   redirect("/");
 }

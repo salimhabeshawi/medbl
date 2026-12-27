@@ -29,6 +29,16 @@ const serverEnvSchema = z
     UPSTASH_REDIS_REST_TOKEN: optionalString,
     RESEND_API_KEY: optionalString,
     NEXT_PUBLIC_SENTRY_DSN: optionalUrl,
+    /** Search Console ownership tag. Not needed with DNS verification. */
+    NEXT_PUBLIC_GSC_VERIFICATION: optionalString,
+    /** 8 to 128 letters, digits, or dashes. Unset = no IndexNow pings. */
+    NEXT_PUBLIC_INDEXNOW_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().regex(/^[A-Za-z0-9-]{8,128}$/).optional(),
+    ),
+    INDEXNOW_ENDPOINT: optionalUrl,
+    /** "1" sends www and *.vercel.app to the canonical host. See docs/seo-playbook.md first. */
+    CANONICAL_HOST_REDIRECT: optionalString,
     SENTRY_AUTH_TOKEN: optionalString,
     SENTRY_ORG: optionalString,
     SENTRY_PROJECT: optionalString,

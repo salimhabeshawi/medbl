@@ -22,8 +22,25 @@ export function OfflineNotice() {
   // Only when the device reports a change. navigator.onLine is also true on a
   // Wi-Fi network without internet, where returning at once would loop.
   useEffect(() => {
-    window.addEventListener("online", returnToRequestedPage);
-    return () => window.removeEventListener("online", returnToRequestedPage);
+    // A connection that flickers must not take the page away from a reader who
+    // has just tapped a link, so wait until it has held for a moment.
+    let timer = 0;
+    const onOnline = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (navigator.onLine) returnToRequestedPage();
+      }, 500);
+    };
+    const cancel = () => window.clearTimeout(timer);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", cancel);
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", cancel);
+      window.removeEventListener("pagehide", cancel);
+    };
   }, []);
 
   return (
@@ -48,6 +65,7 @@ export function OfflineNotice() {
                 size="lg"
                 className="hidden w-full mobile-app:inline-flex"
               >
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/saved">
                   <Bookmark aria-hidden="true" />
                   {t("readSaved", { count: savedCount })}

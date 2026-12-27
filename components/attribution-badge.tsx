@@ -79,7 +79,7 @@ export function AttributionBadge({
             <button
               type="button"
               aria-label={tooltip}
-              className="inline-flex cursor-help items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="-m-1.5 inline-flex cursor-help items-center p-1.5 justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               onPointerDown={(event) => {
                 pointerType.current = event.pointerType;
               }}

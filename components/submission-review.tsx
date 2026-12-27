@@ -39,12 +39,24 @@ import {
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { poemPath } from "@/lib/seo/urls";
 import { LocalizedDate } from "@/components/i18n/localized";
 
 type PoetMatch = {
   id: string;
   name_am: string;
   name_en: string | null;
+};
+
+/** A published poem that opens the same way or reads almost the same. */
+export type SimilarPoem = {
+  id: string;
+  poem_number: number;
+  slug: string;
+  title: string;
+  poet_name_am: string;
+  same_opening: boolean;
+  similarity: number;
 };
 
 type Props = {
@@ -58,6 +70,7 @@ type Props = {
   poetName: string | null;
   proposal: { nameAm: string; nameEn: string | null; bio: string | null } | null;
   matches: PoetMatch[];
+  similarPoems: SimilarPoem[];
   createdAt: string;
   categories: CategorySelectRecord[];
 };
@@ -70,6 +83,7 @@ type Props = {
  * swapping in the shadcn control leaves the form payload untouched.
  */
 const CREATE_NEW_POET = "create-new";
+const NOT_A_COPY = "none";
 
 export function SubmissionReview({
   id,
@@ -82,6 +96,7 @@ export function SubmissionReview({
   poetName,
   proposal,
   matches,
+  similarPoems,
   createdAt,
   categories,
 }: Props) {
@@ -115,6 +130,7 @@ export function SubmissionReview({
   // "" = proceed as proposed (create the new poet); otherwise a matched
   // existing poet's id to use instead.
   const [matchChoice, setMatchChoice] = useState("");
+  const [duplicateOf, setDuplicateOf] = useState(NOT_A_COPY);
 
   if (approveState.success || rejectState.success) {
     return (
@@ -317,6 +333,79 @@ export function SubmissionReview({
                 </div>
               </fieldset>
             )}
+
+            {similarPoems.length > 0 ? (
+              <fieldset className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+                <legend className="px-1">
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-destructive/40 bg-card text-destructive"
+                  >
+                    <AlertTriangle className="size-3" aria-hidden="true" />
+                    {tMod("similarPoemsTitle")}
+                  </Badge>
+                </legend>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {tMod("similarPoemsDesc")}
+                </p>
+                <input
+                  type="hidden"
+                  name="duplicate_of"
+                  value={duplicateOf === NOT_A_COPY ? "" : duplicateOf}
+                />
+                <RadioGroup
+                  className="mt-3 gap-2"
+                  aria-label={tMod("similarPoemsTitle")}
+                  value={duplicateOf}
+                  onValueChange={setDuplicateOf}
+                >
+                  <label
+                    htmlFor={`copy-none-${id}`}
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/70 bg-card p-3 text-sm"
+                  >
+                    <RadioGroupItem id={`copy-none-${id}`} value={NOT_A_COPY} className="mt-0.5" />
+                    {tMod("notDuplicate")}
+                  </label>
+                  {similarPoems.map((poem) => (
+                    <div
+                      key={poem.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-card p-3 text-sm"
+                    >
+                      <label
+                        htmlFor={`copy-${id}-${poem.id}`}
+                        className="flex min-w-0 cursor-pointer items-start gap-3"
+                      >
+                        <RadioGroupItem
+                          id={`copy-${id}-${poem.id}`}
+                          value={poem.id}
+                          className="mt-0.5"
+                        />
+                        <span className="min-w-0">
+                          {tMod("isDuplicateOf")}{" "}
+                          <strong className="font-semibold">
+                            #{poem.poem_number} {poem.title}
+                          </strong>{" "}
+                          · {poem.poet_name_am}
+                          <span className="block text-xs text-muted-foreground">
+                            {poem.same_opening
+                              ? tMod("sameOpening")
+                              : tMod("similarity", { percent: Math.round(poem.similarity * 100) })}
+                          </span>
+                        </span>
+                      </label>
+                      <a
+                        href={poemPath({ number: poem.poem_number, slug: poem.slug })}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-xs text-primary underline underline-offset-4"
+                      >
+                        {tMod("viewSimilar")}
+                      </a>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </fieldset>
+            ) : null}
 
             <div className="space-y-2">
               <Label htmlFor={`title-${id}`}>{tMod("titleLabel")}</Label>

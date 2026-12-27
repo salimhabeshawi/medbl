@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { ModerationDot } from "./moderation-dot";
@@ -22,7 +22,7 @@ function isActive(pathname: string, href: string) {
 }
 
 export function DesktopNav({ links }: { links: LinkDef[] }) {
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const tNav = useTranslations("Nav");
 
   return (

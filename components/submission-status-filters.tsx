@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePublicPathname } from "@/components/use-public-pathname";
 import { useTranslations } from "next-intl";
 import { Button } from "./ui/button";
 
@@ -17,7 +18,7 @@ export function SubmissionStatusFilters({
 }) {
   const t = useTranslations("MySubmissions");
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePublicPathname();
   const searchParams = useSearchParams();
 
   function selectStatus(status: string) {

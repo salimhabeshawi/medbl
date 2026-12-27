@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Logo } from "@/components/brand/logo";
+import { LocalizedCategory } from "@/components/i18n/localized";
+import { categoryPath } from "@/lib/seo/urls";
 
 const SOCIAL_LINKS = [
   {
@@ -43,7 +45,19 @@ const SOCIAL_LINKS = [
   },
 ];
 
-export function SiteFooter() {
+type FooterCategory = { slug: string; name_am: string | null; name_en: string | null };
+
+/** Discovery pages, so that everything public is a few plain links away. */
+const HUB_LINKS = [
+  { href: "/poems", key: "newest" },
+  { href: "/browse/most-viewed", key: "mostViewed" },
+  { href: "/browse/most-loved", key: "mostLoved" },
+  { href: "/poets", key: "poets" },
+  { href: "/browse", key: "index" },
+] as const;
+
+export function SiteFooter({ categories }: { categories: FooterCategory[] }) {
+  const tHubs = useTranslations("Hubs");
   const t = useTranslations("Landing");
   const tFooter = useTranslations("Footer");
   const year = new Date().getFullYear();
@@ -97,9 +111,37 @@ export function SiteFooter() {
           </div>
 
           <nav
-            className="grid grid-cols-2 gap-x-8 gap-y-6 text-sm text-muted-foreground sm:grid-cols-3 lg:gap-x-14"
+            className="grid grid-cols-2 gap-x-8 gap-y-6 text-sm text-muted-foreground sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-10"
             aria-label="Footer navigation"
           >
+            <ul className="flex flex-col gap-2.5">
+              {HUB_LINKS.map(({ href, key }) => (
+                <li key={href}>
+                  <Link href={href} className="transition-colors hover:text-primary">
+                    {tHubs(key)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <ul className="flex flex-col gap-2.5">
+              {categories.map((category) => (
+                <li key={category.slug}>
+                  <Link
+                    href={categoryPath(category.slug)}
+                    className="transition-colors hover:text-primary"
+                  >
+                    <LocalizedCategory nameAm={category.name_am} nameEn={category.name_en} />
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/categories" className="transition-colors hover:text-primary">
+                  {tHubs("allCategories")}
+                </Link>
+              </li>
+            </ul>
+
             <ul className="flex flex-col gap-2.5">
               <li>
                 <Link href="/#about" className="transition-colors hover:text-primary">
