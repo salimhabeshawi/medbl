@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState } from "react";
 import { savePoetProfile } from "@/app/actions";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -23,10 +25,7 @@ export function PoetDetailsForm({
   const tProf = useTranslations("Profile");
   const tCommon = useTranslations("Common");
 
-  const [state, formAction, pending] = useActionState(
-    savePoetProfile,
-    {} as { error?: string; success?: boolean },
-  );
+  const [state, formAction, pending] = useFormAction(savePoetProfile);
 
   const [nameAm, setNameAm] = useState(initial.nameAm);
   const [nameEn, setNameEn] = useState(initial.nameEn);
@@ -47,7 +46,7 @@ export function PoetDetailsForm({
       {state.error ? (
         <Alert variant="destructive" className="mb-5">
           <AlertTitle>{tCommon("error")}</AlertTitle>
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription><ActionError error={state.error} /></AlertDescription>
         </Alert>
       ) : null}
       <Card className="border-primary/15 shadow-sm">

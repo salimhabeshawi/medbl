@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { requestPasswordReset, completePasswordReset } from "@/app/actions";
@@ -14,7 +16,7 @@ import { TurnstileWidget } from "@/components/turnstile-widget";
 export function ForgotPasswordForm() {
   const t = useTranslations("Recovery");
   const tAuth = useTranslations("Auth");
-  const [state, action, pending] = useActionState(requestPasswordReset, {});
+  const [state, action, pending] = useFormAction(requestPasswordReset);
   const [captchaToken, setCaptchaToken] = useState("");
 
   if (state.success) {
@@ -37,7 +39,7 @@ export function ForgotPasswordForm() {
       <input type="hidden" name="captcha_token" value={captchaToken} />
       {state.error ? (
         <Alert variant="destructive">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription><ActionError error={state.error} /></AlertDescription>
         </Alert>
       ) : null}
       <div className="space-y-2">
@@ -67,23 +69,8 @@ export function ForgotPasswordForm() {
 export function ResetPasswordForm() {
   const t = useTranslations("Recovery");
   const tProfile = useTranslations("Profile");
-  const [state, action, pending] = useActionState(completePasswordReset, {});
+  const [state, action, pending] = useFormAction(completePasswordReset);
   const [mismatch, setMismatch] = useState(false);
-
-  if (state.success) {
-    return (
-      <div className="space-y-4">
-        <Alert>
-          <AlertDescription>{t("resetSuccess")}</AlertDescription>
-        </Alert>
-        <p className="text-center text-sm">
-          <Link href="/login" className="font-medium underline hover:text-primary">
-            {t("backToLogin")}
-          </Link>
-        </p>
-      </div>
-    );
-  }
 
   return (
     <form
@@ -102,7 +89,11 @@ export function ResetPasswordForm() {
       {state.error || mismatch ? (
         <Alert variant="destructive">
           <AlertDescription>
-            {mismatch ? t("passwordMismatch") : state.error}
+            {mismatch ? (
+              t("passwordMismatch")
+            ) : state.error ? (
+              <ActionError error={state.error} />
+            ) : null}
           </AlertDescription>
         </Alert>
       ) : null}

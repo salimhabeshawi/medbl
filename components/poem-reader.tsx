@@ -6,6 +6,8 @@ import { T } from "@/components/i18n/localized";
 import { PoemActions } from "@/components/poem-actions";
 import { ReportPoem } from "@/components/report-poem";
 import { useSession } from "@/components/session-provider";
+import { useIsLoadingView } from "@/components/skeletonize";
+import { LoadingSpinner } from "@/components/loading-spinner";
 
 type ReaderState = { favorited: boolean; favoriteCount: number; reported: boolean };
 
@@ -26,7 +28,8 @@ export function PoemReaderProvider({
   children: React.ReactNode;
 }) {
   const { user } = useSession();
-  const signedIn = Boolean(user);
+  const loading = useIsLoadingView();
+  const signedIn = Boolean(user) && !loading;
   const [state, setState] = useState<ReaderState | null>(null);
   const [settled, setSettled] = useState(false);
 
@@ -87,7 +90,9 @@ export function PoemReport({ poemId, loginHref }: { poemId: string; loginHref: s
     return settled ? (
       <ReportPoem poemId={poemId} alreadyReported={Boolean(state?.reported)} />
     ) : (
-      <div className="h-5" aria-hidden="true" />
+      <div className="flex h-5 items-center text-muted-foreground">
+        <LoadingSpinner className="size-4" />
+      </div>
     );
   }
   return (

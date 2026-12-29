@@ -1,5 +1,5 @@
 import { HealthSection } from "@/components/stats/sections/health";
-import { ChartGridSkeleton } from "@/components/stats/skeletons";
+import { HealthSkeleton } from "@/components/stats/skeletons";
 import { StatsBlock } from "@/components/stats/stats-block";
 import { StatsAsOf } from "@/components/stats/stats-status";
 import { statsPage, type StatsPageProps } from "@/lib/stats/page";
@@ -13,7 +13,7 @@ export default async function StatsHealthPage(props: StatsPageProps) {
   return (
     <>
       <StatsBlock
-        fallback={<ChartGridSkeleton count={4} />}
+        fallback={<HealthSkeleton />}
         load={() =>
           Promise.all([
             statsRpc<HealthRow[]>("stats_content_health"),

@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError, useErrorText } from "@/components/action-error";
+import { useState, useTransition } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { deleteMyAccount, exportMyData } from "@/app/actions";
@@ -13,19 +15,17 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 
 export function PrivacyDataPanel() {
   const t = useTranslations("PrivacyData");
+  const errorText = useErrorText();
   const [exportError, setExportError] = useState<string | null>(null);
   const [isExporting, startExport] = useTransition();
-  const [deleteState, deleteAction, isDeleting] = useActionState(
-    deleteMyAccount,
-    {},
-  );
+  const [deleteState, deleteAction, isDeleting] = useFormAction(deleteMyAccount);
 
   function handleExport() {
     setExportError(null);
     startExport(async () => {
-      const result = await exportMyData();
+      const result = await exportMyData().catch(() => ({ ok: false, data: null, error: "connection" as const }));
       if (!result.ok || !result.data) {
-        setExportError(result.error ?? t("exportError"));
+        setExportError(result.error ? errorText(result.error) : t("exportError"));
         return;
       }
       const blob = new Blob([JSON.stringify(result.data, null, 2)], {
@@ -76,7 +76,7 @@ export function PrivacyDataPanel() {
           <form action={deleteAction} className="mt-4 flex flex-col gap-3 max-w-sm">
             {deleteState.error ? (
               <Alert variant="destructive">
-                <AlertDescription>{deleteState.error}</AlertDescription>
+                <AlertDescription><ActionError error={deleteState.error} /></AlertDescription>
               </Alert>
             ) : null}
             <div className="space-y-1.5">

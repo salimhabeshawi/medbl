@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import {
+  ArchiveX,
   ChartLine,
+  Copy,
+  Feather,
   FileCheck2,
   Flag,
   LayoutDashboard,
@@ -47,6 +50,9 @@ export function ModerateNav({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       icon: FileCheck2,
     },
     { href: "/moderate/reports", label: tMod("reportsTab"), icon: Flag },
+    { href: "/moderate/repeats", label: tMod("repeatsTab"), icon: Copy },
+    { href: "/moderate/poets", label: tMod("poetsTab"), icon: Feather },
+    { href: "/moderate/removed", label: tMod("removedTab"), icon: ArchiveX },
     { href: "/moderate/audit", label: tAudit("nav"), icon: ScrollText },
     ...(isSuperAdmin
       ? [

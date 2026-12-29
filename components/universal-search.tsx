@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import { Filter, Search } from "lucide-react";
+import { LoadingBlock } from "@/components/skeletonize";
 import { SearchSnippet } from "@/components/search-snippet";
 import { useSuggestions } from "@/components/use-suggestions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -35,6 +35,7 @@ export function UniversalSearch({
   categories = [],
   selectedCategory = "",
   syncCategoryToUrl = false,
+  sort,
 }: {
   mode?: "poems" | "poets";
   defaultValue?: string;
@@ -43,6 +44,8 @@ export function UniversalSearch({
   categories?: CategorySearchItem[];
   selectedCategory?: string;
   syncCategoryToUrl?: boolean;
+  /** A ListSortSelect, kept in the same row as the search box. */
+  sort?: React.ReactNode;
 }) {
   const locale = useLocale();
   const tSearch = useTranslations("Search");
@@ -52,6 +55,8 @@ export function UniversalSearch({
   const tPlaceholder = useTranslations(placeholderKey?.ns ?? "Search");
   const router = useRouter();
   const pathname = usePublicPathname();
+  const [filtering, startFiltering] = useTransition();
+  const [submitting, startSubmitting] = useTransition();
 
   const searchPlaceholder =
     placeholder ||
@@ -93,7 +98,7 @@ export function UniversalSearch({
       else params.set("category", nextCategory);
       params.delete("page");
       const query = params.toString();
-      router.push(query ? `${pathname}?${query}` : pathname);
+      startFiltering(() => router.push(query ? `${pathname}?${query}` : pathname));
     }
   }
 
@@ -113,27 +118,26 @@ export function UniversalSearch({
       onSubmit={(event) => {
         event.preventDefault();
         if (mode === "poems" && query) {
-          router.push(`/search?q=${encodeURIComponent(query)}`);
+          startSubmitting(() => router.push(`/search?q=${encodeURIComponent(query)}`));
         } else if (mode === "poets") {
           setTouched(false);
-          router.push(query ? `/poets?q=${encodeURIComponent(query)}` : "/poets");
+          startSubmitting(() =>
+            router.push(query ? `/poets?q=${encodeURIComponent(query)}` : "/poets"),
+          );
         }
       }}
       className="w-full"
     >
       <div
-        className={
-          mode === "poets"
-            ? "grid grid-cols-1 items-center gap-2"
-            : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]"
-        }
+        // One row at every width. On phones the filter and the order are icons.
+        className="flex items-center gap-2"
       >
-        <div className="relative min-w-0">
+        <div className="relative min-w-0 flex-1">
           {/* The search is debounced and hits the network, so the field's
               magnifier becomes the standard LoadingSpinner while it runs —
               feedback right where the user is looking, not just in the results
               list far below. */}
-          {searching ? (
+          {searching || submitting ? (
             <LoadingSpinner className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           ) : (
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -152,17 +156,25 @@ export function UniversalSearch({
           />
         </div>
         {mode === "poems" && categories.length > 0 ? (
-          <div className="relative min-w-0">
-            <Filter
-              className={`pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground ${filterOpen ? "max-sm:hidden" : ""}`}
-            />
+          <div className={`relative min-w-0 shrink-0 ${sort ? "sm:w-44" : "sm:w-52"}`}>
+            <span
+              className={`pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 ${category === "all" ? "text-muted-foreground" : "text-primary"} ${filterOpen ? "max-sm:hidden" : ""}`}
+            >
+              {filtering ? (
+                <LoadingSpinner className="size-4" />
+              ) : (
+                <Filter className="size-4" aria-hidden="true" />
+              )}
+            </span>
             <Select
               value={category}
               onValueChange={handleCategoryChange}
               onOpenChange={setFilterOpen}
+              disabled={filtering}
             >
               <SelectTrigger
                 aria-label={tPoems("filterCategory")}
+                aria-busy={filtering || undefined}
                 className="mobile-filter-trigger h-11 min-h-11 w-11 shrink-0 justify-center pl-0 leading-none sm:w-full sm:justify-between sm:pl-9"
               >
                 <SelectValue placeholder={tPoems("allCategories")}>
@@ -182,6 +194,7 @@ export function UniversalSearch({
             </Select>
           </div>
         ) : null}
+        {sort ? <div className="min-w-0 shrink-0 sm:w-44">{sort}</div> : null}
       </div>
 
       {active ? (
@@ -191,15 +204,8 @@ export function UniversalSearch({
               {tResults(error)}
             </p>
           ) : searching && isEmpty ? (
-            Array.from({ length: mode === "poets" ? 3 : 4 }, (_, index) => (
-              <Card key={index} className="border-primary/15">
-                <CardContent className="space-y-2 p-4">
-                  <Skeleton className="h-5 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                  <Skeleton className="h-4 w-full" />
-                </CardContent>
-              </Card>
-            ))
+            // How much will be found is unknown, so no cards are promised.
+            <LoadingBlock className="py-4" />
           ) : mode === "poets" && !isEmpty ? (
             poets.map((poet) => (
               <Link key={poet.id} href={poet.href} className="block">

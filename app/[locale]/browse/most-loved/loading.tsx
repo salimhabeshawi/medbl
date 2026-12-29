@@ -1,5 +1,11 @@
-import { ListingSkeleton } from "@/components/page-skeletons";
+import { PoemListingSkeleton } from "@/components/poem-listing";
+import { LoadingView } from "@/components/skeletonize";
+import { listing } from "./view";
 
 export default function Loading() {
-  return <ListingSkeleton />;
+  return (
+    <LoadingView>
+      <PoemListingSkeleton {...listing} />
+    </LoadingView>
+  );
 }

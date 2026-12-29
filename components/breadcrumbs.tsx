@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { T } from "@/components/i18n/localized";
 import { JsonLd } from "@/components/json-ld";
+import { NotWhileLoading } from "@/components/skeletonize";
 import { breadcrumbLd } from "@/lib/seo/json-ld";
 import { absoluteUrl } from "@/lib/seo/urls";
 
@@ -47,9 +48,11 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           );
         })}
       </ol>
-      <JsonLd
-        data={breadcrumbLd(trail.map(({ name, href }) => ({ name, url: absoluteUrl(href) })))}
-      />
+      <NotWhileLoading>
+        <JsonLd
+          data={breadcrumbLd(trail.map(({ name, href }) => ({ name, url: absoluteUrl(href) })))}
+        />
+      </NotWhileLoading>
     </nav>
   );
 }

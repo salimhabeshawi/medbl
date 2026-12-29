@@ -17,6 +17,8 @@ export const LIMITS = {
   reportReasonMin: 1,
   reportReasonMax: 1_000,
   rejectionReasonMax: 1_000,
+  /** Why a poem was removed or a member banned. */
+  moderationReasonMax: 500,
   categoryNameMin: 1,
   categoryNameMax: 60,
   categoryDescriptionMax: 1_000,

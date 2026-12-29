@@ -84,7 +84,7 @@ test("a submission reviewed elsewhere cannot be rejected from an old tab", async
   sql(`update public.poem_submissions set status = 'approved' where id = '${id}'`);
   await card.locator('[name="rejection_reason"]').fill("late");
   await card.getByRole("button", { name: /reject/i }).click();
-  await expect(card.getByText(/already been reviewed/)).toBeVisible();
+  await expect(card.getByText(/already reviewed/)).toBeVisible();
   expect(sql(`select status from public.poem_submissions where id = '${id}'`)).toBe("approved");
   sql(`delete from public.poem_submissions where id = '${id}'`);
   await context.close();
@@ -102,6 +102,6 @@ test("categories appear and disappear at once, and a refused delete says why", a
   await remove.click();
   await expect(remove).toHaveCount(0);
   await page.getByRole("button", { name: "Delete ፍቅር" }).click();
-  await expect(page.getByText(/still used by a poem or submission/)).toBeVisible();
+  await expect(page.getByText(/still use this category/)).toBeVisible();
   await context.close();
 });

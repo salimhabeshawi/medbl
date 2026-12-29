@@ -1,5 +1,1 @@
-import { EndingSkeleton } from "@/components/page-skeletons";
-
-export default function Loading() {
-  return <EndingSkeleton />;
-}
+export { LayoutSkeleton as default } from "@/components/skeletonize";

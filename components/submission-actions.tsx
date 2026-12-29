@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionError } from "@/components/action-error";
 import { useState, useTransition } from "react";
 import {
   cancelMySubmission,
@@ -72,7 +73,7 @@ export function SubmissionActions({
 
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<FormState["error"] | null>(null);
   const [cancelling, startCancelling] = useTransition();
 
   const isOwnPoem = submission.isOwnPoem;
@@ -81,7 +82,7 @@ export function SubmissionActions({
     const formData = new FormData();
     formData.set("submission_id", submission.id);
     startCancelling(async () => {
-      const result: FormState = await cancelMySubmission({} as FormState, formData);
+      const result: FormState = await cancelMySubmission({} as FormState, formData).catch((): FormState => ({ error: "connection" }));
       if (result.error) {
         // e.g. a moderator got there first — the row is no longer 'pending', so
         // the delete policy refuses it.
@@ -173,7 +174,7 @@ export function SubmissionActions({
           {cancelError ? (
             <Alert variant="destructive">
               <AlertTitle>{tCommon("error")}</AlertTitle>
-              <AlertDescription>{cancelError}</AlertDescription>
+              <AlertDescription><ActionError error={cancelError} /></AlertDescription>
             </Alert>
           ) : null}
           <AlertDialogFooter>

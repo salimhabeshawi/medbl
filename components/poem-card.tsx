@@ -9,6 +9,7 @@ import { AttributionBadge } from "@/components/attribution-badge";
 import { PoemViewCount } from "@/components/poem-view-count";
 import { useLocale, useTranslations } from "next-intl";
 import { useSession } from "@/components/session-provider";
+import { LinkPending } from "@/components/link-pending";
 import { displayTitle } from "@/lib/seo/text";
 import { poemPath } from "@/lib/seo/urls";
 import { Heart } from "lucide-react";
@@ -79,7 +80,9 @@ export function PoemCard({
         href={href}
         className="absolute inset-0 z-0 rounded-xl"
         aria-label={`${tPoems("openPoem")}: ${title}`}
-      />
+      >
+        <LinkPending />
+      </Link>
       <CardHeader className="relative z-10 gap-2 pointer-events-none">
         {/* Poem number top-left, view/favorite stats top-right; the title gets
             its own full-width line below, so long titles never wrap because of

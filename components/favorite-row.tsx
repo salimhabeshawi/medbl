@@ -8,6 +8,7 @@ import { AttributionBadge } from "./attribution-badge";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { useLocale, useTranslations } from "next-intl";
+import { LinkPending } from "@/components/link-pending";
 import { displayTitle } from "@/lib/seo/text";
 import { poemPath } from "@/lib/seo/urls";
 
@@ -49,7 +50,7 @@ export function FavoriteRow({
 
   return (
     <Card className="content-card relative border-primary/15">
-      <Link href={poemPath({ number: poem.poem_number, slug: poem.slug })} className="absolute inset-0 z-0 rounded-xl" aria-label={`${tPoems("openPoem")}: ${title}`} />
+      <Link href={poemPath({ number: poem.poem_number, slug: poem.slug })} className="absolute inset-0 z-0 rounded-xl" aria-label={`${tPoems("openPoem")}: ${title}`}><LinkPending /></Link>
       <CardHeader className="gap-2">
         {/* Poem number top-left, view/favorite stats top-right; the title gets
             its own full-width line below, so long titles never wrap because of

@@ -1,16 +1,16 @@
-import { Skeleton } from "@/components/ui/skeleton";
+"use client";
 
-export default function ModerateAuditLoading() {
+import { recallShape } from "@/components/remembered-shape";
+import { Blank, LoadingBlock, LoadingView } from "@/components/skeletonize";
+import { AuditFrame, AuditList, type AuditRow } from "./view";
+
+export default function AuditLoading() {
+  const rows = recallShape<AuditRow[]>("audit");
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-5 w-32" />
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-4 w-80" />
-      <div className="space-y-3 pt-2">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-18 w-full rounded-xl" />
-        ))}
-      </div>
-    </div>
+    <LoadingView>
+      <AuditFrame>
+        {rows ? <Blank><AuditList rows={rows} /></Blank> : <LoadingBlock />}
+      </AuditFrame>
+    </LoadingView>
   );
 }

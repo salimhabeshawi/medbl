@@ -1,5 +1,6 @@
 "use client";
 
+import { useErrorText } from "@/components/action-error";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export function GoogleAuthButton({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorText = useErrorText();
   const tAuth = useTranslations("Auth");
 
   async function handleGoogleSignIn() {
@@ -32,10 +34,7 @@ export function GoogleAuthButton({
     });
 
     if (error) {
-      setError(
-        error.message ||
-          "Could not start Google sign-in. Please try again.",
-      );
+      setError(errorText("failed"));
       setPending(false);
     }
   }

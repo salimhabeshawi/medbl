@@ -1,11 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/components/use-form-action";
 import {
+  dismissReport,
   markReportDisputed,
-  removeDisputedPoem,
   republishDisputedPoem,
 } from "@/app/actions";
+import { ActionError } from "@/components/action-error";
+import { removePoem } from "@/app/[locale]/moderate/(staff)/actions";
+import { BanSubmitter } from "@/components/ban-submitter";
+import { ModerationDialog } from "@/components/moderation-dialog";
+import type { Submitter } from "@/lib/removal";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -21,6 +26,8 @@ type Props = {
   formerStatus: string | null;
   reason: string;
   createdAt: string;
+  /** The member who sent the poem in. */
+  submitter: Submitter | null;
 };
 
 export function ReportReview({
@@ -31,21 +38,14 @@ export function ReportReview({
   formerStatus,
   reason,
   createdAt,
+  submitter,
 }: Props) {
   const tMod = useTranslations("Moderate");
+  const tRemoval = useTranslations("Removal");
 
-  const [markState, markAction, markPending] = useActionState(
-    markReportDisputed,
-    {} as { error?: string; success?: boolean },
-  );
-  const [republishState, republishAction, republishPending] = useActionState(
-    republishDisputedPoem,
-    {} as { error?: string; success?: boolean },
-  );
-  const [removeState, removeAction, removePending] = useActionState(
-    removeDisputedPoem,
-    {} as { error?: string; success?: boolean },
-  );
+  const [markState, markAction, markPending] = useFormAction(markReportDisputed);
+  const [republishState, republishAction, republishPending] = useFormAction(republishDisputedPoem);
+  const [dismissState, dismissAction, dismissPending] = useFormAction(dismissReport);
 
   const disputed = poemStatus === "disputed";
 
@@ -66,7 +66,7 @@ export function ReportReview({
       </div>
       <p className="rounded-lg bg-accent/30 p-4 text-sm leading-6 text-muted-foreground">{reason}</p>
 
-      <p className="mt-2 text-xs text-muted-foreground">
+      <div className="mt-2 flex min-h-7 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <a
           href={`/poems/${poemId}`}
           target="_blank"
@@ -74,7 +74,8 @@ export function ReportReview({
         >
           {tMod("viewPoem")}
         </a>
-      </p>
+        <BanSubmitter submitter={submitter} />
+      </div>
 
       {disputed ? (
         <div className="mt-4">
@@ -100,56 +101,59 @@ export function ReportReview({
               </Button>
               {republishState.error ? (
                 <Alert className="mt-2" variant="destructive">
-                  <AlertDescription>{republishState.error}</AlertDescription>
+                  <AlertDescription><ActionError error={republishState.error} /></AlertDescription>
                 </Alert>
               ) : null}
             </form>
-            <form
-              action={removeAction}
-              onSubmit={(e) => {
-                if (!window.confirm(tMod("deleteConfirm"))) {
-                  e.preventDefault();
+            <div>
+              <ModerationDialog
+                trigger={
+                  <Button type="button" variant="destructive">
+                    {tMod("removePoem")}
+                  </Button>
                 }
-              }}
-            >
-              <input type="hidden" name="report_id" value={id} />
-              <Button
-                type="submit"
-                disabled={removePending}
-                variant="destructive"
-              >
-                {removePending ? <LoadingSpinner /> : null}
-                {removePending ? tMod("removingEllipsis") : tMod("removePoem")}
-              </Button>
-              {removeState.error ? (
-                <Alert className="mt-2" variant="destructive">
-                  <AlertDescription>{removeState.error}</AlertDescription>
-                </Alert>
-              ) : null}
-            </form>
+                title={tRemoval("removeTitle")}
+                description={tRemoval("removeDesc")}
+                confirmLabel={tMod("removePoem")}
+                destructive
+                reasonLabel={tRemoval("removeReason")}
+                option={{ label: tRemoval("hideTitle"), hint: tRemoval("hideTitleHint") }}
+                onConfirm={({ reason: why, option }) =>
+                  removePoem({ poemId, reason: why, hideTitle: option })
+                }
+                done={() => tRemoval("removed")}
+              />
+            </div>
           </div>
         </div>
       ) : (
         <div className="mt-4">
-          <p className="mb-3 text-xs text-muted-foreground">
-            {tMod("markDisputedDesc")}
+          <p className="mb-3 text-xs leading-5 text-muted-foreground">
+            {tMod("reportChoiceDesc")}
           </p>
-          <form action={markAction}>
-            <input type="hidden" name="report_id" value={id} />
-            <Button
-              type="submit"
-              disabled={markPending}
-              variant="outline"
-            >
-              {markPending ? <LoadingSpinner /> : null}
-              {markPending ? tMod("markingEllipsis") : tMod("markDisputed")}
-            </Button>
-            {markState.error ? (
-              <Alert className="mt-2" variant="destructive">
-                <AlertDescription>{markState.error}</AlertDescription>
-              </Alert>
-            ) : null}
-          </form>
+          <div className="flex flex-wrap gap-2">
+            <form action={markAction}>
+              <input type="hidden" name="report_id" value={id} />
+              <Button type="submit" disabled={markPending || dismissPending} variant="outline">
+                {markPending ? <LoadingSpinner /> : null}
+                {tMod("markDisputed")}
+              </Button>
+            </form>
+            <form action={dismissAction}>
+              <input type="hidden" name="report_id" value={id} />
+              <Button type="submit" disabled={markPending || dismissPending} variant="ghost">
+                {dismissPending ? <LoadingSpinner /> : null}
+                {tMod("dismissReport")}
+              </Button>
+            </form>
+          </div>
+          {markState.error || dismissState.error ? (
+            <Alert className="mt-3" variant="destructive">
+              <AlertDescription>
+                <ActionError error={(markState.error ?? dismissState.error)!} />
+              </AlertDescription>
+            </Alert>
+          ) : null}
         </div>
       )}
     </li>

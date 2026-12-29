@@ -1,17 +1,22 @@
 "use server";
 
 import { ownDataChanged, publicContentChanged } from "@/lib/public/revalidate";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { RECOVERY_COOKIE } from "@/lib/recovery";
 import { createClient } from "@/lib/supabase/server";
 import { currentEcYear, ecToGc } from "@/lib/calendar";
 import { getSiteUrl } from "@/lib/env";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { mapAuthError, mapDbError } from "@/lib/errors";
+import { firstIssue, rateLimitError, type ActionError } from "@/lib/action-errors";
 import { logSecurityEvent } from "@/lib/logger";
 import { sendSignInEmail } from "@/lib/sign-in-email";
-import { firstRelation } from "@/lib/relations";
 import { pingIndexNow } from "@/lib/seo/indexnow";
-import { categoryPath, isUuid, poemPath, poetPath } from "@/lib/seo/urls";
+import { categoryPath, isUuid, poetPath } from "@/lib/seo/urls";
+import type { PublishedRepeat } from "@/lib/repeats";
+import { submissionState } from "@/lib/submission-guard";
+import { publicPathsOfPoems } from "@/lib/public/paths";
 import {
   emailSchema,
   normalizePoemBody,
@@ -23,7 +28,6 @@ import {
 } from "@/lib/validation";
 import {
   checkRateLimit,
-  formatRateLimitMessage,
   getClientIp,
   type RateLimitName,
 } from "@/lib/rate-limit";
@@ -32,18 +36,31 @@ async function enforceRateLimit(
   supabase: Awaited<ReturnType<typeof createClient>>,
   name: RateLimitName,
   identifier: string,
-): Promise<string | null> {
+): Promise<ActionError | null> {
   const result = await checkRateLimit(supabase, name, identifier);
   if (!result.allowed) {
     logSecurityEvent("rate_limit_hit", { actorId: identifier, reason: name });
-    return formatRateLimitMessage(result.retryAfterSeconds);
+    return rateLimitError(result.retryAfterSeconds);
   }
   return null;
 }
 
+/** The database refuses a banned member like any other forbidden write. Say why. */
+async function writeError(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  error: { code?: string; message?: string },
+  fallback: ActionError,
+): Promise<ActionError> {
+  if (error.code === "42501") {
+    const { data: banned } = await supabase.rpc("is_banned");
+    if (banned === true) return "suspended";
+  }
+  return mapDbError(error, fallback);
+}
+
 function humanAuthError(
   error: { code?: string; message?: string } | null | undefined,
-): string {
+): ActionError {
   return mapAuthError(error);
 }
 
@@ -57,7 +74,7 @@ function authInternalPath(value: string | null): string | null {
 // headed: one mistyped password used to drop the return path.
 function authUrl(
   path: "/login" | "/signup",
-  params: { error?: string; message?: string; next: string | null },
+  params: { error?: ActionError; message?: ActionError; next: string | null },
 ): string {
   const search = new URLSearchParams();
   if (params.error) search.set("error", params.error);
@@ -87,7 +104,7 @@ export async function login(formData: FormData) {
       ipLimit.allowed ? 0 : ipLimit.retryAfterSeconds,
       emailLimit.allowed ? 0 : emailLimit.retryAfterSeconds,
     );
-    redirect(authUrl("/login", { error: formatRateLimitMessage(retryAfter), next }));
+    redirect(authUrl("/login", { error: rateLimitError(retryAfter), next }));
   }
 
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
@@ -150,7 +167,7 @@ export async function signup(formData: FormData) {
   if (signUpData.user?.identities?.length === 0) {
     // GoTrue returns success (no error) for an existing email and signals it
     // with an empty identities array, to avoid leaking account existence.
-    redirect(authUrl("/signup", { error: "User already registered.", next }));
+    redirect(authUrl("/signup", { error: "accountExists", next }));
   }
 
   if (signUpData.session === null) {
@@ -160,7 +177,7 @@ export async function signup(formData: FormData) {
     redirect(
       authUrl("/login", {
         message:
-          "Account created. Check your email to confirm before logging in.",
+          "checkInbox",
         next,
       }),
     );
@@ -178,14 +195,14 @@ export async function signOut() {
 
 export async function toggleFavorite(
   poemId: string,
-): Promise<{ favorited: boolean; favoriteCount?: number; error?: string }> {
+): Promise<{ favorited: boolean; favoriteCount?: number; error?: ActionError }> {
   const supabase = await createClient();
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { favorited: false, error: "You must be logged in." };
+    return { favorited: false, error: "signInFirst" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -212,7 +229,7 @@ export async function toggleFavorite(
     if (error) {
       return {
         favorited: true,
-        error: "Could not remove favorite. Please try again.",
+        error: "failed",
       };
     }
     const { data: counts } = await supabase.rpc("get_poem_favorite_counts", {
@@ -232,9 +249,11 @@ export async function toggleFavorite(
       // Duplicate key — already favorited (fast double-click race). Treat as success.
       return { favorited: true };
     }
+    // Removed while the reader had it open.
+    if (error.code === "23503") return { favorited: false, error: "poemGone" };
     return {
       favorited: false,
-      error: "Could not add favorite. Please try again.",
+      error: await writeError(supabase, error, "failed"),
     };
   }
   const { data: counts } = await supabase.rpc("get_poem_favorite_counts", {
@@ -246,9 +265,26 @@ export async function toggleFavorite(
   };
 }
 
-export type FormState = { error?: string; success?: boolean };
+/** Takes the notice of a removed poem off the reader's favorites. */
+export async function clearRemovedFavorite(poemId: string): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || !isUuid(poemId)) return { ok: false };
+  if (await enforceRateLimit(supabase, "toggleFavorite", user.id)) return { ok: false };
+  const { error } = await supabase.rpc("clear_removed_favorite", { p_poem_id: poemId });
+  if (error) return { ok: false };
+  ownDataChanged();
+  return { ok: true };
+}
 
-export type CategoryFormState = { error?: string; success?: string };
+export type FormState = {
+  error?: ActionError;
+  success?: boolean;
+  /** Nothing was sent yet: these published poems look like the one in the form. */
+  repeats?: PublishedRepeat[];
+};
+
+export type CategoryFormState = { error?: ActionError; success?: boolean };
 
 export async function createCategory(
   _prevState: CategoryFormState,
@@ -256,7 +292,7 @@ export async function createCategory(
 ): Promise<CategoryFormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -264,7 +300,7 @@ export async function createCategory(
     .eq("id", user.id)
     .maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to add categories." };
+    return { error: "notAllowed" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -276,7 +312,7 @@ export async function createCategory(
 
   const nameAm = String(formData.get("name_am") ?? "").trim();
   const nameEn = String(formData.get("name_en") ?? "").trim();
-  if (!nameAm || !nameEn) return { error: "Both category names are required." };
+  if (!nameAm || !nameEn) return { error: "categoryNames" };
 
   const { error } = await supabase.from("categories").insert({
     name_am: nameAm,
@@ -284,11 +320,11 @@ export async function createCategory(
     created_by: user.id,
   });
   if (error?.code === "23505") {
-    return { error: "That category already exists." };
+    return { error: "categoryTaken" };
   }
-  if (error) return { error: "Could not add category." };
+  if (error) return { error: "failed" };
   publicContentChanged();
-  return { success: "Category added." };
+  return { success: true };
 }
 
 export async function updateCategory(
@@ -297,14 +333,14 @@ export async function updateCategory(
 ): Promise<CategoryFormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const { data: profile } = await supabase.from("profiles").select("role").eq(
     "id",
     user.id,
   ).maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to edit categories." };
+    return { error: "notAllowed" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -318,7 +354,7 @@ export async function updateCategory(
   const nameAm = String(formData.get("name_am") ?? "").trim();
   const nameEn = String(formData.get("name_en") ?? "").trim();
   if (!categoryId || !nameAm || !nameEn) {
-    return { error: "Both category names are required." };
+    return { error: "categoryNames" };
   }
 
   const { error } = await supabase.rpc("update_category", {
@@ -327,9 +363,9 @@ export async function updateCategory(
     p_name_en: nameEn,
   });
   if (error?.code === "23505") {
-    return { error: "That category name already exists." };
+    return { error: "categoryTaken" };
   }
-  if (error) return { error: "Could not update category." };
+  if (error) return { error: "failed" };
 
   const slug = String(formData.get("slug") ?? "").trim();
   const description = normalizePoemBody(String(formData.get("description_am") ?? ""));
@@ -339,11 +375,11 @@ export async function updateCategory(
     p_description_am: description || null,
   });
   if (seoError) {
-    return { error: "The names were saved, but not the web address or description. The address may already be in use." };
+    return { error: "categorySeo" };
   }
   if (savedSlug) pingIndexNow([categoryPath(savedSlug)]);
   publicContentChanged();
-  return { success: "Category updated." };
+  return { success: true };
 }
 
 export async function deleteCategory(
@@ -352,13 +388,13 @@ export async function deleteCategory(
 ): Promise<CategoryFormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
   const { data: profile } = await supabase.from("profiles").select("role").eq(
     "id",
     user.id,
   ).maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to delete categories." };
+    return { error: "notAllowed" };
   }
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -367,19 +403,19 @@ export async function deleteCategory(
   );
   if (rateLimitErr) return { error: rateLimitErr };
   const categoryId = String(formData.get("category_id") ?? "").trim();
-  if (!categoryId) return { error: "Missing category." };
+  if (!categoryId) return { error: "failed" };
   const { error } = await supabase.rpc("delete_category", {
     p_category_id: categoryId,
   });
   if (error) {
     return {
       error: /still used/i.test(error.message)
-        ? "This category is still used by a poem or submission, so it cannot be deleted."
-        : "Could not delete category.",
+        ? "categoryInUse"
+        : "failed",
     };
   }
   publicContentChanged();
-  return { success: "Category deleted." };
+  return { success: true };
 }
 
 // Tags reach the server as a single space-separated string (the hidden input
@@ -395,7 +431,7 @@ function parsePoemFields(
   source: string,
 ):
   | { fields: { title: string; body: string; tags: string[] | null; source: string } }
-  | { error: string } {
+  | { error: ActionError } {
   const parsed = poemSubmissionSchema.omit({ categoryId: true }).safeParse({
     title: String(formData.get("title") ?? ""),
     body: String(formData.get("body") ?? ""),
@@ -404,7 +440,7 @@ function parsePoemFields(
   });
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "Please check the poem details.",
+      error: firstIssue(parsed.error),
     };
   }
   return { fields: parsed.data };
@@ -414,12 +450,12 @@ function proposedPoetError(
   nameAm: string,
   nameEn: string,
   bio: string,
-): string | null {
+): ActionError | null {
   if (!nameAm) return null;
   const parsed = poetProfileSchema.safeParse({ nameAm, nameEn, bio });
   return parsed.success
     ? null
-    : (parsed.error.issues[0]?.message ?? "Please check the poet details.");
+    : (firstIssue(parsed.error));
 }
 
 // Every submission — new or edited — must name a category that actually exists:
@@ -429,14 +465,14 @@ function proposedPoetError(
 async function validateCategory(
   supabase: Awaited<ReturnType<typeof createClient>>,
   categoryId: string,
-): Promise<string | null> {
-  if (!categoryId) return "Please choose a category for this poem.";
+): Promise<ActionError | null> {
+  if (!categoryId) return "categoryRequired";
   const { data: category } = await supabase
     .from("categories")
     .select("id")
     .eq("id", categoryId)
     .maybeSingle();
-  if (!category) return "Please choose a category from the list.";
+  if (!category) return "categoryRequired";
   return null;
 }
 
@@ -449,7 +485,7 @@ export async function submitPoem(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(supabase, "submitPoem", user.id);
   if (rateLimitErr) return { error: rateLimitErr };
@@ -465,7 +501,7 @@ export async function submitPoem(
       .eq("id", user.id)
       .maybeSingle();
     if (!profile?.poet_id) {
-      return { error: "Please set up your poet profile first." };
+      return { error: "profileFirst" };
     }
     poetId = profile.poet_id;
   }
@@ -491,12 +527,12 @@ export async function submitPoem(
   if (!poetId && !proposedNameAm) {
     return {
       error:
-        "Please select an existing poet, or add new poet details below the search box.",
+        "poetMissing",
     };
   }
   if (poetId && proposedNameAm) {
     return {
-      error: "Either select an existing poet or propose a new one — not both.",
+      error: "poetBoth",
     };
   }
   const parsed = parsePoemFields(formData, source);
@@ -515,9 +551,16 @@ export async function submitPoem(
     if (!poet) {
       return {
         error:
-          "Selected poet no longer exists. Please pick one from the list again.",
+          "poetGone",
       };
     }
+  }
+
+  // Tell the submitter about a repeat before it is sent. They may still send it; a
+  // moderator decides. If the check fails, the poem matters more than the warning.
+  if (formData.get("send_anyway") !== "1") {
+    const { data: repeats } = await supabase.rpc("check_repeats", { p_body: fields.body });
+    if (repeats?.length) return { repeats: repeats as PublishedRepeat[] };
   }
 
   const { error } = await supabase.from("poem_submissions").insert({
@@ -535,9 +578,10 @@ export async function submitPoem(
 
   if (error) {
     return {
-      error: mapDbError(
+      error: await writeError(
+        supabase,
         error,
-        "Could not submit your poem. Please try again.",
+        "failed",
       ),
     };
   }
@@ -559,9 +603,9 @@ async function loadOwnPendingSubmission(
   submissionId: string,
 ): Promise<
   | { ok: true; submission: { id: string; poet_id: string | null } }
-  | { ok: false; error: string }
+  | { ok: false; error: ActionError }
 > {
-  if (!submissionId) return { ok: false, error: "Missing submission." };
+  if (!submissionId) return { ok: false, error: "submissionGone" };
 
   const { data, error } = await supabase
     .from("poem_submissions")
@@ -570,13 +614,13 @@ async function loadOwnPendingSubmission(
     .eq("submitted_by", userId)
     .maybeSingle();
 
-  if (error) return { ok: false, error: "Could not load this submission." };
-  if (!data) return { ok: false, error: "This submission no longer exists." };
+  if (error) return { ok: false, error: "failed" };
+  if (!data) return { ok: false, error: "submissionGone" };
   if (data.status !== "pending") {
     return {
       ok: false,
       error:
-        "This submission can no longer be changed — a moderator has already reviewed it.",
+        "alreadyReviewed",
     };
   }
   return { ok: true, submission: { id: data.id, poet_id: data.poet_id } };
@@ -591,7 +635,7 @@ export async function updateMySubmission(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -655,13 +699,13 @@ export async function updateMySubmission(
     if (!poetId && !proposedNameAm) {
       return {
         error:
-          "Please select an existing poet, or add new poet details below the search box.",
+          "poetMissing",
       };
     }
     if (poetId && proposedNameAm) {
       return {
         error:
-          "Either select an existing poet or propose a new one — not both.",
+          "poetBoth",
       };
     }
     const proposalError = proposedPoetError(proposedNameAm, proposedNameEn, proposedBio);
@@ -677,7 +721,7 @@ export async function updateMySubmission(
       if (!poet) {
         return {
           error:
-            "Selected poet no longer exists. Please pick one from the list again.",
+            "poetGone",
         };
       }
     }
@@ -709,14 +753,14 @@ export async function updateMySubmission(
     return {
       error: mapDbError(
         error,
-        "Could not save your changes. Please try again.",
+        "failed",
       ),
     };
   }
   if (!updated || updated.length === 0) {
     return {
       error:
-        "This submission can no longer be changed — a moderator has already reviewed it.",
+        "alreadyReviewed",
     };
   }
 
@@ -733,7 +777,7 @@ export async function cancelMySubmission(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -761,12 +805,12 @@ export async function cancelMySubmission(
     .select("id");
 
   if (error) {
-    return { error: error.message || "Could not cancel this submission." };
+    return { error: mapDbError(error) };
   }
   if (!deleted || deleted.length === 0) {
     return {
       error:
-        "This submission can no longer be cancelled — a moderator has already reviewed it.",
+        "alreadyReviewed",
     };
   }
 
@@ -774,80 +818,47 @@ export async function cancelMySubmission(
   return { success: true };
 }
 
-const ALREADY_REVIEWED =
-  "This submission has already been reviewed or withdrawn. Refresh the page to see the current queue.";
-
 function requireModeratorRole(role: string | null | undefined) {
   return (
     role === "moderator" || role === "admin" || role === "super_admin"
   );
 }
 
-// Shared parsing/validation for the inline-editable fields on a pending
-// submission card. Used by BOTH "Save edits" and "Approve", so approving
-// publishes exactly what the moderator sees in the form.
-function buildEditableUpdates(formData: FormData): {
-  updates?: Record<string, unknown>;
-  error?: string;
-} {
-  const title = String(formData.get("title") ?? "").trim();
-  const body = String(formData.get("body") ?? "");
-  const categoryId = String(formData.get("category_id") ?? "").trim();
-  const tagsRaw = String(formData.get("tags") ?? "").trim();
-  const source = String(formData.get("source") ?? "").trim();
-
-  if (!title) return { error: "Title is required." };
-  if (!body.trim()) return { error: "Poem text is required." };
-  if (!source) return { error: "Source is required." };
-  // poem_submissions.category_id is NOT NULL — the moderator review form shows
-  // the submission's current category, so this only fires if it was cleared.
-  if (!categoryId) return { error: "Category is required." };
-
-  const updates: Record<string, unknown> = {
-    title,
-    body,
-    category_id: categoryId,
-    tags: parseTags(tagsRaw),
-    source,
-  };
-
-  // Only proposed-poet cards render these fields; when present, keep the
-  // XOR constraint intact (this row has poet_id null, so name_am must
-  // stay non-empty).
-  const proposedNameAmRaw = formData.get("proposed_poet_name_am");
-  if (proposedNameAmRaw !== null) {
-    const proposedNameAm = String(proposedNameAmRaw).trim();
-    if (!proposedNameAm) {
-      return { error: "Proposed poet name (Amharic) is required." };
-    }
-    updates.proposed_poet_name_am = proposedNameAm;
-    updates.proposed_poet_name_en =
-      String(formData.get("proposed_poet_name_en") ?? "").trim() || null;
-    updates.proposed_poet_bio =
-      String(formData.get("proposed_poet_bio") ?? "").trim() || null;
-  }
-
-  return { updates };
-}
-
-/** The public addresses that change with a poem: its own, its poet's, its category's. */
-async function publicPathsOfPoem(
+// What a moderator may change on a pending submission, under the same rules as
+// submitters. Used by BOTH "Save edits" and "Approve", so approving publishes
+// exactly what the moderator sees in the form.
+async function buildEditableUpdates(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  poemId: string,
-): Promise<string[]> {
-  const { data } = await supabase
-    .from("poems")
-    .select("poem_number, slug, poets(slug), categories(slug)")
-    .eq("id", poemId)
-    .maybeSingle();
-  if (!data) return [];
-  const poet = firstRelation<{ slug: string }>(data.poets);
-  const category = firstRelation<{ slug: string }>(data.categories);
-  return [
-    poemPath({ number: data.poem_number, slug: data.slug }),
-    ...(poet ? [poetPath(poet.slug)] : []),
-    ...(category ? [categoryPath(category.slug)] : []),
-  ];
+  formData: FormData,
+): Promise<{ updates: Record<string, unknown> } | { error: ActionError }> {
+  const state = await submissionState(supabase, String(formData.get("submission_id") ?? ""), {
+    title: String(formData.get("seen_title") ?? ""),
+    body: String(formData.get("seen_body") ?? ""),
+  });
+  if (state === "gone") return { error: "alreadyReviewed" };
+  if (state === "changed") return { error: "submissionChanged" };
+
+  const parsed = parsePoemFields(formData, String(formData.get("source") ?? ""));
+  if ("error" in parsed) return parsed;
+  const categoryId = String(formData.get("category_id") ?? "").trim();
+  const categoryError = await validateCategory(supabase, categoryId);
+  if (categoryError) return { error: categoryError };
+  const updates: Record<string, unknown> = { ...parsed.fields, category_id: categoryId };
+
+  // Only proposed-poet cards render these fields. The row has no poet_id, so the
+  // name must stay filled in.
+  if (formData.has("proposed_poet_name_am")) {
+    const poet = poetProfileSchema.safeParse({
+      nameAm: String(formData.get("proposed_poet_name_am") ?? ""),
+      nameEn: String(formData.get("proposed_poet_name_en") ?? ""),
+      bio: String(formData.get("proposed_poet_bio") ?? ""),
+    });
+    if (!poet.success) return { error: firstIssue(poet.error) };
+    updates.proposed_poet_name_am = poet.data.nameAm;
+    updates.proposed_poet_name_en = poet.data.nameEn || null;
+    updates.proposed_poet_bio = poet.data.bio || null;
+  }
+  return { updates };
 }
 
 export async function approveSubmission(
@@ -856,7 +867,7 @@ export async function approveSubmission(
 ): Promise<FormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -864,7 +875,7 @@ export async function approveSubmission(
     .eq("id", user.id)
     .maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
+    return { error: "notAllowed" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -878,28 +889,26 @@ export async function approveSubmission(
   const attribution = formData.get("attribution_status");
   const rawPoetId = String(formData.get("poet_id") ?? "").trim();
   if (typeof submissionId !== "string" || !submissionId) {
-    return { error: "Missing submission id." };
+    return { error: "alreadyReviewed" };
   }
   if (attribution !== "community" && attribution !== "verified") {
-    return { error: "Invalid attribution status." };
+    return { error: "failed" };
   }
 
   // Publish what the form shows: persist the moderator's inline edits on
   // the submission BEFORE promoting it into poems.
-  const { updates, error: parseError } = buildEditableUpdates(formData);
-  if (parseError || !updates) {
-    return { error: parseError ?? "Invalid input." };
-  }
+  const edits = await buildEditableUpdates(supabase, formData);
+  if ("error" in edits) return edits;
   const { data: saved, error: saveError } = await supabase
     .from("poem_submissions")
-    .update(updates)
+    .update(edits.updates)
     .eq("id", submissionId)
     .eq("status", "pending")
     .select("id");
   if (saveError) {
-    return { error: `Could not save your edits: ${saveError.message}` };
+    return { error: mapDbError(saveError) };
   }
-  if (!saved?.length) return { error: ALREADY_REVIEWED };
+  if (!saved?.length) return { error: "alreadyReviewed" };
 
   // p_poet_id: the moderator's resolved poet — the submission's own poet,
   // a fuzzy-matched existing poet, or null to create the proposed poet.
@@ -909,7 +918,7 @@ export async function approveSubmission(
     p_poet_id: rawPoetId || null,
   });
   if (error) {
-    return { error: `Could not approve: ${error.message}` };
+    return { error: mapDbError(error, "alreadyReviewed") };
   }
 
   // The moderator recognised this as a copy of a poem that is already here:
@@ -923,9 +932,16 @@ export async function approveSubmission(
     if (duplicateError) {
       logSecurityEvent("server_error", { route: "mark_poem_duplicate", code: duplicateError.code });
     }
+  } else {
+    // Published although it looks like others: the moderator has seen them, so the pairs
+    // need no second decision on /moderate/repeats.
+    const shown = String(formData.get("shown_repeats") ?? "").split(",").filter(isUuid);
+    if (shown.length > 0) {
+      await supabase.rpc("dismiss_repeats", { p_poem_id: poemId, p_other_ids: shown });
+    }
   }
 
-  pingIndexNow(await publicPathsOfPoem(supabase, poemId));
+  pingIndexNow(await publicPathsOfPoems(supabase, { id: poemId }));
   publicContentChanged();
   return { success: true };
 }
@@ -936,7 +952,7 @@ export async function rejectSubmission(
 ): Promise<FormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -944,7 +960,7 @@ export async function rejectSubmission(
     .eq("id", user.id)
     .maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
+    return { error: "notAllowed" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -959,10 +975,10 @@ export async function rejectSubmission(
     String(formData.get("rejection_reason") ?? ""),
   );
   if (typeof submissionId !== "string" || !submissionId) {
-    return { error: "Missing submission id." };
+    return { error: "alreadyReviewed" };
   }
   if (!parsedReason.success) {
-    return { error: parsedReason.error.issues[0]?.message ?? "A rejection reason is required." };
+    return { error: firstIssue(parsedReason.error) };
   }
   const reason = parsedReason.data;
 
@@ -979,9 +995,9 @@ export async function rejectSubmission(
     .eq("status", "pending")
     .select("id");
   if (error) {
-    return { error: `Could not reject: ${error.message}` };
+    return { error: mapDbError(error, "alreadyReviewed") };
   }
-  if (!rejected?.length) return { error: ALREADY_REVIEWED };
+  if (!rejected?.length) return { error: "alreadyReviewed" };
 
   ownDataChanged();
   return { success: true };
@@ -993,7 +1009,7 @@ export async function updateSubmission(
 ): Promise<FormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -1001,7 +1017,7 @@ export async function updateSubmission(
     .eq("id", user.id)
     .maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
+    return { error: "notAllowed" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -1013,24 +1029,22 @@ export async function updateSubmission(
 
   const submissionId = formData.get("submission_id");
   if (typeof submissionId !== "string" || !submissionId) {
-    return { error: "Missing submission id." };
+    return { error: "alreadyReviewed" };
   }
 
-  const { updates, error: parseError } = buildEditableUpdates(formData);
-  if (parseError || !updates) {
-    return { error: parseError ?? "Invalid input." };
-  }
+  const edits = await buildEditableUpdates(supabase, formData);
+  if ("error" in edits) return edits;
 
   const { data: updated, error } = await supabase
     .from("poem_submissions")
-    .update(updates)
+    .update(edits.updates)
     .eq("id", submissionId)
     .eq("status", "pending")
     .select("id");
   if (error) {
-    return { error: `Could not save edits: ${error.message}` };
+    return { error: mapDbError(error) };
   }
-  if (!updated?.length) return { error: ALREADY_REVIEWED };
+  if (!updated?.length) return { error: "alreadyReviewed" };
 
   ownDataChanged();
   return { success: true };
@@ -1042,7 +1056,7 @@ export async function markReportDisputed(
 ): Promise<FormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -1050,7 +1064,7 @@ export async function markReportDisputed(
     .eq("id", user.id)
     .maybeSingle();
   if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
+    return { error: "notAllowed" };
   }
 
   const rateLimitErr = await enforceRateLimit(
@@ -1062,7 +1076,7 @@ export async function markReportDisputed(
 
   const reportId = formData.get("report_id");
   if (typeof reportId !== "string" || !reportId) {
-    return { error: "Missing report id." };
+    return { error: "reportResolved" };
   }
 
   const { data: report, error: fetchError } = await supabase
@@ -1071,10 +1085,10 @@ export async function markReportDisputed(
     .eq("id", reportId)
     .single();
   if (fetchError || !report) {
-    return { error: "Could not find that report." };
+    return { error: "reportResolved" };
   }
   if (report.status !== "open") {
-    return { error: "This report has already been resolved." };
+    return { error: "reportResolved" };
   }
 
   const { data: poem, error: poemFetchError } = await supabase
@@ -1083,10 +1097,10 @@ export async function markReportDisputed(
     .eq("id", report.poem_id)
     .maybeSingle();
   if (poemFetchError || !poem) {
-    return { error: "The reported poem no longer exists." };
+    return { error: "poemGone" };
   }
   if (poem.attribution_status === "disputed") {
-    return { error: "This poem is already marked as disputed." };
+    return { error: "alreadyDisputed" };
   }
 
   const former = poem.attribution_status; // 'verified' | 'community'
@@ -1097,7 +1111,7 @@ export async function markReportDisputed(
     .eq("id", poem.id);
   if (disputeError) {
     return {
-      error: `Could not mark the poem as disputed: ${disputeError.message}`,
+      error: mapDbError(disputeError),
     };
   }
 
@@ -1113,164 +1127,58 @@ export async function markReportDisputed(
   return { success: true };
 }
 
-export async function republishDisputedPoem(
-  _prevState: FormState,
+/** Shared by the report actions that are one database function. */
+async function decideReport(
   formData: FormData,
+  decide: (
+    supabase: Awaited<ReturnType<typeof createClient>>,
+    report: { id: string; poem_id: string },
+  ) => PromiseLike<{ error: { code?: string; message?: string } | null }>,
 ): Promise<FormState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
-
+  if (!user) return { error: "signInFirst" };
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
-  }
-
-  const rateLimitErr = await enforceRateLimit(
-    supabase,
-    "moderationAction",
-    user.id,
-  );
+  if (!requireModeratorRole(profile?.role)) return { error: "notAllowed" };
+  const rateLimitErr = await enforceRateLimit(supabase, "moderationAction", user.id);
   if (rateLimitErr) return { error: rateLimitErr };
 
-  const reportId = formData.get("report_id");
-  if (typeof reportId !== "string" || !reportId) {
-    return { error: "Missing report id." };
-  }
+  const reportId = String(formData.get("report_id") ?? "");
+  const { data: report } = isUuid(reportId)
+    ? await supabase.from("reports").select("id, poem_id").eq("id", reportId).eq("status", "open").maybeSingle()
+    : { data: null };
+  if (!report) return { error: "reportResolved" };
 
-  const { data: report, error: fetchError } = await supabase
-    .from("reports")
-    .select("id, poem_id, status, former_attribution_status")
-    .eq("id", reportId)
-    .single();
-  if (fetchError || !report) {
-    return { error: "Could not find that report." };
-  }
-  if (report.status !== "open") {
-    return { error: "This report has already been resolved." };
-  }
-
-  const { data: poem, error: poemFetchError } = await supabase
-    .from("poems")
-    .select("id, attribution_status")
-    .eq("id", report.poem_id)
-    .maybeSingle();
-  if (poemFetchError || !poem) {
-    return { error: "The poem no longer exists." };
-  }
-  if (poem.attribution_status !== "disputed") {
-    return { error: "This poem is not currently disputed." };
-  }
-
-  // A report filed after the poem was already disputed carries no former tag,
-  // so take it from the report that led to the dispute.
-  let restoreTo = report.former_attribution_status;
-  if (!restoreTo) {
-    const { data: stamped } = await supabase
-      .from("reports")
-      .select("former_attribution_status")
-      .eq("poem_id", poem.id)
-      .not("former_attribution_status", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    restoreTo = stamped?.former_attribution_status ?? "community";
-  }
-  const { error: restoreError } = await supabase
-    .from("poems")
-    .update({ attribution_status: restoreTo })
-    .eq("id", poem.id);
-  if (restoreError) {
-    return { error: `Could not republish the poem: ${restoreError.message}` };
-  }
-
-  const { error: resolveError } = await supabase
-    .from("reports")
-    .update({ status: "resolved", resolved_by: user.id })
-    .eq("id", reportId);
-  if (resolveError) {
-    return {
-      error:
-        `Poem republished, but could not resolve the report: ${resolveError.message}`,
-    };
-  }
-
+  const { error } = await decide(supabase, report);
+  if (error?.code === "P0002") return { error: "reportResolved" };
+  if (error?.code === "22023") return { error: "alreadyDisputed" };
+  if (error) return { error: mapDbError(error) };
   publicContentChanged();
   return { success: true };
 }
 
-export async function removeDisputedPoem(
+/** Ends a dispute: the former tag returns and all open reports of the poem close. */
+export async function republishDisputedPoem(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
-  }
-
-  const rateLimitErr = await enforceRateLimit(
-    supabase,
-    "moderationAction",
-    user.id,
+  return decideReport(formData, (supabase, report) =>
+    supabase.rpc("republish_poem", { p_poem_id: report.poem_id }),
   );
-  if (rateLimitErr) return { error: rateLimitErr };
+}
 
-  const reportId = formData.get("report_id");
-  if (typeof reportId !== "string" || !reportId) {
-    return { error: "Missing report id." };
-  }
-
-  const { data: report, error: fetchError } = await supabase
-    .from("reports")
-    .select("id, poem_id, status")
-    .eq("id", reportId)
-    .single();
-  if (fetchError || !report) {
-    return { error: "Could not find that report." };
-  }
-  if (report.status !== "open") {
-    return { error: "This report has already been resolved." };
-  }
-
-  const { data: poem, error: poemFetchError } = await supabase
-    .from("poems")
-    .select("id, attribution_status")
-    .eq("id", report.poem_id)
-    .maybeSingle();
-  if (poemFetchError || !poem) {
-    return { error: "The poem no longer exists." };
-  }
-  if (poem.attribution_status !== "disputed") {
-    return {
-      error: "Only a disputed poem can be removed. Mark it disputed first.",
-    };
-  }
-
-  const removedPaths = await publicPathsOfPoem(supabase, poem.id);
-  // Favorites and reports cascade-delete with the poem.
-  const { error: deleteError } = await supabase
-    .from("poems")
-    .delete()
-    .eq("id", poem.id);
-  if (deleteError) {
-    return { error: `Could not remove the poem: ${deleteError.message}` };
-  }
-
-  pingIndexNow(removedPaths);
-  publicContentChanged();
-  return { success: true };
+/** Closes a report that needs no change to the poem. */
+export async function dismissReport(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return decideReport(formData, (supabase, report) =>
+    supabase.rpc("resolve_report", { p_report_id: report.id }),
+  );
 }
 
 export async function reportPoem(
@@ -1282,7 +1190,7 @@ export async function reportPoem(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(supabase, "reportPoem", user.id);
   if (rateLimitErr) return { error: rateLimitErr };
@@ -1293,7 +1201,7 @@ export async function reportPoem(
   });
   if (!parsedReport.success) {
     return {
-      error: parsedReport.error.issues[0]?.message ?? "Please describe the problem with this poem.",
+      error: firstIssue(parsedReport.error),
     };
   }
   const { poemId, reason } = parsedReport.data;
@@ -1303,7 +1211,7 @@ export async function reportPoem(
     .select("id")
     .eq("id", poemId)
     .maybeSingle();
-  if (!poem) return { error: "This poem can no longer be found." };
+  if (!poem) return { error: "poemGone" };
 
   // Cross-session dedup is enforced by a partial unique index on
   // reports(poem_id, reported_by) where status = 'open'; a duplicate lands
@@ -1316,12 +1224,14 @@ export async function reportPoem(
 
   if (error) {
     if (error.code === "23505") {
-      return { error: "You've already reported this poem." };
+      return { error: "alreadyReported" };
     }
+    if (error.code === "23503") return { error: "poemGone" };
     return {
-      error: mapDbError(
+      error: await writeError(
+        supabase,
         error,
-        "Could not submit your report. Please try again.",
+        "failed",
       ),
     };
   }
@@ -1343,7 +1253,7 @@ export async function cancelMyReport(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -1353,7 +1263,7 @@ export async function cancelMyReport(
   if (rateLimitErr) return { error: rateLimitErr };
 
   const poemId = String(formData.get("poem_id") ?? "").trim();
-  if (!poemId) return { error: "Missing poem." };
+  if (!poemId) return { error: "poemGone" };
 
   // Authorized by reports_delete_own_open (own row AND still open); the explicit
   // filters turn a policy rejection into a clear message — if a moderator
@@ -1367,12 +1277,12 @@ export async function cancelMyReport(
     .select("id");
 
   if (error) {
-    return { error: error.message || "Could not cancel your report." };
+    return { error: mapDbError(error) };
   }
   if (!deleted || deleted.length === 0) {
     return {
       error:
-        "This report can no longer be cancelled — a moderator has already reviewed it.",
+        "reportResolved",
     };
   }
 
@@ -1396,7 +1306,7 @@ export async function savePoetProfile(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -1409,14 +1319,14 @@ export async function savePoetProfile(
   const nameEn = String(formData.get("name_en") ?? "").trim();
   const bio = String(formData.get("bio") ?? "").trim();
 
-  if (!nameAm) return { error: "The poet's Amharic name is required." };
+  if (!nameAm) return { error: "poetNameRequired" };
 
   const birthYearRaw = String(formData.get("birth_year") ?? "").trim();
   let birthYear: number | null = null;
   if (birthYearRaw) {
     const n = Number(birthYearRaw);
     if (!Number.isInteger(n) || n < 1000 || n > currentEcYear()) {
-      return { error: "Birth year must be a valid year." };
+      return { error: "birthYear" };
     }
     // The user inputs an Ethiopian calendar (EC) year. Convert it to a single
     // Gregorian year integer (GC = EC + 8) for database storage.
@@ -1431,11 +1341,11 @@ export async function savePoetProfile(
   });
   if (error) {
     return {
-      error: mapDbError(error, "Could not save your poet details."),
+      error: await writeError(supabase, error, "failed"),
     };
   }
   if (!poetId) {
-    return { error: "Could not save your poet details." };
+    return { error: "failed" };
   }
 
   // A poet without published poems has no page worth announcing.
@@ -1458,8 +1368,8 @@ export async function savePoetProfile(
 }
 
 export type AccountFormState = {
-  error?: string;
-  success?: string;
+  error?: ActionError;
+  success?: boolean;
   needsCode?: boolean;
 };
 
@@ -1472,7 +1382,7 @@ export async function changeEmail(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -1482,7 +1392,7 @@ export async function changeEmail(
   if (rateLimitErr) return { error: rateLimitErr };
 
   const email = String(formData.get("email") ?? "").trim();
-  if (!email) return { error: "New email is required." };
+  if (!email) return { error: "emailInvalid" };
 
   // Relies on Supabase's built-in secure email change: confirmation links
   // go to BOTH the current and the new address.
@@ -1490,8 +1400,7 @@ export async function changeEmail(
   if (error) return { error: humanAuthError(error) };
 
   return {
-    success:
-      "Confirmation links were sent to both your current and your new email address. The change completes once confirmed.",
+    success: true,
   };
 }
 
@@ -1508,7 +1417,7 @@ export async function changePassword(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -1518,7 +1427,7 @@ export async function changePassword(
   if (rateLimitErr) return { error: rateLimitErr };
 
   const password = String(formData.get("password") ?? "");
-  if (!password) return { error: "New password is required." };
+  if (!password) return { error: "passwordRequired" };
 
   // "Require current password when updating" is enabled in Supabase Auth,
   // so updateUser fails without it.
@@ -1530,7 +1439,7 @@ export async function changePassword(
   });
   if (error) return { error: humanAuthError(error) };
 
-  return { success: "Your password has been changed." };
+  return { success: true };
 }
 
 export async function requestPasswordReset(
@@ -1544,7 +1453,7 @@ export async function requestPasswordReset(
 
   const parsed = emailSchema.safeParse(String(formData.get("email") ?? ""));
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Please enter a valid email address." };
+    return { error: firstIssue(parsed.error) };
   }
 
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
@@ -1577,30 +1486,36 @@ export async function completePasswordReset(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { error: "This reset link has expired or is invalid. Please request a new one." };
+    return { error: "linkExpired" };
   }
+  // Being signed in is not enough: that would skip the current password.
+  const cookieStore = await cookies();
+  if (cookieStore.get(RECOVERY_COOKIE)?.value !== user.id) return { error: "linkExpired" };
 
   const password = String(formData.get("password") ?? "");
   if (password.length < 8) {
-    return { error: "Password must be at least 8 characters long." };
+    return { error: "passwordShort:8" };
   }
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: mapAuthError(error) };
 
-  return { success: true };
+  // One link, one new password.
+  cookieStore.delete(RECOVERY_COOKIE);
+  // The link signed the reader in, so the confirmation is on their profile.
+  redirect("/profile?notice=passwordReset");
 }
 
 export async function exportMyData(): Promise<{
   ok: boolean;
   data?: unknown;
-  error?: string;
+  error?: ActionError;
 }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You must be logged in." };
+  if (!user) return { ok: false, error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -1611,7 +1526,7 @@ export async function exportMyData(): Promise<{
 
   const { data, error } = await supabase.rpc("export_my_data");
   if (error) {
-    return { ok: false, error: mapDbError(error, "Could not export your data.") };
+    return { ok: false, error: mapDbError(error, "failed") };
   }
   return { ok: true, data };
 }
@@ -1624,7 +1539,7 @@ export async function deleteMyAccount(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
+  if (!user) return { error: "signInFirst" };
 
   const rateLimitErr = await enforceRateLimit(
     supabase,
@@ -1635,7 +1550,7 @@ export async function deleteMyAccount(
 
   const confirmation = normalizePoemBody(String(formData.get("confirm") ?? ""));
   if (confirmation !== "DELETE") {
-    return { error: "Please type DELETE to confirm account deletion." };
+    return { error: "typeDelete" };
   }
 
   const { error } = await supabase.rpc("delete_my_account");
@@ -1643,7 +1558,7 @@ export async function deleteMyAccount(
     return {
       error: mapDbError(
         error,
-        "Could not delete your account. Staff accounts must be demoted first.",
+        "staffAccount",
       ),
     };
   }

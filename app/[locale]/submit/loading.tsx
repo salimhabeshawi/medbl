@@ -1,13 +1,36 @@
-import { Skeleton } from "@/components/ui/skeleton";
-import { SubmissionFormSkeleton } from "@/components/page-skeletons";
+import { OwnPoemForm } from "@/components/own-poem-form";
+import { ParamSwitch } from "@/components/param-switch";
+import { Blank, LoadingView } from "@/components/skeletonize";
+import { SubmitPoemForm } from "@/components/submit-poem-form";
+import { SubmitChoice, SubmitFormFrame } from "./view";
 
 export default function SubmitLoading() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <Skeleton className="mb-10 h-10 w-64" />
-      <Skeleton className="mb-3 h-10 w-72" />
-      <Skeleton className="mb-10 h-5 w-full max-w-xl" />
-      <SubmissionFormSkeleton />
-    </div>
+    <LoadingView>
+      <ParamSwitch
+        name="type"
+        cases={{
+          own: (
+            <Blank>
+              <SubmitFormFrame path="own">
+                <OwnPoemForm poetId="" categories={[]} />
+              </SubmitFormFrame>
+            </Blank>
+          ),
+          other: (
+            <Blank>
+              <SubmitFormFrame path="other">
+                <SubmitPoemForm
+                  categories={[]}
+                  defaultPoet={{ id: "", name_am: "የህዝብ ግጥም", name_en: "Folk poetry" }}
+                />
+              </SubmitFormFrame>
+            </Blank>
+          ),
+        }}
+        // Nothing here depends on data, so the choice is shown as it is.
+        fallback={<SubmitChoice />}
+      />
+    </LoadingView>
   );
 }

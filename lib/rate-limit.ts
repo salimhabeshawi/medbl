@@ -168,16 +168,3 @@ export async function checkRateLimit(
     return checkMemoryRateLimit(bucketKey, rule);
   }
 }
-
-/**
- * Formats a concise, user-friendly retry message for rate-limited responses.
- */
-export function formatRateLimitMessage(retryAfterSeconds: number): string {
-  if (retryAfterSeconds < 60) {
-    return `Too many requests. Please try again in ${retryAfterSeconds} seconds.`;
-  }
-  const minutes = Math.ceil(retryAfterSeconds / 60);
-  return `Too many requests. Please try again in ${minutes} ${
-    minutes === 1 ? "minute" : "minutes"
-  }.`;
-}

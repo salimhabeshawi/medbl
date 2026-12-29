@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { keepValues, useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState } from "react";
 import {
   approveSubmission,
   rejectSubmission,
@@ -28,6 +30,10 @@ import {
 import { Separator } from "./ui/separator";
 import { Textarea } from "./ui/textarea";
 import { CategorySelect, type CategorySelectRecord } from "./category-select";
+import { BanSubmitter } from "./ban-submitter";
+import type { Submitter } from "@/lib/removal";
+import { RepeatMatches } from "./repeat-matches";
+import type { RepeatMatch } from "@/lib/repeats";
 import { TagInput } from "./tag-input";
 import {
   AlertTriangle,
@@ -39,24 +45,12 @@ import {
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { LoadingSpinner } from "@/components/loading-spinner";
-import { poemPath } from "@/lib/seo/urls";
 import { LocalizedDate } from "@/components/i18n/localized";
 
 type PoetMatch = {
   id: string;
   name_am: string;
   name_en: string | null;
-};
-
-/** A published poem that opens the same way or reads almost the same. */
-export type SimilarPoem = {
-  id: string;
-  poem_number: number;
-  slug: string;
-  title: string;
-  poet_name_am: string;
-  same_opening: boolean;
-  similarity: number;
 };
 
 type Props = {
@@ -70,8 +64,9 @@ type Props = {
   poetName: string | null;
   proposal: { nameAm: string; nameEn: string | null; bio: string | null } | null;
   matches: PoetMatch[];
-  similarPoems: SimilarPoem[];
+  repeats: RepeatMatch[];
   createdAt: string;
+  submitter: Submitter | null;
   categories: CategorySelectRecord[];
 };
 
@@ -83,7 +78,6 @@ type Props = {
  * swapping in the shadcn control leaves the form payload untouched.
  */
 const CREATE_NEW_POET = "create-new";
-const NOT_A_COPY = "none";
 
 export function SubmissionReview({
   id,
@@ -96,26 +90,18 @@ export function SubmissionReview({
   poetName,
   proposal,
   matches,
-  similarPoems,
+  repeats,
   createdAt,
+  submitter,
   categories,
 }: Props) {
   const tMod = useTranslations("Moderate");
   const tCommon = useTranslations("Common");
   const tPoems = useTranslations("Poems");
 
-  const [updateState, updateFormAction, updatePending] = useActionState(
-    updateSubmission,
-    {} as { error?: string; success?: boolean },
-  );
-  const [approveState, approveFormAction, approvePending] = useActionState(
-    approveSubmission,
-    {} as { error?: string; success?: boolean },
-  );
-  const [rejectState, rejectFormAction, rejectPending] = useActionState(
-    rejectSubmission,
-    {} as { error?: string; success?: boolean },
-  );
+  const [updateState, updateFormAction, updatePending] = useFormAction(updateSubmission);
+  const [approveState, approveFormAction, approvePending] = useFormAction(approveSubmission);
+  const [rejectState, rejectFormAction, rejectPending] = useFormAction(rejectSubmission);
 
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
@@ -130,7 +116,6 @@ export function SubmissionReview({
   // "" = proceed as proposed (create the new poet); otherwise a matched
   // existing poet's id to use instead.
   const [matchChoice, setMatchChoice] = useState("");
-  const [duplicateOf, setDuplicateOf] = useState(NOT_A_COPY);
 
   if (approveState.success || rejectState.success) {
     return (
@@ -169,6 +154,9 @@ export function SubmissionReview({
                 {poetName}
               </Badge>
             ) : null}
+            <span className="ml-auto">
+              <BanSubmitter submitter={submitter} />
+            </span>
           </div>
           {/* The poem's own title is what a moderator scans the queue for, so it
               heads the card instead of a generic "Review submission" label. */}
@@ -181,8 +169,11 @@ export function SubmissionReview({
           {/* ONE shared form: every button below submits the CURRENT field
               values. "Save edits" stores them; "Approve" persists them and then
               publishes via approve_poem_submission; "Reject" ignores them. */}
-          <form action={updateFormAction} className="flex flex-col gap-5">
+          <form ref={keepValues} action={updateFormAction} className="flex flex-col gap-5">
             <input type="hidden" name="submission_id" value={id} />
+            {/* What this card was opened with: the submitter may change it meanwhile. */}
+            <input type="hidden" name="seen_title" value={initialTitle} />
+            <textarea hidden readOnly name="seen_body" value={initialBody} />
             {/* Resolved poet for approval: a fuzzy match beats the proposal;
                 empty lets approve_poem_submission fall back (own poet_id or
                 create the proposed poet). */}
@@ -334,78 +325,12 @@ export function SubmissionReview({
               </fieldset>
             )}
 
-            {similarPoems.length > 0 ? (
-              <fieldset className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
-                <legend className="px-1">
-                  <Badge
-                    variant="outline"
-                    className="gap-1 border-destructive/40 bg-card text-destructive"
-                  >
-                    <AlertTriangle className="size-3" aria-hidden="true" />
-                    {tMod("similarPoemsTitle")}
-                  </Badge>
-                </legend>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {tMod("similarPoemsDesc")}
-                </p>
-                <input
-                  type="hidden"
-                  name="duplicate_of"
-                  value={duplicateOf === NOT_A_COPY ? "" : duplicateOf}
-                />
-                <RadioGroup
-                  className="mt-3 gap-2"
-                  aria-label={tMod("similarPoemsTitle")}
-                  value={duplicateOf}
-                  onValueChange={setDuplicateOf}
-                >
-                  <label
-                    htmlFor={`copy-none-${id}`}
-                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/70 bg-card p-3 text-sm"
-                  >
-                    <RadioGroupItem id={`copy-none-${id}`} value={NOT_A_COPY} className="mt-0.5" />
-                    {tMod("notDuplicate")}
-                  </label>
-                  {similarPoems.map((poem) => (
-                    <div
-                      key={poem.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-card p-3 text-sm"
-                    >
-                      <label
-                        htmlFor={`copy-${id}-${poem.id}`}
-                        className="flex min-w-0 cursor-pointer items-start gap-3"
-                      >
-                        <RadioGroupItem
-                          id={`copy-${id}-${poem.id}`}
-                          value={poem.id}
-                          className="mt-0.5"
-                        />
-                        <span className="min-w-0">
-                          {tMod("isDuplicateOf")}{" "}
-                          <strong className="font-semibold">
-                            #{poem.poem_number} {poem.title}
-                          </strong>{" "}
-                          · {poem.poet_name_am}
-                          <span className="block text-xs text-muted-foreground">
-                            {poem.same_opening
-                              ? tMod("sameOpening")
-                              : tMod("similarity", { percent: Math.round(poem.similarity * 100) })}
-                          </span>
-                        </span>
-                      </label>
-                      <a
-                        href={poemPath({ number: poem.poem_number, slug: poem.slug })}
-                        target="_blank"
-                        rel="noopener"
-                        className="text-xs text-primary underline underline-offset-4"
-                      >
-                        {tMod("viewSimilar")}
-                      </a>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </fieldset>
-            ) : null}
+            <RepeatMatches
+              submissionId={id}
+              matches={repeats}
+              body={body}
+              seen={{ title: initialTitle, body: initialBody }}
+            />
 
             <div className="space-y-2">
               <Label htmlFor={`title-${id}`}>{tMod("titleLabel")}</Label>
@@ -491,7 +416,7 @@ export function SubmissionReview({
               {updateState.error ? (
                 <Alert variant="destructive">
                   <AlertTriangle aria-hidden="true" />
-                  <AlertDescription>{updateState.error}</AlertDescription>
+                  <AlertDescription><ActionError error={updateState.error} /></AlertDescription>
                 </Alert>
               ) : null}
             </div>
@@ -555,7 +480,7 @@ export function SubmissionReview({
                 {approveState.error ? (
                   <Alert variant="destructive">
                     <AlertTriangle aria-hidden="true" />
-                    <AlertDescription>{approveState.error}</AlertDescription>
+                    <AlertDescription><ActionError error={approveState.error} /></AlertDescription>
                   </Alert>
                 ) : null}
               </div>
@@ -590,7 +515,7 @@ export function SubmissionReview({
                 {rejectState.error ? (
                   <Alert variant="destructive">
                     <AlertTriangle aria-hidden="true" />
-                    <AlertDescription>{rejectState.error}</AlertDescription>
+                    <AlertDescription><ActionError error={rejectState.error} /></AlertDescription>
                   </Alert>
                 ) : null}
               </div>

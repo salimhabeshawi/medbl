@@ -1,5 +1,5 @@
 import { ContentTrendsSection, LeaderboardSection } from "@/components/stats/sections/content";
-import { ChartGridSkeleton } from "@/components/stats/skeletons";
+import { ContentTrendsSkeleton, LeaderboardSkeleton } from "@/components/stats/skeletons";
 import { StatsBlock } from "@/components/stats/stats-block";
 import { StatsAsOf } from "@/components/stats/stats-status";
 import { statsPage, type StatsPageProps } from "@/lib/stats/page";
@@ -39,7 +39,7 @@ export default async function StatsContentPage(props: StatsPageProps) {
   return (
     <>
       <StatsBlock
-        fallback={<ChartGridSkeleton count={2} />}
+        fallback={<LeaderboardSkeleton />}
         load={() =>
           Promise.all([
             byMetric<PoemMetric, TopPoemRow>("stats_top_poems", POEM_METRICS, span),
@@ -49,7 +49,7 @@ export default async function StatsContentPage(props: StatsPageProps) {
         render={([poems, poets]) => <LeaderboardSection poems={poems} poets={poets} />}
       />
       <StatsBlock
-        fallback={<div className="mt-4"><ChartGridSkeleton wide={1} count={3} /></div>}
+        fallback={<ContentTrendsSkeleton />}
         load={() =>
           Promise.all([
             statsRpc<CategoryRow[]>("stats_category_mix", span),

@@ -12,6 +12,8 @@ test("every stats page renders with an empty database", async ({ browser }) => {
   const errors = watchErrors(page);
   for (const path of STATS_PATHS) {
     await page.goto(path);
+    // The loading outline shows the same words until the page replaces it.
+    await expect(page.locator("[data-loading-view]")).toHaveCount(0);
     await expect(page.getByText("Figures as of")).toBeVisible();
     await expect(page.getByText("could not be loaded")).toHaveCount(0);
     await expectNoSidewaysScroll(page);

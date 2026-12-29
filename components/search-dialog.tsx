@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, LayoutGrid, Search, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -35,6 +35,7 @@ export function SearchDialog() {
   const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [leaving, startLeaving] = useTransition();
   const [value, setValue] = useState("");
   const query = value.trim();
   const { found, error, searching } = useSuggestions(
@@ -43,7 +44,7 @@ export function SearchDialog() {
 
   function go(href: string) {
     setOpen(false);
-    router.push(href);
+    startLeaving(() => router.push(href));
   }
 
   const resultsHref = `/search?q=${encodeURIComponent(query)}`;
@@ -59,8 +60,9 @@ export function SearchDialog() {
           size="icon-sm"
           className="border-border bg-background text-foreground"
           aria-label={t("open")}
+          aria-busy={leaving || undefined}
         >
-          <Search />
+          {leaving ? <LoadingSpinner /> : <Search />}
         </Button>
       </DialogTrigger>
       <DialogContent

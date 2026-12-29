@@ -1,5 +1,5 @@
 import { ModerationSection } from "@/components/stats/sections/moderation";
-import { ChartGridSkeleton } from "@/components/stats/skeletons";
+import { ModerationSkeleton } from "@/components/stats/skeletons";
 import { StatsBlock } from "@/components/stats/stats-block";
 import { StatsAsOf } from "@/components/stats/stats-status";
 import { statsPage, type StatsPageProps } from "@/lib/stats/page";
@@ -13,7 +13,7 @@ export default async function StatsModerationPage(props: StatsPageProps) {
   return (
     <>
       <StatsBlock
-        fallback={<ChartGridSkeleton count={4} />}
+        fallback={<ModerationSkeleton />}
         load={() =>
           Promise.all([
             statsRpc<ModerationStats>("stats_moderation", span),

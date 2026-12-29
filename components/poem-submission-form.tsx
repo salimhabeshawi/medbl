@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { keepValues, useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useEffect, useRef, useState } from "react";
 import {
   submitPoem,
   updateMySubmission,
-  type FormState,
 } from "@/app/actions";
 import type { PoetResult } from "@/lib/suggestions";
 import { PoetSelect } from "./poet-select";
@@ -14,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { CategorySelect, type CategorySelectRecord } from "./category-select";
+import { RepeatNotice } from "./repeat-notice";
 import { TagInput } from "./tag-input";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -53,6 +55,7 @@ export function PoemSubmissionForm({
   categories,
   path,
   editMode = false,
+  resend = false,
   submissionId,
   defaultPoet = null,
   lockedPoetId = null,
@@ -63,6 +66,8 @@ export function PoemSubmissionForm({
   categories: CategorySelectRecord[];
   path: "own" | "other";
   editMode?: boolean;
+  /** A rejected poem sent again: a new submission, filled in, inside a sheet. */
+  resend?: boolean;
   /** Required in edit mode: the `poem_submissions` row being updated. */
   submissionId?: string;
   /** Pre-selected poet for a brand-new "another poet's poem" (Folk poetry). */
@@ -77,10 +82,11 @@ export function PoemSubmissionForm({
   const tSubmit = useTranslations("Submit");
   const tCommon = useTranslations("Common");
 
-  const [state, formAction, pending] = useActionState(
-    editMode ? updateMySubmission : submitPoem,
-    {} as FormState,
-  );
+  const [state, formAction, pending] = useFormAction(editMode ? updateMySubmission : submitPoem);
+
+  // The answer the submitter has already gone back from.
+  const [dismissed, setDismissed] = useState<typeof state | null>(null);
+  const repeats = state.repeats && state !== dismissed ? state.repeats : null;
 
   const isOwn = path === "own";
 
@@ -112,12 +118,13 @@ export function PoemSubmissionForm({
   // In edit mode there is no success screen to replace the form: the host sheet
   // closes itself and toasts once the server confirms the save. Guarded by a
   // ref so an inline `onSaved` identity change cannot fire it twice.
+  const inSheet = editMode || resend;
   const notifiedRef = useRef(false);
   useEffect(() => {
-    if (!editMode || !state.success || notifiedRef.current) return;
+    if (!inSheet || !state.success || notifiedRef.current) return;
     notifiedRef.current = true;
     onSaved?.();
-  }, [editMode, state.success, onSaved]);
+  }, [inSheet, state.success, onSaved]);
 
   function clearProposal() {
     setProposeMode(false);
@@ -191,7 +198,7 @@ export function PoemSubmissionForm({
     ? (initialValues?.source ?? tSubmit("ownSourceValue"))
     : "";
 
-  if (state.success && !editMode) {
+  if (state.success && !inSheet) {
     return (
       <div className="space-y-6">
         <Alert className="border-secondary/30 bg-secondary/10 text-secondary">
@@ -213,7 +220,7 @@ export function PoemSubmissionForm({
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-6">
+    <form ref={keepValues} action={formAction} onSubmit={handleSubmit} className="space-y-6">
       {editMode && submissionId ? (
         <input type="hidden" name="submission_id" value={submissionId} />
       ) : null}
@@ -232,7 +239,7 @@ export function PoemSubmissionForm({
       {(clientError ?? state.error) ? (
         <Alert variant="destructive">
           <AlertTitle>{tCommon("error")}</AlertTitle>
-          <AlertDescription>{clientError ?? state.error}</AlertDescription>
+          <AlertDescription>{clientError ?? (state.error ? <ActionError error={state.error} /> : null)}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -431,7 +438,7 @@ export function PoemSubmissionForm({
             type="submit"
             disabled={pending}
             size="lg"
-            className="w-full sm:w-auto"
+            className={repeats ? "hidden" : "w-full sm:w-auto"}
           >
             {pending ? <LoadingSpinner /> : null}
             {pending
@@ -442,9 +449,13 @@ export function PoemSubmissionForm({
                 ? tCommon("saveEdits")
                 : tSubmit("submitBtn")}
           </Button>
+          {/* After the button above, so that Enter checks again and never means "Send anyway". */}
+          {repeats ? (
+            <RepeatNotice repeats={repeats} pending={pending} onBack={() => setDismissed(state)} />
+          ) : null}
           {/* Switching submission paths only makes sense while creating, so the
               link is left out entirely in edit mode. */}
-          {editMode ? null : (
+          {inSheet ? null : (
             <p className="pt-2 text-sm">
               <Link
                 href={isOwn ? "/submit?type=other" : "/submit?type=own"}

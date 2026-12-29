@@ -26,6 +26,10 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `deleteMyAccount` | Yes | `delete_my_account()` (refuses staff) | Typed `DELETE` | `accountDelete` (3/1h/user) | `mapDbError` + audit log |
 | `createCategory` / `updateCategory` / `deleteCategory` | Yes | `is_staff()` (server + RPC + RLS) | Required names + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |
 | `approveSubmission` / `rejectSubmission` / `updateSubmission` | Yes | `is_staff()` (server + RPC + RLS) | `rejectionReasonSchema` + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |
-| `markReportDisputed` / `republishDisputedPoem` / `removeDisputedPoem` | Yes | `is_staff()` (server + RLS) | Report ID | `moderationAction` (60/1m/user) | Friendly error |
+| `removePoem` / `restorePoem` / `eraseRemovedPoem` / `banMember` / `unbanMember` | Yes | `is_staff()` (server + RPC) | Zod: UUID, reason 1–500 | `moderationAction` (60/1m/user) | Fixed error codes + audit log |
+| `updatePoem` / `updatePoet` / `setPoetVerified` / `mergePoets` / `removeMemberPoems` / `dismissReport` | Yes | `is_staff()` (server + RPC) | Zod + DB CHECKs | `moderationAction` (60/1m/user) | Error codes + audit log |
+| `rejectAsRepeat` / `completePoem` / `compareTexts` / `dismissRepeat` / `markAsCopy` | Yes | `is_staff()` (server + RPC) | Zod + DB CHECKs, refused if the submission changed | `moderationAction` (60/1m/user) | Error codes + audit log |
+| `clearRemovedFavorite` | Yes | Own rows only (RPC) | UUID | `toggleFavorite` (60/1m/user) | Fixed result |
+| `markReportDisputed` / `republishDisputedPoem` | Yes | `is_staff()` (server + RLS) | Report ID | `moderationAction` (60/1m/user) | Friendly error |
 | `searchUsers` | Yes | `is_super_admin()` (server + RPC) | Zod, 2+ characters, `LIKE` escaped | `adminSearch` (120/1m/user) | Fixed error codes |
 | `addModerator` / `removeModerator` | Yes | `is_super_admin()` (server + `set_moderator()`) | UUID | `moderationAction` (60/1m/user) | Fixed error codes + audit log |

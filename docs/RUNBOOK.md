@@ -10,8 +10,10 @@
 - Create a new migration: `npx supabase migration new fix_<issue>`.
 - Apply locally/staging first, verify, then push: `npx supabase db push`.
 
-## 3. Restore a deleted poem from `audit_log`
-See [restore-poem.md](./restore-poem.md).
+## 3. Restore a removed poem
+- Within 30 days: `/moderate/removed` → **Restore**. Number, address, reads, likes, and reports come back.
+- After 30 days, or after **Erase now**, the text is gone from the database, including `audit_log`. Only a backup from before still has it.
+- Poems deleted before 2026-12-30 are only in `audit_log`: see [restore-poem.md](./restore-poem.md).
 
 ## 4. Disable signups quickly (under attack)
 1. Supabase Dashboard → **Authentication → Sign In / Providers → Email**.
@@ -37,7 +39,8 @@ See [restore-poem.md](./restore-poem.md).
 ## 7. Takedown / copyright / legal request
 - Inbox: `contact@medbl.et` (target acknowledgment ≤ 48h).
 - Record receipt date, poem ID/number, claimant, and evidence.
-- If credible: mark poem **disputed** immediately via `/moderate/reports` (adds public disputed badge while preserving record), verify ownership/source, then republish or permanently remove (always recoverable via `audit_log`).
+- If credible: mark poem **disputed** immediately via `/moderate/reports` (adds public disputed badge while preserving record), verify ownership/source, then republish or remove it there (recoverable for 30 days at `/moderate/removed`).
+- If the law requires the text to be erased at once: remove it, then `/moderate/removed` → **Erase now**. Backups keep older copies until they expire, and the submitter keeps their own submission.
 
 ## 8. Outage communication template
 > "Medbl is currently experiencing intermittent availability. Our team is investigating and working to restore normal service. Thank you for your patience."

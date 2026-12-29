@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useIsLoadingView } from "@/components/skeletonize";
 import { useTheme } from "@/components/theme-provider";
 
 declare global {
@@ -39,12 +40,14 @@ export function TurnstileWidget({
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   const { theme } = useTheme();
+  const loadingView = useIsLoadingView();
 
   useEffect(() => {
     onTokenRef.current = onToken;
   }, [onToken]);
 
   useEffect(() => {
+    if (loadingView) return;
     if (!siteKey) {
       if (process.env.NODE_ENV === "development") {
         console.warn(
@@ -100,11 +103,12 @@ export function TurnstileWidget({
         onTokenRef.current?.("");
       }
     };
-  }, [siteKey, theme]);
+  }, [siteKey, theme, loadingView]);
 
   if (!siteKey) return null;
 
-  return <div ref={containerRef} className="my-2 flex justify-center" />;
+  // The check itself is 65px high and arrives late; its place is kept.
+  return <div ref={containerRef} className="my-2 flex min-h-[65px] justify-center" />;
 }
 
 /**

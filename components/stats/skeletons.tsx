@@ -1,55 +1,112 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+"use client";
 
-/** Axis ghost lines, the shape of a chart that has not been drawn yet. */
-export function ChartGhost() {
+import { useSearchParams } from "next/navigation";
+import { Blank, LoadingView } from "@/components/skeletonize";
+import { POEM_METRICS, POET_METRICS, type PoemMetric, type PoetMetric } from "@/lib/stats/types";
+import { ContentTrendsSection, LeaderboardSection } from "./sections/content";
+import { EngagementSection } from "./sections/engagement";
+import { GrowthSection } from "./sections/growth";
+import { HealthSection } from "./sections/health";
+import { ModerationSection } from "./sections/moderation";
+import { KpiSection, TrendsSection } from "./sections/overview";
+
+// The real sections without numbers. ChartFrame draws a ghost while loading.
+const Loading = ({ children }: { children: React.ReactNode }) => (
+  <LoadingView>
+    <Blank>{children}</Blank>
+  </LoadingView>
+);
+
+const byMetric = <M extends string>(metrics: readonly M[]) =>
+  Object.fromEntries(metrics.map((metric) => [metric, []])) as unknown as Record<M, never[]>;
+
+export function KpiSkeleton() {
   return (
-    <div className="flex h-60 flex-col justify-between pb-6 pl-11" aria-hidden="true">
-      {Array.from({ length: 5 }, (_, i) => (
-        <div key={i} className="border-t border-border/60" />
-      ))}
-    </div>
+    <Loading>
+      <KpiSection
+        kpis={[]}
+        insights={[{ key: "queueClear" }]}
+        compare={useSearchParams().get("compare") !== "0"}
+        sparks={{}}
+      />
+    </Loading>
   );
 }
 
-export function ChartCardSkeleton() {
-  return (
-    <Card className="border-border shadow-none">
-      <CardContent className="p-4 sm:p-5">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="mt-2 mb-4 h-4 w-56 max-w-full" />
-        <ChartGhost />
-      </CardContent>
-    </Card>
-  );
-}
+export const TrendsSkeleton = () => (
+  <Loading>
+    <TrendsSection series={{ activity: [], signups: [], submissions: [] }} granularity="day" />
+  </Loading>
+);
 
-export function KpiGridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      {Array.from({ length: 10 }, (_, i) => (
-        <Card key={i} className="border-border shadow-none">
-          <CardContent className="p-4">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="mt-2 h-8 w-16" />
-            <Skeleton className="mt-2 h-4 w-14" />
-            <Skeleton className="mt-3 h-8 w-full" />
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
-}
+export const GrowthSkeleton = () => (
+  <Loading>
+    <GrowthSection signups={[]} growth={[]} funnel={[]} cohorts={[]} granularity="day" />
+  </Loading>
+);
 
-/** Two-column chart grid; `wide` cards span both columns, as in the sections. */
-export function ChartGridSkeleton({ wide = 0, count }: { wide?: number; count: number }) {
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className={i < wide ? "lg:col-span-2" : undefined}>
-          <ChartCardSkeleton />
-        </div>
-      ))}
-    </div>
-  );
-}
+export const LeaderboardSkeleton = () => (
+  <Loading>
+    <LeaderboardSection
+      poems={byMetric<PoemMetric>(POEM_METRICS)}
+      poets={byMetric<PoetMetric>(POET_METRICS)}
+    />
+  </Loading>
+);
+
+export const ContentTrendsSkeleton = () => (
+  <Loading>
+    <ContentTrendsSection
+      categories={[]}
+      submissions={[]}
+      growth={[]}
+      newPoemsBefore={0}
+      granularity="day"
+    />
+  </Loading>
+);
+
+export const EngagementSkeleton = () => (
+  <Loading>
+    <EngagementSection activity={[]} stickiness={[]} heatmap={[]} granularity="day" />
+  </Loading>
+);
+
+export const ModerationSkeleton = () => (
+  <Loading>
+    <ModerationSection
+      stats={{
+        pending: 0,
+        ages: { under_1d: 0, d1_3: 0, d3_7: 0, over_7d: 0 },
+        review_median_hours: null,
+        review_p90_hours: null,
+        approval_rate: null,
+        report_median_hours: null,
+        moderators: [],
+      }}
+      submissions={[]}
+      reports={[]}
+      granularity="day"
+    />
+  </Loading>
+);
+
+/** The checks stats_content_health() reports. */
+const CHECKS = [
+  "poems_without_category",
+  "poets_without_poems",
+  "poems_unviewed_30d",
+  "duplicate_titles",
+  "submissions_over_7d",
+  "reports_over_7d",
+  "categories_missing_am",
+];
+
+export const HealthSkeleton = () => (
+  <Loading>
+    <HealthSection
+      checks={CHECKS.map((check_key) => ({ check_key, value: 0 }))}
+      capacity={{ db_bytes: 0, db_limit_bytes: 1, auth_users: 0, mau_limit: 1, tables: [] }}
+    />
+  </Loading>
+);

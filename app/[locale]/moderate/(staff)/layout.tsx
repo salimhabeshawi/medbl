@@ -8,6 +8,7 @@ import {
   isSuperAdmin,
 } from "@/lib/moderation";
 import { ModerationDotSync } from "@/components/session-provider";
+import { StaffProvider } from "@/components/staff-context";
 import { ModerateShell } from "@/components/moderate-shell";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 
@@ -24,7 +25,7 @@ export default async function ModerateLayout({
   const user = await getCurrentUserWithRole();
 
   if (!user) {
-    redirect("/login?error=Please log in to access moderation.");
+    redirect("/login?error=signInFirst&next=%2Fmoderate");
   }
 
   if (!isModerator(user.role)) {
@@ -39,10 +40,19 @@ export default async function ModerateLayout({
     );
   }
 
+  const counts = await getModerationPendingCounts();
   return (
     <ModerateShell isSuperAdmin={isSuperAdmin(user.role)}>
-      <ModerationDotSync dot={hasPendingModeration(await getModerationPendingCounts())} />
-      {children}
+      <ModerationDotSync dot={hasPendingModeration(counts)} />
+      <StaffProvider
+        value={{
+          isSuperAdmin: isSuperAdmin(user.role),
+          pendingSubmissions: counts?.pendingSubmissions ?? null,
+          openReports: counts?.openReports ?? null,
+        }}
+      >
+        {children}
+      </StaffProvider>
     </ModerateShell>
   );
 }

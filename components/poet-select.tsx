@@ -8,7 +8,7 @@ import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
 import { Input } from "./ui/input";
 import { LoadingSpinner } from "./loading-spinner";
-import { Skeleton } from "./ui/skeleton";
+import { LoadingBlock } from "@/components/skeletonize";
 
 export function PoetSelect({
   value,
@@ -123,15 +123,9 @@ export function PoetSelect({
       {open ? (
         <ul className="absolute left-0 right-0 z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-primary/15 bg-card p-1 shadow-xl">
           {searching && results.length === 0 ? (
-            Array.from({ length: 3 }, (_, index) => (
-              <li key={index} className="flex items-center gap-3 px-3 py-3">
-                <Skeleton className="size-8 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
-              </li>
-            ))
+            <li>
+              <LoadingBlock className="py-4" />
+            </li>
           ) : results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-muted-foreground">
               {tSubmit("noPoetsFound")}

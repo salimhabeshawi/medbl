@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { createCategory, updateCategory, deleteCategory, type CategoryFormState } from "@/app/actions";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useEffect, useState } from "react";
+import { createCategory, updateCategory, deleteCategory } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,10 +36,7 @@ function EditableCategoryRow({
   const tCommon = useTranslations("Common");
   const [editNameAm, setEditNameAm] = useState(category.name_am ?? "");
   const [editNameEn, setEditNameEn] = useState(category.name_en ?? "");
-  const [updateState, updateFormAction, updatePending] = useActionState(
-    updateCategory,
-    {} as CategoryFormState,
-  );
+  const [updateState, updateFormAction, updatePending] = useFormAction(updateCategory);
 
   useEffect(() => {
     if (updateState.success) onSaved();
@@ -102,7 +101,7 @@ function EditableCategoryRow({
       </form>
       {updateState.error ? (
         <Alert className="mt-2" variant="destructive">
-          <AlertDescription>{updateState.error}</AlertDescription>
+          <AlertDescription><ActionError error={updateState.error} /></AlertDescription>
         </Alert>
       ) : null}
     </>
@@ -114,16 +113,10 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
   const tCommon = useTranslations("Common");
   const locale = useLocale();
 
-  const [state, formAction, pending] = useActionState(
-    createCategory,
-    {} as CategoryFormState,
-  );
+  const [state, formAction, pending] = useFormAction(createCategory);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleteState, deleteFormAction] = useActionState(
-    deleteCategory,
-    {} as CategoryFormState,
-  );
+  const [deleteState, deleteFormAction] = useFormAction(deleteCategory);
 
   const startEdit = (cat: CategoryRecord) => {
     setEditingId(cat.id);
@@ -160,17 +153,17 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
 
       {state.error ? (
         <Alert className="mt-3" variant="destructive">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription><ActionError error={state.error} /></AlertDescription>
         </Alert>
       ) : null}
       {state.success ? (
         <Alert className="mt-3 border-secondary/30 bg-secondary/10 text-secondary">
-          <AlertDescription>{state.success}</AlertDescription>
+          <AlertDescription>{tMod("categoryAdded")}</AlertDescription>
         </Alert>
       ) : null}
       {deleteState.error ? (
         <Alert className="mt-3" variant="destructive">
-          <AlertDescription>{deleteState.error}</AlertDescription>
+          <AlertDescription><ActionError error={deleteState.error} /></AlertDescription>
         </Alert>
       ) : null}
       {/* Category list */}

@@ -191,6 +191,10 @@ Registry of poets. A poet row can originate from three paths:
   a Gregorian year even though the UI collects and displays it as an Ethiopian
   year via the EC+8/GC-8 approximation)
 - `verified` (bool) — only set true by a moderator/admin action
+  Shown as `VerifiedBadge`, a blue star with a tick after the poet's name (cards,
+  poet page, poem page), never as a text tag. The "verified" tag on poems is about
+  attribution and is separate. A verified poet who changes their name loses the star and
+  gets `reverify_since`, until a moderator verifies them again on `/moderate/poets`.
 - `created_by` (user id, nullable)
 - `created_at`
 - GIN trigram indexes on `name_am` and `name_en` for fuzzy matching
@@ -304,6 +308,31 @@ grant itself is withheld.
   report per poem per reporter; a resolved report never blocks a
   legitimate re-report.
 
+### `removed_poems` and `removed_favorites`
+
+A removed poem LEAVES `poems`, so no query, search, sitemap, or image can show it. Never
+add a "removed" mark to `poems` instead. `removed_poems` keeps a private `snapshot` for 30
+days (poem, reports, daily counters, copies); then `purge_removed_poems()`, a nightly
+`pg_cron` job, erases it and the text in `audit_log`, and only number, title, and poet
+stay. `removed_favorites` holds who had liked it. Clients have no grants on either: only
+the functions below reach them. `title` is null for untitled poems (their first line is
+poem text) and when a moderator hid it. A new column on `poems` is carried along by
+itself; a new table that references `poems` must be added to `remove_poem()` and
+`restore_poem()`.
+
+### `poem_fingerprints` and `repeat_pairs`
+
+How repeated poems are found. `word_groups()` cuts a text into overlapping groups of three
+words after `normalize_amharic()` and stores each as a number; triggers keep one row per
+published poem, submission, and removed poem. `matching_texts()` compares in both
+directions: `same`, `part` (of a longer poem), `longer` (contains the published one),
+`overlap`; `similar` is a letter comparison for heavily misspelled texts. `repeat_pairs`
+holds published poems that look alike and remembers "Different poems". Clients have no
+grants on either. Nothing is ever blocked or rejected automatically: folk poems share
+lines honestly, so people decide. A removed poem's numbers outlive its text, so that it is
+recognised if sent again; `erase_removed_poem()` deletes them too.
+`poem_submissions.repeat_of_poem_id` is the poem a submission repeated or completed.
+
 ### Usage counters
 
 `poem_view_daily`, `poem_share_daily`, `user_activity_daily`, and
@@ -340,8 +369,7 @@ inside and are revoked from `public` / granted to specific roles.
 - `search_poets(p_query, p_limit, p_published_only, p_near)` — poets by name in either
   script and any order, forgiving small mistakes. Public. Helpers: `amharic_skeleton`,
   `near_names`, `name_query_words`. How it all works: `docs/search.md`.
-- `search_directory` (poets and categories), `find_similar_poems` (staff: possible
-  copies of a submission), `list_public_poems`, `list_public_poets`,
+- `search_directory` (poets and categories), `list_public_poems`, `list_public_poets`,
   `list_public_categories`, `browse_letters`, `get_related_poets`,
   `sitemap_entries` — public listings of published content.
 - `set_poet_slug`, `set_category_seo`, `mark_poem_duplicate` — staff-only. There is no
@@ -371,6 +399,24 @@ inside and are revoked from `public` / granted to specific roles.
   proposed new poet → submission's own poet_id), inserts into `poems`
   (copying `category_id`), marks the submission approved. Locks the row, so
   two moderators cannot publish one submission twice.
+- `remove_poem(p_poem_id, p_reason, p_hide_title)`, `restore_poem`, `erase_removed_poem`,
+  `list_removed_poems`, `ban_member(p_user_id, p_reason, p_remove_poems)`,
+  `unban_member(p_user_id, p_restore_poems)`, `list_banned_members` — staff-only.
+  Restoring gives back the same id, number, address, reads, likes, and reports.
+- `resolve_report` (close a false report), `republish_poem` (ends a dispute and closes all
+  reports of the poem), `update_published_poem` (number and address stay),
+  `list_poets_for_staff`, `update_poet`, `set_poet_verified`, `merge_poets(p_keep_id,
+  p_duplicate_id)`, `remove_member_poems` (someone already banned), `list_audit_log` (names,
+  never emails) — staff-only. Folk poetry can be neither edited nor joined. A ban also
+  rejects waiting submissions with the reason `account-banned` (`BANNED_REASON`), which the
+  page translates.
+- `check_repeats(p_body)` — signed-in members; published poems only. It must never say that
+  a text waits, was rejected, or was removed.
+- `find_repeats(p_submission_id)`, `repeats_in_queue`, `compare_with`, `reject_as_repeat`,
+  `complete_poem` (a longer text for a published poem; number, address, likes, and reads
+  stay), `list_repeat_pairs`, `dismiss_repeats`, `count_repeats` — staff-only.
+- `my_removed_favorites`, `clear_removed_favorite`, `my_removed_submissions` — the
+  caller's own rows. Only the submitter gets the reason.
 - `upsert_my_poet_profile(p_name_am, p_name_en, p_birth_year, p_bio)` —
   authenticated users; updates the poet record linked on the caller's
   `profiles.poet_id`, or creates and links a new one. NEVER look the record up
@@ -444,8 +490,8 @@ inside and are revoked from `public` / granted to specific roles.
   `poem_submissions_update_staff_all`.
 - `poems`: public read — ALL rows, including disputed ones (see
   "Disputed poems" below). NO insert grant for `anon`/`authenticated`
-  at all — only `approve_poem_submission()` can create rows here.
-  Staff-only update and delete policies.
+  at all — only `approve_poem_submission()` and `restore_poem()` create rows here.
+  Staff-only update policy. NO delete grant for anyone: use `remove_poem()`.
 - `favorites`: standard own-row policies for insert/read/delete.
   Aggregate counts reach the public only through the
   `get_poem_favorite_counts` / featured RPCs above.
@@ -467,12 +513,21 @@ inside and are revoked from `public` / granted to specific roles.
 
 A disputed poem STAYS publicly readable everywhere; it is marked with a
 red "disputed" tag (a UI concern) instead of disappearing from
-browse/search. Moderators, from a report card, can:
+browse/search. Moderators can close a false report without touching the poem ("Dismiss report"), or mark
+the poem disputed and then:
 
 - **Republish** — restore `attribution_status` from
   `reports.former_attribution_status` (verified or community).
-- **Remove permanently** — delete the poem (cascades to its favorites
-  and reports via FKs).
+- **Remove** — with a reason, through `remove_poem()`. It can be restored for 30 days at
+  `/moderate/removed`. People who had liked it see a notice card on `/favorites` (title
+  and poet, never the text) until they clear it; the submitter sees "Removed" and the
+  reason on `/my-submissions`.
+
+Moderators also have Edit and Remove on the poem page itself (`PoemStaffMenu`, added in the
+browser because the page is stored for everyone), for example for a request by email.
+
+A ban (`ban_member()`, "Ban submitter" on report and submission cards) stops submitting,
+liking, and reporting. The member's poems stay unless the moderator chooses otherwise.
 
 ## Copyright / rights notes for the agent
 
@@ -500,15 +555,17 @@ browse/search. Moderators, from a report card, can:
 - `/search` — full search results (noindex): poems with the matching lines, then poets
   and categories. Every search box suggests while typing through
   `useSuggestions()` and `GET /api/suggest`; never add a second search path.
-- `/categories`, `/categories/[slug]` — all categories and one category's poems.
+- `/categories/[slug]` — one category's poems. There is no page of all categories: they
+  are a section of `/home`, and `/categories` redirects there (308, `next.config.ts`).
 - `/browse` — index of poems and poets by first fidel (`/browse/poems/[letter]`,
   `/browse/poets/[letter]`), of lines by last letter (`/browse/endings/[letter]`, the
   exact syllable, noindex), plus `/browse/most-viewed` and `/browse/most-loved`.
 - `/learn/[slug]` — articles from `lib/content/articles.ts`. Drafts are noindex and
   linked from nowhere (`docs/seo-content-todo.md`).
-- `/home` — app home: "Discover by alphabet" (`AlphabetIndex`: poems and poets by first
-  letter, lines by last letter), featured poets (`get_featured_poets`), featured poems
-  (`get_featured_poems`), recent poems, category browsing, and favorite counts.
+- `/home` — app home, in this order: search, recent poems, featured poems
+  (`get_featured_poems`), "Discover by alphabet" (`AlphabetIndex`: poems and poets by
+  first letter, lines by last letter), all categories (`#categories`), and featured poets
+  (`get_featured_poets`).
 - `/poems`, `/poems/[number]/[slug]` — poem browse and detail. The poem page hosts
   favorite toggle, report dialog, and the disputed tag when applicable. Old
   `/poems/<uuid>` and `/poems/<number>` addresses redirect (308).
@@ -529,6 +586,11 @@ browse/search. Moderators, from a report card, can:
   editing, fuzzy poet matching, approve/reject.
 - `/moderate/reports` — resolve reports; dispute / republish / remove
   poem actions.
+- `/moderate/repeats` — published poems that look alike: compare, mark as copy, remove, or
+  "Different poems". The queue shows repeats with `?show=repeats`.
+- `/moderate/poets` — search poets, verify, edit, and join two records of the same poet.
+- `/moderate/removed` — removed poems (restore, erase now) and banned members (lift ban).
+  Members are named by poet name, never by email.
 - `/moderate/admins` — super admin only: find users and add or remove
   moderators.
 - `/moderate/stats` plus `/growth`, `/content`, `/engagement`, `/moderation`,
@@ -592,6 +654,54 @@ Category administration lives on `/moderate`.
   `docs/seo-playbook.md`.
 - `CANONICAL_HOST_REDIRECT=1` only after `medbl.et` is the primary domain in Vercel
   (playbook, step 1), otherwise the redirects loop.
+
+## Messages from actions (follow for every action)
+
+- An action answers with a code such as `"poemGone"` or `"titleLong:200"`, never a sentence.
+  Codes are typed (`ActionError` in `lib/action-errors.ts`); their texts are in the
+  `ActionErrors` messages, in both languages (`tests/messages.test.mjs` checks). Schemas in
+  `lib/validation.ts` use the same codes. Show them with `<ActionError>`.
+- Text from the address is only shown through `<AddressNotice>`, which knows only codes.
+- Forms use `useFormAction()`, not `useActionState()`: a lost connection then keeps the form
+  and what was typed, instead of showing the error page. A long form that stays open after an
+  answer also gets `ref={keepValues}`, or its selects jump back to their first value.
+- A moderator's save carries what the card was opened with (`seen_title`, `seen_body`). If the
+  submitter changed the poem meanwhile, it is refused with `submissionChanged`.
+- `/reset-password` needs the short-lived `medbl-recovery` cookie that `/auth/callback` sets
+  when a reset link was opened. Being signed in is not enough.
+
+## Loading states (follow for every page and feature)
+
+A skeleton shows exactly what is coming: the same components, as many of them, with
+text as long. It is never a drawing of a page, and never a number of cards someone made up.
+
+- **How:** the page's markup lives in `view.tsx`. `page.tsx` renders it with data,
+  `loading.tsx` renders the same view inside `<LoadingView>`
+  (`components/skeletonize.tsx`). `<Blank>` turns what is inside into grey shapes with
+  CSS (`.skeletonize`), and `outlineOf()` / `cardOutline()` (`lib/outline.ts`) replace
+  words with letters of the same width. Headings and toolbars that do not depend on
+  data stay outside `<Blank>` or get the class `skeleton-keep`.
+- **Public lists:** `loading.tsx` is an async component that makes the same stored
+  `lib/public/` calls as the page's first view, so it costs nothing extra.
+  `ListSkeleton` picks the number of cards from the total, `?page`, and `?category`.
+- **Pages with params:** `loading.tsx` receives none, so the layout builds the skeleton
+  and passes it down with `<SkeletonSlot>`; `loading.tsx` only exports `LayoutSkeleton`.
+- **Personal and staff lists:** the count comes from the session (`countFavorites()`)
+  or the staff layout (`useStaff()`), and the shapes from the last visit in this tab
+  (`RememberShape` / `recallShape`: outlines only, in memory, dropped on sign-out).
+- **Stored pages** (`force-static`) use `StoredPageLoading` / `StoredLayoutSkeleton`:
+  their HTML arrives complete, and placeholder letters must never be in it.
+- **A `loading.tsx` also covers every route below it.** Where a page has subpages, put it
+  with its `loading.tsx` in an `(index)` group, or a poem would first look like the list.
+- **When nobody can know what is coming** (search results, a tag, a first visit), show
+  the known heading and `<LoadingBlock />`, the spinner. A list known to be empty shows
+  its real empty state.
+- **Actions:** a button or select disables itself and shows `<LoadingSpinner />`. A
+  filter, order, or page change keeps the old list visible and spins in the control.
+  Links to pages use `<LinkPending />`, which appears only when the answer is slow.
+- In a loading state nothing may fetch, track, or load scripts (`useIsLoadingView()`),
+  repeat structured data (`<NotWhileLoading>`), or add a second `h1` (`<PageTitle>`).
+- `ChartFrame` draws its own ghost while loading, as high as the chart last was.
 
 ## Offline and saved poems
 
@@ -709,6 +819,9 @@ user chooses one of two paths:
 Either path inserts one row into `poem_submissions` with `status =
 'pending'`. Self-submitted poems are NOT auto-approved.
 
+If the text looks like a published poem, nothing is sent at first: the form shows
+`RepeatNotice` with links, "Go back", and "Send anyway" (`send_anyway=1`).
+
 After a successful submission, the confirmation keeps the "pending
 moderator review" explanation and links to `/my-submissions`
 (`Submit.viewMySubmission`) — it does NOT offer to switch to the
@@ -732,6 +845,10 @@ p_attribution_status, p_poet_id)` — resolves poet_id (provided,
    newly created from proposed fields, or the submission's own),
    inserts into `poems` (copying `category_id`), marks the submission
    `approved`.
+   If the text looks like a published, waiting, rejected, or removed one, the card shows
+   `RepeatMatches`: compare, reject as a repeat (reason `repeat`, translated, with a link for
+   the submitter), use a longer text to complete the published poem, or approve as a new
+   poem or as a copy.
 6. Rejection: `status = 'rejected'` with a required `rejection_reason`.
 7. `poet_requests` and `/poets/request` do not exist.
 8. Reports: any authenticated user can file one from a poem's page
@@ -924,7 +1041,7 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
     polling: it reflects the totals as of the current render, and every
     action that moves those totals (`approveSubmission`,
     `rejectSubmission`, `markReportDisputed`, `republishDisputedPoem`,
-    `removeDisputedPoem`, `submitPoem`, `cancelMySubmission`,
+    `removeReportedPoem`, `submitPoem`, `cancelMySubmission`,
     `reportPoem`, `cancelMyReport`) additionally calls
     `revalidatePath("/", "layout")` so the header refreshes immediately
     — the dot lives in the root layout, which the path-scoped
@@ -1118,6 +1235,27 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      `20261229000000_line_endings.sql`; until it is applied the last-letter tab is
      hidden. New Amharic texts in `Home` and `Hubs` need review by a native speaker — done
 
+  49. Loading states that are the pages themselves ("Loading states"), spinners in every
+     filter, order, and card link, one row for search, category, and order on `/poems` and
+     `/poets` (`components/list-toolbar.tsx`; the submit button sits beside the heading),
+     and categories only as a section of `/home` — done
+
+  50. Poem removal with 30 days to restore, favorites notices, and bans in the app.
+     Migration `20261230000000_poem_removal.sql`. Amharic drafts in `Removal`,
+     `Favorites.removed*`, `MySubmissions.removed`, the privacy policy, and the terms need
+     review by a native speaker — done
+
+  51. Edge cases found as reader, member, and moderator: translated error codes, dismissing
+     reports, editing published poems, the poets page, resending rejected poems, a readable
+     audit log, and queues of 20 per page. Migration `20261231000000_moderation_tools.sql`.
+     Amharic drafts in `ActionErrors`, `StaffPoets`, `Audit`, and the notes in `Moderate`,
+     `MySubmissions`, and `Profile` need review by a native speaker — done
+
+  52. Repeated poems: found by shared words in both directions, a notice for submitters,
+     decisions on the review card, and `/moderate/repeats`. Migration
+     `20270101000000_repeated_poems.sql`. Amharic drafts in `Repeats` and the privacy policy
+     need review by a native speaker — done
+
 ## Stats dashboard rules
 
 - d3 computes, React renders. Install single d3 modules only (`d3-scale`,
@@ -1161,13 +1299,13 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
   the reference implementation. Do NOT add this to purely client-side,
   instantaneous interactions that never touch the network (opening a menu
   or dialog, toggling a disclosure, local form validation).
-- Any new page or section that fetches data must include a matching skeleton
-  loading state, following the `/poems` pattern.
+- **Every feature that loads or waits ships its loading state in the same change**: a
+  skeleton for content that is on its way, a spinner for an action that is running.
+  Follow "Loading states" below. A feature without them is not finished.
 - Any new back button must use the shared dynamic back-navigation component
   rather than a hardcoded route.
-- Whenever a UI layout changes on a page or section with a loading skeleton,
-  update the matching skeleton in the same change; skeleton accuracy is part
-  of done, not a separate or later task.
+- Never draw a skeleton by hand. It is the page's own view, so a changed layout
+  changes its skeleton by itself; check that it still does.
 - Keep this file in sync with reality at the end of every feature step
   — update the relevant section(s) above rather than appending a change
   log at the bottom.

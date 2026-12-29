@@ -1,5 +1,5 @@
 import { EngagementSection } from "@/components/stats/sections/engagement";
-import { ChartGridSkeleton } from "@/components/stats/skeletons";
+import { EngagementSkeleton } from "@/components/stats/skeletons";
 import { StatsBlock } from "@/components/stats/stats-block";
 import { StatsAsOf, TrackingNotice } from "@/components/stats/stats-status";
 import { statsPage, type StatsPageProps } from "@/lib/stats/page";
@@ -14,7 +14,7 @@ export default async function StatsEngagementPage(props: StatsPageProps) {
   return (
     <>
       <StatsBlock
-        fallback={<ChartGridSkeleton wide={1} count={3} />}
+        fallback={<EngagementSkeleton />}
         load={() =>
           Promise.all([
             getStatsMeta(),

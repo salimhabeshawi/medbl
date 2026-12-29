@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { PoemListing } from "@/components/poem-listing";
-import { T } from "@/components/i18n/localized";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { pageTitle } from "@/lib/seo/text";
 import { pagePath, parsePage } from "@/lib/seo/urls";
+import { listing } from "./view";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const PATH = "/browse/most-viewed";
-const NAME = "በዚህ ወር በብዛት የተነበቡ አማርኛ ግጥሞች";
+const { path: PATH, name: NAME } = listing;
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const query = await searchParams;
@@ -23,18 +22,5 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function Page({ searchParams }: Props) {
-  return (
-    <PoemListing
-      path={PATH}
-      name={NAME}
-      heading={<T ns="Hubs" k="mostViewed" />}
-      intro={<T ns="Hubs" k="mostViewedIntro" />}
-      crumbs={[
-        { name: "ማውጫ", href: "/browse", label: <T ns="Hubs" k="index" /> },
-        { name: NAME, href: PATH, label: <T ns="Hubs" k="mostViewed" /> },
-      ]}
-      page={parsePage((await searchParams).page)}
-      query={{ sort: "views_month" }}
-    />
-  );
+  return <PoemListing {...listing} page={parsePage((await searchParams).page)} />;
 }

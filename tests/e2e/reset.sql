@@ -6,7 +6,7 @@ truncate public.poem_view_daily, public.poem_share_daily, public.user_activity_d
   public.reports, public.poems, public.poem_submissions cascade;
 update public.profiles set poet_id = null;
 delete from public.poets where created_by is not null;
-truncate public.slug_redirects;
+truncate public.slug_redirects, public.poem_fingerprints, public.repeat_pairs;
 update public.categories set slug = 'history', description_am = null where name_en = 'History';
 delete from public.profiles;
 delete from auth.identities;
