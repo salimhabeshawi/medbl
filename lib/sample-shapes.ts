@@ -27,7 +27,7 @@ export const sampleSubmission = {
   poetName: "መመመ መመመመ",
   proposal: null,
   matches: [],
-  similarPoems: [],
+  repeats: [],
   createdAt: "2026-01-01T00:00:00Z",
   submitter: { id: "sample", banned: false, poems: 1 },
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { recallShape } from "@/components/remembered-shape";
 import { Blank, LoadingBlock, LoadingView } from "@/components/skeletonize";
@@ -8,11 +9,14 @@ import { sampleSubmission } from "@/lib/sample-shapes";
 import { QueueFrame, ReviewList, type ReviewItem } from "./view";
 
 export default function SubmissionsLoading() {
-  const { pendingSubmissions: count } = useStaff();
+  const { pendingSubmissions } = useStaff();
+  const onlyRepeats = useSearchParams().get("show") === "repeats";
+  // How many look like repeats is only known to the server.
+  const count = onlyRepeats ? null : pendingSubmissions;
   const seen = recallShape<ReviewItem[]>("review-queue") ?? [];
   return (
     <LoadingView>
-      <QueueFrame count={count ?? undefined}>
+      <QueueFrame count={count ?? undefined} onlyRepeats={onlyRepeats}>
         {count === null ? (
           <LoadingBlock />
         ) : count === 0 ? (

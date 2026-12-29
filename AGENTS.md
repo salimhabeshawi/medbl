@@ -320,6 +320,19 @@ poem text) and when a moderator hid it. A new column on `poems` is carried along
 itself; a new table that references `poems` must be added to `remove_poem()` and
 `restore_poem()`.
 
+### `poem_fingerprints` and `repeat_pairs`
+
+How repeated poems are found. `word_groups()` cuts a text into overlapping groups of three
+words after `normalize_amharic()` and stores each as a number; triggers keep one row per
+published poem, submission, and removed poem. `matching_texts()` compares in both
+directions: `same`, `part` (of a longer poem), `longer` (contains the published one),
+`overlap`; `similar` is a letter comparison for heavily misspelled texts. `repeat_pairs`
+holds published poems that look alike and remembers "Different poems". Clients have no
+grants on either. Nothing is ever blocked or rejected automatically: folk poems share
+lines honestly, so people decide. A removed poem's numbers outlive its text, so that it is
+recognised if sent again; `erase_removed_poem()` deletes them too.
+`poem_submissions.repeat_of_poem_id` is the poem a submission repeated or completed.
+
 ### Usage counters
 
 `poem_view_daily`, `poem_share_daily`, `user_activity_daily`, and
@@ -356,8 +369,7 @@ inside and are revoked from `public` / granted to specific roles.
 - `search_poets(p_query, p_limit, p_published_only, p_near)` — poets by name in either
   script and any order, forgiving small mistakes. Public. Helpers: `amharic_skeleton`,
   `near_names`, `name_query_words`. How it all works: `docs/search.md`.
-- `search_directory` (poets and categories), `find_similar_poems` (staff: possible
-  copies of a submission), `list_public_poems`, `list_public_poets`,
+- `search_directory` (poets and categories), `list_public_poems`, `list_public_poets`,
   `list_public_categories`, `browse_letters`, `get_related_poets`,
   `sitemap_entries` — public listings of published content.
 - `set_poet_slug`, `set_category_seo`, `mark_poem_duplicate` — staff-only. There is no
@@ -398,6 +410,11 @@ inside and are revoked from `public` / granted to specific roles.
   never emails) — staff-only. Folk poetry can be neither edited nor joined. A ban also
   rejects waiting submissions with the reason `account-banned` (`BANNED_REASON`), which the
   page translates.
+- `check_repeats(p_body)` — signed-in members; published poems only. It must never say that
+  a text waits, was rejected, or was removed.
+- `find_repeats(p_submission_id)`, `repeats_in_queue`, `compare_with`, `reject_as_repeat`,
+  `complete_poem` (a longer text for a published poem; number, address, likes, and reads
+  stay), `list_repeat_pairs`, `dismiss_repeats`, `count_repeats` — staff-only.
 - `my_removed_favorites`, `clear_removed_favorite`, `my_removed_submissions` — the
   caller's own rows. Only the submitter gets the reason.
 - `upsert_my_poet_profile(p_name_am, p_name_en, p_birth_year, p_bio)` —
@@ -569,6 +586,8 @@ liking, and reporting. The member's poems stay unless the moderator chooses othe
   editing, fuzzy poet matching, approve/reject.
 - `/moderate/reports` — resolve reports; dispute / republish / remove
   poem actions.
+- `/moderate/repeats` — published poems that look alike: compare, mark as copy, remove, or
+  "Different poems". The queue shows repeats with `?show=repeats`.
 - `/moderate/poets` — search poets, verify, edit, and join two records of the same poet.
 - `/moderate/removed` — removed poems (restore, erase now) and banned members (lift ban).
   Members are named by poet name, never by email.
@@ -644,7 +663,8 @@ Category administration lives on `/moderate`.
   `lib/validation.ts` use the same codes. Show them with `<ActionError>`.
 - Text from the address is only shown through `<AddressNotice>`, which knows only codes.
 - Forms use `useFormAction()`, not `useActionState()`: a lost connection then keeps the form
-  and what was typed, instead of showing the error page.
+  and what was typed, instead of showing the error page. A long form that stays open after an
+  answer also gets `ref={keepValues}`, or its selects jump back to their first value.
 - A moderator's save carries what the card was opened with (`seen_title`, `seen_body`). If the
   submitter changed the poem meanwhile, it is refused with `submissionChanged`.
 - `/reset-password` needs the short-lived `medbl-recovery` cookie that `/auth/callback` sets
@@ -799,6 +819,9 @@ user chooses one of two paths:
 Either path inserts one row into `poem_submissions` with `status =
 'pending'`. Self-submitted poems are NOT auto-approved.
 
+If the text looks like a published poem, nothing is sent at first: the form shows
+`RepeatNotice` with links, "Go back", and "Send anyway" (`send_anyway=1`).
+
 After a successful submission, the confirmation keeps the "pending
 moderator review" explanation and links to `/my-submissions`
 (`Submit.viewMySubmission`) — it does NOT offer to switch to the
@@ -822,6 +845,10 @@ p_attribution_status, p_poet_id)` — resolves poet_id (provided,
    newly created from proposed fields, or the submission's own),
    inserts into `poems` (copying `category_id`), marks the submission
    `approved`.
+   If the text looks like a published, waiting, rejected, or removed one, the card shows
+   `RepeatMatches`: compare, reject as a repeat (reason `repeat`, translated, with a link for
+   the submitter), use a longer text to complete the published poem, or approve as a new
+   poem or as a copy.
 6. Rejection: `status = 'rejected'` with a required `rejection_reason`.
 7. `poet_requests` and `/poets/request` do not exist.
 8. Reports: any authenticated user can file one from a poem's page
@@ -1223,6 +1250,11 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      audit log, and queues of 20 per page. Migration `20261231000000_moderation_tools.sql`.
      Amharic drafts in `ActionErrors`, `StaffPoets`, `Audit`, and the notes in `Moderate`,
      `MySubmissions`, and `Profile` need review by a native speaker — done
+
+  52. Repeated poems: found by shared words in both directions, a notice for submitters,
+     decisions on the review card, and `/moderate/repeats`. Migration
+     `20270101000000_repeated_poems.sql`. Amharic drafts in `Repeats` and the privacy policy
+     need review by a native speaker — done
 
 ## Stats dashboard rules
 

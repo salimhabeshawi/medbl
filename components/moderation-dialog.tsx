@@ -34,6 +34,7 @@ export function ModerationDialog({
   destructive = false,
   reasonLabel,
   option,
+  children,
   onConfirm,
   done,
 }: {
@@ -45,6 +46,8 @@ export function ModerationDialog({
   /** Set when a reason is required. */
   reasonLabel?: string;
   option?: { label: string; hint: string };
+  /** Shown above the buttons, for example the text that will be used. */
+  children?: React.ReactNode;
   onConfirm: (input: { reason: string; option: boolean }) => Promise<RemovalResult>;
   done: (count: number) => string;
 }) {
@@ -90,6 +93,7 @@ export function ModerationDialog({
           <AlertDialogTitle className="max-w-full break-words">{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {reasonLabel ? (
           <div className="space-y-2">
             <Label htmlFor={`${field}-reason`}>{reasonLabel}</Label>

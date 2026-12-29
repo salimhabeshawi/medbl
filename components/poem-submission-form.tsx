@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormAction } from "@/components/use-form-action";
+import { keepValues, useFormAction } from "@/components/use-form-action";
 import { ActionError } from "@/components/action-error";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { CategorySelect, type CategorySelectRecord } from "./category-select";
+import { RepeatNotice } from "./repeat-notice";
 import { TagInput } from "./tag-input";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -82,6 +83,10 @@ export function PoemSubmissionForm({
   const tCommon = useTranslations("Common");
 
   const [state, formAction, pending] = useFormAction(editMode ? updateMySubmission : submitPoem);
+
+  // The answer the submitter has already gone back from.
+  const [dismissed, setDismissed] = useState<typeof state | null>(null);
+  const repeats = state.repeats && state !== dismissed ? state.repeats : null;
 
   const isOwn = path === "own";
 
@@ -215,7 +220,7 @@ export function PoemSubmissionForm({
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-6">
+    <form ref={keepValues} action={formAction} onSubmit={handleSubmit} className="space-y-6">
       {editMode && submissionId ? (
         <input type="hidden" name="submission_id" value={submissionId} />
       ) : null}
@@ -433,7 +438,7 @@ export function PoemSubmissionForm({
             type="submit"
             disabled={pending}
             size="lg"
-            className="w-full sm:w-auto"
+            className={repeats ? "hidden" : "w-full sm:w-auto"}
           >
             {pending ? <LoadingSpinner /> : null}
             {pending
@@ -444,6 +449,10 @@ export function PoemSubmissionForm({
                 ? tCommon("saveEdits")
                 : tSubmit("submitBtn")}
           </Button>
+          {/* After the button above, so that Enter checks again and never means "Send anyway". */}
+          {repeats ? (
+            <RepeatNotice repeats={repeats} pending={pending} onBack={() => setDismissed(state)} />
+          ) : null}
           {/* Switching submission paths only makes sense while creating, so the
               link is left out entirely in edit mode. */}
           {inSheet ? null : (

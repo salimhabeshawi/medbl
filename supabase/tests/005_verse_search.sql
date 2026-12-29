@@ -109,23 +109,18 @@ select is((select count(*)::int from search_directory('ጸጋዬ') where kind = 
 select is((select kind from search_directory('zzcat') limit 1), 'category', 'directory lists categories');
 
 -- Who may do what
-select ok(not has_function_privilege('anon', 'public.find_similar_poems(text,integer)', 'EXECUTE'), 'anon cannot run the duplicate check');
 select ok(not has_function_privilege('anon', 'public.mark_poem_duplicate(uuid,uuid)', 'EXECUTE'), 'anon cannot mark duplicates');
 select ok(not has_function_privilege('authenticated', 'public.free_slug(text,text,uuid)', 'EXECUTE'), 'slug helper is internal');
 select throws_ok($$insert into slug_redirects (kind, old_slug, target_id) values ('poet', 'x', gen_random_uuid())$$, '42501', null, 'clients cannot write redirects');
 reset role;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000a2');
-select throws_ok($$select * from find_similar_poems('ኃይለኛ ነፋስ በሠማይ ላይ')$$, '42501', null, 'members cannot run the duplicate check');
 select throws_ok($$select mark_poem_duplicate('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000d1')$$, '42501', null, 'members cannot mark duplicates');
 select throws_ok($$select set_poet_slug('00000000-0000-4000-8000-0000000000b1', 'x')$$, '42501', null, 'members cannot change slugs');
 select throws_ok($$select set_category_seo('00000000-0000-4000-8000-0000000000c1', 'x', 'y')$$, '42501', null, 'members cannot change categories');
 
 -- Moderators
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
-select is((select right(id::text, 2) from find_similar_poems(E'ሀይለኛ ነፋስ በሰማይ ላይ ነፈሰ\nየአለም ብርሀን በልቤ ውስጥ ፈሰሰ\nህልሜን በስነ ጽሁፍ ጻፍኩት በማለዳ\nእንግዳ ሆኜ በራሴው ጓዳ') limit 1), 'd1', 'the same poem in another spelling is flagged');
-select is((select same_opening from find_similar_poems(E'ሀይለኛ ነፋስ በሰማይ ላይ ነፈሰ\nየአለም ብርሀን በልቤ ውስጥ ፈሰሰ\nህልሜን በስነ ጽሁፍ ጻፍኩት በማለዳ\nእንግዳ ሆኜ በራሴው ጓዳ') limit 1), true, 'and recognised by its opening');
-select is((select count(*)::int from find_similar_poems('ፍጹም የተለየ ጽሁፍ እዚህ አለ ስለ ባህርና ወንዝ')), 0, 'an unrelated poem is not flagged');
 select mark_poem_duplicate('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000d1');
 select mark_poem_duplicate('00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000d2');
 select is((select canonical_poem_id from poems where id = '00000000-0000-4000-8000-0000000000d3'), '00000000-0000-4000-8000-0000000000d1'::uuid, 'a copy of a copy points at the original');

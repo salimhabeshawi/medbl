@@ -49,6 +49,7 @@ type SubmissionRow = {
   status: string;
   rejection_reason: string | null;
   published_poem_id: string | null;
+  repeat_of_poem_id: string | null;
   created_at: string;
   categories:
     | { name_am: string | null; name_en: string | null }[]
@@ -102,7 +103,7 @@ export default async function MySubmissionsPage({
   const { data, error: submissionsError } = await supabase
     .from("poem_submissions")
     .select(
-      "id, title, body, poet_id, proposed_poet_name_am, proposed_poet_name_en, proposed_poet_bio, category_id, tags, source, categories(name_am, name_en), poets(name_am, name_en), status, rejection_reason, published_poem_id, created_at",
+      "id, title, body, poet_id, proposed_poet_name_am, proposed_poet_name_en, proposed_poet_bio, category_id, tags, source, categories(name_am, name_en), poets(name_am, name_en), status, rejection_reason, published_poem_id, repeat_of_poem_id, created_at",
     )
     .eq("submitted_by", user.id)
     .order("created_at", { ascending: false });
@@ -218,6 +219,7 @@ export default async function MySubmissionsPage({
       poetName: poet?.name_am ?? poet?.name_en ?? null,
       proposedNameAm: sub.proposed_poet_name_am,
       reason: removedFor ?? sub.rejection_reason,
+      repeatOf: sub.repeat_of_poem_id,
     };
   };
   const newestFirst = submissions.slice(0, 24).map(toItem);

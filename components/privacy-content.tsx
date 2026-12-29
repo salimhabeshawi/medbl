@@ -258,7 +258,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
           {
             type: "p",
             content: [
-              "When a poem is removed from Medbl, moderators can restore it for 30 days. After that its text is erased from our database, and older backups expire on their own schedule. If the poem was in your favorites, you keep a note with its title and poet until you clear it. If you submitted the poem, your own copy stays in your submissions.",
+              "When a poem is removed from Medbl, moderators can restore it for 30 days. After that its text is erased from our database, and older backups expire on their own schedule. We keep a numeric fingerprint of it, which is not readable text, so that moderators notice if the same poem is sent again. If the poem was in your favorites, you keep a note with its title and poet until you clear it. If you submitted the poem, your own copy stays in your submissions.",
             ],
           },
         ],
@@ -544,7 +544,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
             // DRAFT TRANSLATION: review with a native Amharic speaker.
             type: "p",
             content: [
-              "አንድ ግጥም ከመድብል ሲወገድ አወያዮች እስከ 30 ቀን ድረስ ሊመልሱት ይችላሉ። ከዚያ በኋላ ጽሑፉ ከመረጃ ቋታችን ይጠፋል፤ የቆዩ መጠባበቂያ ቅጂዎችም በራሳቸው ጊዜ ያበቃሉ። ግጥሙ ከወደዷቸው ግጥሞች ውስጥ ከነበረ ርዕሱንና የገጣሚውን ስም የያዘ ማስታወሻ እስኪያጠፉት ድረስ ይቆያል። ግጥሙን ያቀረቡት እርስዎ ከሆኑ የእርስዎ ቅጂ ካቀረቧቸው ግጥሞች ጋር ይቆያል።",
+              "አንድ ግጥም ከመድብል ሲወገድ አወያዮች እስከ 30 ቀን ድረስ ሊመልሱት ይችላሉ። ከዚያ በኋላ ጽሑፉ ከመረጃ ቋታችን ይጠፋል፤ የቆዩ መጠባበቂያ ቅጂዎችም በራሳቸው ጊዜ ያበቃሉ። ያው ግጥም እንደገና ከቀረበ አወያዮች እንዲያውቁ፣ ሊነበብ የማይችል የቁጥር አሻራ እናቆያለን። ግጥሙ ከወደዷቸው ግጥሞች ውስጥ ከነበረ ርዕሱንና የገጣሚውን ስም የያዘ ማስታወሻ እስኪያጠፉት ድረስ ይቆያል። ግጥሙን ያቀረቡት እርስዎ ከሆኑ የእርስዎ ቅጂ ካቀረቧቸው ግጥሞች ጋር ይቆያል።",
             ],
           },
         ],

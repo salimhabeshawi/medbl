@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormAction } from "@/components/use-form-action";
+import { keepValues, useFormAction } from "@/components/use-form-action";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FormState } from "@/app/actions";
@@ -52,7 +52,7 @@ export function PoemEditForm({
   useSaved(state, onSaved);
 
   return (
-    <form action={action} className="space-y-5">
+    <form ref={keepValues} action={action} className="space-y-5">
       <input type="hidden" name="poem_id" value={poem.id} />
       <div className="space-y-2">
         <Label>{tCommon("poet")}</Label>

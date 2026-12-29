@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { ListPagination } from "@/components/list-pagination";
-import { QUEUE_PAGE_SIZE, pageHref } from "@/lib/paging";
+import { QUEUE_PAGE_SIZE, queueHref } from "@/lib/paging";
 import { parsePage } from "@/lib/seo/urls";
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
-import type { SimilarPoem } from "@/components/submission-review";
+import type { RepeatMatch } from "@/lib/repeats";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { RememberShape } from "@/components/remembered-shape";
 import type { CategorySelectRecord } from "@/components/category-select";
@@ -25,12 +25,17 @@ type PoetMatch = {
 export default async function ModerateSubmissionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; show?: string | string[] }>;
 }) {
-  const page = parsePage((await searchParams).page);
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const onlyRepeats = params.show === "repeats";
   const from = (page - 1) * QUEUE_PAGE_SIZE;
   const supabase = await createClient();
-  const { data, error, count } = await supabase
+  // Oldest first, like the queue itself.
+  const { data: repeatRows } = await supabase.rpc("repeats_in_queue");
+  const repeatIds = ((repeatRows ?? []) as { id: string }[]).map(({ id }) => id);
+  let query = supabase
     .from("poem_submissions")
     .select(
       "id, submitted_by, title, body, source, category_id, tags, created_at, status, poet_id, proposed_poet_name_am, proposed_poet_name_en, proposed_poet_bio, poets(name_am, name_en)",
@@ -38,14 +43,18 @@ export default async function ModerateSubmissionsPage({
     )
     .eq("status", "pending")
     .order("created_at", { ascending: true })
-    .order("id")
-    .range(from, from + QUEUE_PAGE_SIZE - 1);
+    .order("id");
+  query = onlyRepeats
+    ? query.in("id", repeatIds.slice(from, from + QUEUE_PAGE_SIZE))
+    : query.range(from, from + QUEUE_PAGE_SIZE - 1);
+  const { data, error, count } = await query;
+  const total = onlyRepeats ? repeatIds.length : (count ?? 0);
   // The last card of a page may just have been reviewed.
-  if (page > 1 && !data?.length) redirect("/moderate/submissions");
+  if (page > 1 && !data?.length) redirect(queueHref(onlyRepeats, 1));
 
   if (error) {
     return (
-      <QueueFrame>
+      <QueueFrame onlyRepeats={onlyRepeats}>
         <Alert variant="destructive">
           <AlertTriangle aria-hidden="true" />
           <AlertTitle><T ns="Moderate" k="loadSubmissionsError" /></AlertTitle>
@@ -79,12 +88,12 @@ export default async function ModerateSubmissionsPage({
     );
   });
 
-  // The same poem may already be published under another title or spelling.
-  const similarResults = await Promise.all(
-    submissions.map((s) => supabase.rpc("find_similar_poems", { p_body: s.body, p_limit: 3 })),
+  // Published, waiting, rejected, or removed texts that look like these.
+  const repeatResults = await Promise.all(
+    submissions.map((s) => supabase.rpc("find_repeats", { p_submission_id: s.id })),
   );
-  const similarBySubmission = new Map(
-    submissions.map((s, i) => [s.id, (similarResults[i].data ?? []) as SimilarPoem[]]),
+  const repeatsBySubmission = new Map(
+    submissions.map((s, i) => [s.id, (repeatResults[i].data ?? []) as RepeatMatch[]]),
   );
 
   const submitters = await getSubmitters(supabase, submissions.map((sub) => sub.submitted_by));
@@ -108,22 +117,22 @@ export default async function ModerateSubmissionsPage({
           }
         : null,
       matches: matchesBySubmission.get(sub.id) ?? [],
-      similarPoems: similarBySubmission.get(sub.id) ?? [],
+      repeats: repeatsBySubmission.get(sub.id) ?? [],
       createdAt: sub.created_at,
       submitter: submitters.get(sub.submitted_by) ?? null,
     };
   });
 
   return (
-    <QueueFrame count={count ?? reviews.length}>
-      <RememberShape id="review-queue" shape={outlineOf(reviews.slice(0, 5))} />
+    <QueueFrame count={total} repeats={repeatIds.length} onlyRepeats={onlyRepeats}>
+      {onlyRepeats ? null : <RememberShape id="review-queue" shape={outlineOf(reviews.slice(0, 5))} />}
       {reviews.length > 0 ? (
         <>
           <ReviewList items={reviews} categories={categories} />
           <ListPagination
             page={page}
-            totalPages={Math.ceil((count ?? 0) / QUEUE_PAGE_SIZE)}
-            href={pageHref("/moderate/submissions")}
+            totalPages={Math.ceil(total / QUEUE_PAGE_SIZE)}
+            href={(target) => queueHref(onlyRepeats, target)}
           />
         </>
       ) : (

@@ -1,5 +1,5 @@
 /** What the moderation actions on removed poems and banned members can answer. */
-export type RemovalError = "invalid" | "rateLimited" | "notFound" | "expired" | "staff" | "bothMembers" | "notJoinable" | "failed";
+export type RemovalError = "invalid" | "rateLimited" | "notFound" | "expired" | "staff" | "bothMembers" | "notJoinable" | "changed" | "disputed" | "failed";
 export type RemovalResult = { ok: true; count: number } | { ok: false; error: RemovalError };
 
 export type RemovedPoem = {

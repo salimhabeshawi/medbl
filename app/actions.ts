@@ -14,10 +14,11 @@ import { logSecurityEvent } from "@/lib/logger";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 import { categoryPath, isUuid, poetPath } from "@/lib/seo/urls";
+import type { PublishedRepeat } from "@/lib/repeats";
+import { submissionState } from "@/lib/submission-guard";
 import { publicPathsOfPoems } from "@/lib/public/paths";
 import {
   emailSchema,
-  normalizeLineText,
   normalizePoemBody,
   poemSubmissionSchema,
   poetProfileSchema,
@@ -276,7 +277,12 @@ export async function clearRemovedFavorite(poemId: string): Promise<{ ok: boolea
   return { ok: true };
 }
 
-export type FormState = { error?: ActionError; success?: boolean };
+export type FormState = {
+  error?: ActionError;
+  success?: boolean;
+  /** Nothing was sent yet: these published poems look like the one in the form. */
+  repeats?: PublishedRepeat[];
+};
 
 export type CategoryFormState = { error?: ActionError; success?: boolean };
 
@@ -550,6 +556,13 @@ export async function submitPoem(
     }
   }
 
+  // Tell the submitter about a repeat before it is sent. They may still send it; a
+  // moderator decides. If the check fails, the poem matters more than the warning.
+  if (formData.get("send_anyway") !== "1") {
+    const { data: repeats } = await supabase.rpc("check_repeats", { p_body: fields.body });
+    if (repeats?.length) return { repeats: repeats as PublishedRepeat[] };
+  }
+
   const { error } = await supabase.from("poem_submissions").insert({
     submitted_by: user.id,
     poet_id: poetId || null,
@@ -818,20 +831,12 @@ async function buildEditableUpdates(
   supabase: Awaited<ReturnType<typeof createClient>>,
   formData: FormData,
 ): Promise<{ updates: Record<string, unknown> } | { error: ActionError }> {
-  const { data: current } = await supabase
-    .from("poem_submissions")
-    .select("title, body")
-    .eq("id", String(formData.get("submission_id") ?? ""))
-    .eq("status", "pending")
-    .maybeSingle();
-  if (!current) return { error: "alreadyReviewed" };
-  // The submitter can still edit. Their newer text must not be overwritten unseen.
-  if (
-    normalizeLineText(current.title) !== normalizeLineText(String(formData.get("seen_title") ?? "")) ||
-    normalizePoemBody(current.body) !== normalizePoemBody(String(formData.get("seen_body") ?? ""))
-  ) {
-    return { error: "submissionChanged" };
-  }
+  const state = await submissionState(supabase, String(formData.get("submission_id") ?? ""), {
+    title: String(formData.get("seen_title") ?? ""),
+    body: String(formData.get("seen_body") ?? ""),
+  });
+  if (state === "gone") return { error: "alreadyReviewed" };
+  if (state === "changed") return { error: "submissionChanged" };
 
   const parsed = parsePoemFields(formData, String(formData.get("source") ?? ""));
   if ("error" in parsed) return parsed;
@@ -926,6 +931,13 @@ export async function approveSubmission(
     });
     if (duplicateError) {
       logSecurityEvent("server_error", { route: "mark_poem_duplicate", code: duplicateError.code });
+    }
+  } else {
+    // Published although it looks like others: the moderator has seen them, so the pairs
+    // need no second decision on /moderate/repeats.
+    const shown = String(formData.get("shown_repeats") ?? "").split(",").filter(isUuid);
+    if (shown.length > 0) {
+      await supabase.rpc("dismiss_repeats", { p_poem_id: poemId, p_other_ids: shown });
     }
   }
 

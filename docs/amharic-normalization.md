@@ -46,6 +46,12 @@ to merge safely.
 spacing. `first_fidel()` gives the letter under which a title is listed: ሐ, ኀ, and
 ሀ share one page in the index.
 
+## Repeated poems
+
+`word_groups()` builds on the normalized text: overlapping groups of three words, stored as
+numbers in `poem_fingerprints`. After changing the normalization, fill that table and
+`repeat_pairs` again, as the end of section 4 in `20270101000000_repeated_poems.sql` does.
+
 ## Near matches
 
 `amharic_skeleton()` drops the vowels of normalized text (ሰላም and ሰለም become the same).

@@ -6,16 +6,20 @@ import { T } from "@/components/i18n/localized";
 import { LinkPending } from "@/components/link-pending";
 import { Card, CardContent } from "@/components/ui/card";
 
+export type RepeatCounts = { waiting: number; published: number };
+
 /** The staff overview, shared by the page and its loading state. */
 export function OverviewView({
   pendingSubmissions,
   openReports,
   categories,
+  repeats,
   glance,
 }: {
   pendingSubmissions: number | null;
   openReports: number | null;
   categories: CategoryRecord[];
+  repeats: RepeatCounts;
   /** The super admin's figures. */
   glance: React.ReactNode;
 }) {
@@ -61,6 +65,11 @@ export function OverviewView({
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
                   <T ns="Moderate" k={card.hintKey} />
                 </p>
+                {repeats.waiting > 0 && card.href === "/moderate/submissions" ? (
+                  <p className="mt-2 text-sm font-medium text-destructive">
+                    <T ns="Repeats" k="waitingCount" values={{ count: repeats.waiting }} />
+                  </p>
+                ) : null}
                 <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary">
                   <T ns="Moderate" k="openQueue" /> <ArrowRight className="size-4" />
                 </span>
@@ -69,6 +78,13 @@ export function OverviewView({
           </Link>
         ))}
       </div>
+      {repeats.published > 0 ? (
+        <p className="mt-4 text-sm">
+          <Link href="/moderate/repeats" className="font-medium text-primary underline underline-offset-4">
+            <T ns="Repeats" k="publishedCount" values={{ count: repeats.published }} />
+          </Link>
+        </p>
+      ) : null}
       <CategoryManager categories={categories} />
     </div>
   );

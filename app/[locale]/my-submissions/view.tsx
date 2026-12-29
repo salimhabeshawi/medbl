@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { LocalizedDate, LocalizedSubmissionPoet, T } from "@/components/i18n/localized";
 import { ListFilters } from "@/components/list-filters";
 import { BANNED_REASON } from "@/lib/removal";
+import { REPEAT_REASON } from "@/lib/repeats";
 import { PageTitle } from "@/components/skeletonize";
 import { SubmissionStatusFilters } from "@/components/submission-status-filters";
 import { Badge } from "@/components/ui/badge";
@@ -113,6 +114,8 @@ export type SubmissionItem = {
   proposedNameAm: string | null;
   /** Why it was rejected, or removed later. */
   reason: string | null;
+  /** The published poem it repeated, or whose text it completed. */
+  repeatOf: string | null;
 };
 
 export function SubmissionCard({
@@ -151,9 +154,22 @@ export function SubmissionCard({
             <T ns="MySubmissions" k="reason" />:{" "}
             {item.reason === BANNED_REASON ? (
               <T ns="MySubmissions" k="bannedReason" />
+            ) : item.reason === REPEAT_REASON ? (
+              <T ns="Repeats" k="reasonRepeat" />
             ) : (
               item.reason
             )}
+          </p>
+        ) : null}
+        {item.repeatOf && item.status !== "pending" ? (
+          <p className="mt-3 text-sm">
+            {item.status === "approved" ? <><T ns="Repeats" k="usedToComplete" />{" "}</> : null}
+            <Link
+              href={`/poems/${item.repeatOf}`}
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              <T ns="Repeats" k="openPublished" />
+            </Link>
           </p>
         ) : null}
         {resend}

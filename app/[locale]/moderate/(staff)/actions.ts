@@ -9,10 +9,12 @@ import { currentEcYear, ecToGc } from "@/lib/calendar";
 import { mapDbError } from "@/lib/errors";
 import { LIMITS } from "@/lib/limits";
 import { publicPathsOfPoems } from "@/lib/public/paths";
-import { publicContentChanged } from "@/lib/public/revalidate";
+import { ownDataChanged, publicContentChanged } from "@/lib/public/revalidate";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { firstRelation } from "@/lib/relations";
 import type { EditablePoem, RemovalError, RemovalResult } from "@/lib/removal";
+import type { ComparedLine } from "@/lib/repeats";
+import { submissionState } from "@/lib/submission-guard";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 import { isUuid, poetPath } from "@/lib/seo/urls";
 import { createClient } from "@/lib/supabase/server";
@@ -317,6 +319,122 @@ export async function mergePoets(keepId: string, duplicateId: string): Promise<R
     if (error?.code === "22023") return refuse("notJoinable");
     if (error) return refuse(errorOf(error));
     pingIndexNow(paths);
+    publicContentChanged();
+    return { ok: true, count: 1 };
+  });
+}
+
+// ---- Repeated poems
+
+const decision = z.object({
+  submissionId: id,
+  poemId: id,
+  seenTitle: z.string().max(LIMITS.titleMax * 2),
+  seenBody: z.string().max(LIMITS.bodyMax * 2),
+});
+
+function repeatError(error: DbError): RemovalError {
+  if (error?.code === "P0002" || error?.code === "23503") return "notFound";
+  if (error?.code === "22023") return "disputed";
+  return "failed";
+}
+
+/** Rejects a waiting poem that is already published. The submitter gets a link to it. */
+export async function rejectAsRepeat(input: z.input<typeof decision>): Promise<RemovalResult> {
+  const parsed = decision.safeParse(input);
+  if (!parsed.success) return refuse("invalid");
+  const { submissionId, poemId, seenTitle, seenBody } = parsed.data;
+  return asStaff(async (supabase) => {
+    const state = await submissionState(supabase, submissionId, { title: seenTitle, body: seenBody });
+    if (state !== "unchanged") return refuse(state === "changed" ? "changed" : "notFound");
+    const { error } = await supabase.rpc("reject_as_repeat", {
+      p_submission_id: submissionId,
+      p_poem_id: poemId,
+    });
+    if (error) return refuse(repeatError(error));
+    ownDataChanged();
+    return { ok: true, count: 1 };
+  });
+}
+
+const completion = decision.extend({ body: poemSubmissionSchema.shape.body });
+
+/** Gives a published poem the longer text of a submission. */
+export async function completePoem(input: z.input<typeof completion>): Promise<RemovalResult> {
+  const parsed = completion.safeParse(input);
+  if (!parsed.success) return refuse("invalid");
+  const { submissionId, poemId, seenTitle, seenBody, body } = parsed.data;
+  return asStaff(async (supabase) => {
+    const state = await submissionState(supabase, submissionId, { title: seenTitle, body: seenBody });
+    if (state !== "unchanged") return refuse(state === "changed" ? "changed" : "notFound");
+    const { error } = await supabase.rpc("complete_poem", {
+      p_submission_id: submissionId,
+      p_poem_id: poemId,
+      p_body: body,
+    });
+    if (error) return refuse(repeatError(error));
+    pingIndexNow(await publicPathsOfPoems(supabase, { id: poemId }));
+    publicContentChanged();
+    return { ok: true, count: 1 };
+  });
+}
+
+const comparison = z.object({
+  /** The new text, or the published poem that has it. */
+  text: z.union([z.object({ body: z.string().max(LIMITS.bodyMax * 2) }), z.object({ poemId: id })]),
+  source: z.enum(["poem", "submission", "removed"]),
+  id,
+});
+
+/** Both texts line by line. Null when the other text was erased. */
+export async function compareTexts(
+  input: z.input<typeof comparison>,
+): Promise<{ lines: ComparedLine[] } | { error: ActionError }> {
+  const parsed = comparison.safeParse(input);
+  if (!parsed.success) return { error: "failed" };
+  const access = await staffClient();
+  if ("error" in access) return access;
+  const { supabase } = access;
+  const { text, source } = parsed.data;
+  let body = "body" in text ? text.body : null;
+  if ("poemId" in text) {
+    const { data } = await supabase.from("poems").select("body").eq("id", text.poemId).maybeSingle();
+    body = data?.body ?? null;
+  }
+  if (body === null) return { error: "poemGone" };
+  const { data, error } = await supabase.rpc("compare_with", {
+    p_body: body,
+    p_source: source,
+    p_id: parsed.data.id,
+  });
+  if (error) return { error: error.code === "P0002" ? "textErased" : "failed" };
+  return { lines: data as ComparedLine[] };
+}
+
+/** "These are different poems." The pair is not shown again. */
+export async function dismissRepeat(poemId: string, otherId: string): Promise<RemovalResult> {
+  if (!id.safeParse(poemId).success || !id.safeParse(otherId).success) return refuse("invalid");
+  return asStaff(async (supabase) => {
+    const { error } = await supabase.rpc("dismiss_repeats", {
+      p_poem_id: poemId,
+      p_other_ids: [otherId],
+    });
+    if (error) return refuse("failed");
+    ownDataChanged();
+    return { ok: true, count: 1 };
+  });
+}
+
+/** Both stay readable, but search engines are pointed to the original. */
+export async function markAsCopy(copyId: string, originalId: string): Promise<RemovalResult> {
+  if (!id.safeParse(copyId).success || !id.safeParse(originalId).success) return refuse("invalid");
+  return asStaff(async (supabase) => {
+    const { error } = await supabase.rpc("mark_poem_duplicate", {
+      p_poem_id: copyId,
+      p_canonical_poem_id: originalId,
+    });
+    if (error) return refuse("failed");
+    pingIndexNow(await publicPathsOfPoems(supabase, { id: copyId }));
     publicContentChanged();
     return { ok: true, count: 1 };
   });
