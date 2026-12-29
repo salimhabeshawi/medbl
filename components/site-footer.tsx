@@ -136,7 +136,7 @@ export function SiteFooter({ categories }: { categories: FooterCategory[] }) {
                 </li>
               ))}
               <li>
-                <Link href="/categories" className="transition-colors hover:text-primary">
+                <Link href="/home#categories" className="transition-colors hover:text-primary">
                   {tHubs("allCategories")}
                 </Link>
               </li>

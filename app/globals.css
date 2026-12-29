@@ -27,6 +27,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-verified-poet: var(--verified-poet);
   --color-status-verified: var(--status-verified);
   --color-status-verified-foreground: var(--status-verified-foreground);
   --color-status-verified-ink: var(--status-verified-ink);
@@ -72,6 +73,7 @@
   --accent-foreground: #2E2018;
   --destructive: #8B3A3A;
   --destructive-foreground: #FBF3E6;
+  --verified-poet: #1D9BF0;
   --status-verified: #83B082;
   --status-verified-foreground: #2E2018;
   --status-verified-ink: #3E6942;
@@ -111,6 +113,7 @@
   --accent-foreground: #F7EBDD;
   --destructive: #D06A6A;
   --destructive-foreground: #241914;
+  --verified-poet: #1D9BF0;
   --status-verified: #83B082;
   --status-verified-foreground: #241914;
   --status-verified-ink: #83B082;
@@ -187,6 +190,69 @@ button:disabled {
     transparent 100%
   );
 }
+
+/* Loading states: the real components with every text drawn as a bar and every icon
+   and button as a block (components/skeletonize.tsx). Nothing here knows about a
+   single page, so skeletons follow the pages by themselves. */
+@property --skeleton-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #D9C7AC;
+}
+
+.skeletonize {
+  --skeleton-ink: var(--muted);
+  animation: skeleton-pulse 2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% { --skeleton-ink: color-mix(in oklch, var(--muted), var(--card) 40%); }
+}
+
+.skeletonize :not(.skeleton-keep, .skeleton-keep *) {
+  color: transparent !important;
+}
+
+/* In the base layer, so that the color classes of a readable part still win. */
+@layer base {
+  .skeletonize .skeleton-keep { color: var(--foreground); }
+}
+
+/* A line is also drawn through the children, so the parents of readable parts get none. */
+.skeletonize :not(.skeleton-keep, .skeleton-keep *, :has(.skeleton-keep)) {
+  text-decoration: line-through 0.8em var(--skeleton-ink) !important;
+  text-decoration-skip-ink: none !important;
+}
+
+.skeletonize :not(.skeleton-keep, .skeleton-keep *)::placeholder {
+  color: transparent !important;
+}
+
+.skeletonize :is(svg, [data-slot="badge"], [data-slot="button"], [data-slot="avatar-fallback"]):not(.skeleton-keep, .skeleton-keep *) {
+  border-color: transparent !important;
+  background: var(--skeleton-ink) !important;
+  box-shadow: none !important;
+  /* Buttons fade their colors, which would lag behind the pulse. */
+  transition: none !important;
+}
+
+.skeletonize svg:not(.skeleton-keep *) { border-radius: 0.25rem; }
+
+.skeletonize :is([data-slot="badge"], [data-slot="button"], [data-slot="avatar-fallback"], input, textarea):not(.skeleton-keep, .skeleton-keep *) {
+  text-decoration: none !important;
+}
+
+.skeletonize :is([data-slot="badge"], [data-slot="button"], [data-slot="avatar-fallback"]) > *:not(.skeleton-keep *) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonize { animation: none; }
+}
+
+/* A link that is still waiting for its page. Quick answers never show it. */
+.link-pending { animation: link-pending 150ms 180ms ease-out both; }
+@keyframes link-pending { from { opacity: 0; } }
 
 /* Latin headings in Lora; Amharic glyphs fall back to Noto Sans Ethiopic */
 h1,
@@ -521,6 +587,9 @@ body:has(.marketing-landing) .site-footer-full {
 /* The page is stored signed out. The script in <head> sets this class, so the
    sign-in links never flash for a signed-in reader. */
 .has-session .guest-only { visibility: hidden; }
+/* Holds the account button's place until the session has been read. */
+.session-pending { display: none; }
+.has-session .session-pending { display: block; }
 
 /* The words that a search found. */
 .search-hit { background: color-mix(in oklch, var(--primary), transparent 78%); color: inherit; border-radius: 0.2rem; }

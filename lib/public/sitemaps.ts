@@ -13,7 +13,7 @@ import {
 async function pageEntries(): Promise<SitemapEntry[]> {
   const [{ poems }, letters] = await Promise.all([listPoems({ limit: 1 }), listLetters()]);
   const newest = poems[0]?.created_at ?? null;
-  const lists = ["/home", "/poems", "/poets", "/categories", "/browse", "/browse/most-viewed", "/browse/most-loved"];
+  const lists = ["/home", "/poems", "/poets", "/browse", "/browse/most-viewed", "/browse/most-loved"];
   return [
     { loc: absoluteUrl("/") },
     ...lists.map((path) => ({ loc: absoluteUrl(path), lastmod: newest })),

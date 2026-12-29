@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { PoemListing } from "@/components/poem-listing";
-import { LocalizedCategory, T } from "@/components/i18n/localized";
 import { categoryLabel, listPoems } from "@/lib/public/data";
 import { requireCategory } from "@/lib/public/pages";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { displayTitle, pageTitle, quotedList } from "@/lib/seo/text";
 import { categoryPath, pagePath, parsePage } from "@/lib/seo/urls";
+import { categoryListing } from "./view";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -30,24 +30,5 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const category = await requireCategory((await params).slug);
-  const path = categoryPath(category.slug);
-  const label = <LocalizedCategory nameAm={category.name_am} nameEn={category.name_en} />;
-  return (
-    <PoemListing
-      path={path}
-      name={`${categoryLabel(category)} ግጥሞች`}
-      heading={<>{label} — <T ns="Poems" k="heading" /></>}
-      intro={
-        category.description_am ?? (
-          <T ns="Hubs" k="categoryIntro" values={{ count: category.poem_count }} />
-        )
-      }
-      crumbs={[
-        { name: "መደቦች", href: "/categories", label: <T ns="Nav" k="categories" /> },
-        { name: categoryLabel(category), href: path, label },
-      ]}
-      page={parsePage((await searchParams).page)}
-      query={{ categoryId: category.id }}
-    />
-  );
+  return <PoemListing {...categoryListing(category)} page={parsePage((await searchParams).page)} />;
 }

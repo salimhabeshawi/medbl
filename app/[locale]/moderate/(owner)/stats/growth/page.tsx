@@ -1,5 +1,5 @@
 import { GrowthSection } from "@/components/stats/sections/growth";
-import { ChartGridSkeleton } from "@/components/stats/skeletons";
+import { GrowthSkeleton } from "@/components/stats/skeletons";
 import { StatsBlock } from "@/components/stats/stats-block";
 import { StatsAsOf } from "@/components/stats/stats-status";
 import { statsPage, type StatsPageProps } from "@/lib/stats/page";
@@ -13,7 +13,7 @@ export default async function StatsGrowthPage(props: StatsPageProps) {
   return (
     <>
       <StatsBlock
-        fallback={<ChartGridSkeleton wide={1} count={3} />}
+        fallback={<GrowthSkeleton />}
         load={() =>
           Promise.all([
             statsRpc<SignupsRow[]>("stats_signups_series", buckets),

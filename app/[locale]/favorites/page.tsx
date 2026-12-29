@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
-import { FavoriteRow } from "@/components/favorite-row";
-import { ListSearch } from "@/components/list-search";
 import { getFavoriteCounts } from "@/lib/favorites";
 import { optionList, type ListFilterOption } from "@/lib/filter-options";
-import { ListFilters } from "@/components/list-filters";
-import { BackLink } from "@/components/back-link";
-import { LocalizedEmptyState, T } from "@/components/i18n/localized";
+import { LocalizedEmptyState } from "@/components/i18n/localized";
+import { RememberShape } from "@/components/remembered-shape";
+import { cardOutline } from "@/lib/outline";
+import { displayTitle } from "@/lib/seo/text";
+import { FavoritesFrame, FavoritesList, type FavoriteItem } from "./view";
 
 export const dynamic = "force-dynamic";
 
@@ -142,27 +142,26 @@ export default async function FavoritesPage({
     rows.map((row) => row.poem.id),
   );
 
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <BackLink fallbackHref="/home"><T ns="Favorites" k="back" /></BackLink>
-      <div className="mb-8">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          <T ns="Favorites" k="eyebrow" />
-        </p>
-        <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          <T ns="Favorites" k="title" />
-        </h1>
-        <p className="text-sm leading-7 text-muted-foreground">
-          <T ns="Favorites" k="subtitle" />
-        </p>
-      </div>
-      <div className="mb-8">
-        <ListSearch
-          value={q}
-          placeholderKey={{ ns: "Favorites", k: "searchPlaceholder" }}
-        />
-      </div>
+  const toItem = ({ poem, poet }: FavoriteDisplayRow): FavoriteItem => ({
+    poem: {
+      id: poem.id,
+      title: poem.title,
+      body: poem.body,
+      category: poem.category,
+      categoryAm: poem.categoryAm,
+      categoryEn: poem.categoryEn,
+      tags: poem.tags,
+      poem_number: poem.poem_number,
+      slug: poem.slug,
+      attribution_status: poem.attribution_status,
+    },
+    poet: poet && { name_am: poet.name_am, name_en: poet.name_en },
+    favoriteCount: favoriteCounts.get(poem.id) ?? 0,
+    viewCount: poem.view_count ?? 0,
+  });
 
+  return (
+    <FavoritesFrame q={q}>
       {error ? (
         <LocalizedEmptyState
           ns="Favorites"
@@ -177,33 +176,26 @@ export default async function FavoritesPage({
         />
       ) : (
         <>
-          <ListFilters
-            categoryOptions={categoryOptions}
-            poetOptions={poetOptions}
-            categoryValue={category}
-            poetValue={poet}
+          <RememberShape
+            id="favorites"
+            shape={rows
+              .slice(0, 24)
+              .map(toItem)
+              .map((item) => cardOutline(item, displayTitle(item.poem.title, item.poem.body)))}
           />
-          {filteredRows.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredRows.map((row) => (
-                <FavoriteRow
-                  key={row.poem.id}
-                  poem={row.poem}
-                  poet={row.poet}
-                  favoriteCount={favoriteCounts.get(row.poem.id) ?? 0}
-                  viewCount={row.poem.view_count ?? 0}
-                />
-              ))}
-            </div>
-          ) : (
-            <LocalizedEmptyState
-              ns="Favorites"
-              titleKey="noMatchTitle"
-              descKey="noMatchDesc"
-            />
-          )}
+          <FavoritesList
+            items={filteredRows.map(toItem)}
+            filters={{ categoryOptions, poetOptions, categoryValue: category, poetValue: poet }}
+            empty={
+              <LocalizedEmptyState
+                ns="Favorites"
+                titleKey="noMatchTitle"
+                descKey="noMatchDesc"
+              />
+            }
+          />
         </>
       )}
-    </div>
+    </FavoritesFrame>
   );
 }

@@ -1,16 +1,33 @@
-import { Skeleton } from "@/components/ui/skeleton";
-import { ReportCardSkeleton } from "@/components/page-skeletons";
+"use client";
 
-export default function ModerateReportsLoading() {
+import { LocalizedEmptyState } from "@/components/i18n/localized";
+import { recallShape } from "@/components/remembered-shape";
+import { Blank, LoadingBlock, LoadingView } from "@/components/skeletonize";
+import { useStaff } from "@/components/staff-context";
+import { sampleReport } from "@/lib/sample-shapes";
+import { ReportList, ReportsFrame, type ReportItem } from "./view";
+
+export default function ReportsLoading() {
+  const { openReports: count } = useStaff();
+  const seen = recallShape<ReportItem[]>("open-reports") ?? [];
   return (
-    <div>
-      <Skeleton className="mb-8 h-4 w-28" />
-      <Skeleton className="mb-6 h-8 w-56" />
-      <div className="space-y-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <ReportCardSkeleton key={index} />
-        ))}
-      </div>
-    </div>
+    <LoadingView>
+      <ReportsFrame>
+        {count === null ? (
+          <LoadingBlock />
+        ) : count === 0 ? (
+          <LocalizedEmptyState ns="Moderate" titleKey="noOpenReports" descKey="noOpenReportsDesc" />
+        ) : (
+          <Blank>
+            <ReportList
+              items={Array.from(
+                { length: Math.min(count, 12) },
+                (_, index) => seen[index] ?? { ...sampleReport, id: String(index) },
+              )}
+            />
+          </Blank>
+        )}
+      </ReportsFrame>
+    </LoadingView>
   );
 }

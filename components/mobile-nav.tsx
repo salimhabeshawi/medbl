@@ -22,7 +22,6 @@ import {
   ClipboardList,
   Heart,
   Home,
-  LayoutGrid,
   LogIn,
   LogOut,
   Menu,
@@ -48,7 +47,6 @@ type LinkDef = {
     | "home"
     | "poems"
     | "poets"
-    | "categories"
     | "submit"
     | "favorites"
     | "saved"
@@ -61,7 +59,6 @@ const icons = {
   home: Home,
   poems: BookOpen,
   poets: UsersRound,
-  categories: LayoutGrid,
   submit: Plus,
   favorites: Heart,
   saved: Bookmark,

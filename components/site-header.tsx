@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
@@ -18,7 +19,6 @@ type NavIcon =
   | "home"
   | "poems"
   | "poets"
-  | "categories"
   | "submit"
   | "favorites"
   | "saved"
@@ -57,7 +57,6 @@ export function SiteHeader() {
     { href: "/home", labelKey: "home", icon: "home" },
     { href: "/poems", labelKey: "poems", icon: "poems" },
     { href: "/poets", labelKey: "poets", icon: "poets" },
-    { href: "/categories", labelKey: "categories", icon: "categories" },
     ...(user
       ? [{ href: "/favorites", labelKey: "favorites", icon: "favorites" as const }]
       : []),
@@ -111,6 +110,8 @@ export function SiteHeader() {
             {user ? (
               <UserMenu email={user.email} role={user.role} />
             ) : (
+              <>
+              <Skeleton className="session-pending size-8 rounded-full" />
               <div className="guest-only flex items-center gap-2">
                 <Link
                   href="/login"
@@ -124,6 +125,7 @@ export function SiteHeader() {
                   <Link href="/signup" prefetch={false}><T ns="Nav" k="signup" /></Link>
                 </Button>
               </div>
+              </>
             )}
           </div>
 

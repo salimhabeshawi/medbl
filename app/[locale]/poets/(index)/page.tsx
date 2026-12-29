@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { CardGrid } from "@/components/card-grid";
 import { JsonLd } from "@/components/json-ld";
 import { ListPagination } from "@/components/list-pagination";
 import { listPoets } from "@/lib/public/data";
@@ -8,16 +8,11 @@ import { collectionLd } from "@/lib/seo/json-ld";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { pageTitle } from "@/lib/seo/text";
 import { absoluteUrl, pagePath, parsePage, poetPath } from "@/lib/seo/urls";
-import { getPoetHighlights } from "@/lib/poet-highlights";
-import { UniversalSearch } from "@/components/universal-search";
-import { PoetCard } from "@/components/poet-card";
-import { ListSortSelect, type ListSort } from "@/components/list-sort-select";
-import {
-  LocalizedEmptyState,
-  T,
-} from "@/components/i18n/localized";
-
-const PAGE_SIZE = 12;
+import { listedPoetCards } from "@/components/listed-poet-cards";
+import { POET_SORTS } from "@/lib/list-sorts";
+import type { ListSort } from "@/components/list-sort-select";
+import { LocalizedEmptyState } from "@/components/i18n/localized";
+import { PAGE_SIZE, PoetsFrame } from "./view";
 
 function param(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
@@ -51,15 +46,7 @@ export default async function PoetsPage({ searchParams }: Props) {
   const q = param(params.q).trim();
   const rawSort = param(params.sort);
   const page = parsePage(params.page);
-  const sort: ListSort = [
-    "poems_desc",
-    "poems_asc",
-    "likes_desc",
-    "likes_asc",
-    "views_desc",
-  ].includes(rawSort ?? "")
-    ? (rawSort as ListSort)
-    : "poems_desc";
+  const sort = POET_SORTS.find((option) => option === rawSort) ?? POET_SORTS[0];
   const { poets, total } = await listPoets({
     sort,
     query: q,
@@ -71,11 +58,10 @@ export default async function PoetsPage({ searchParams }: Props) {
   if (page > 1 && poets.length === 0) {
     redirect(pageUrl({ q, page: 1, sort }));
   }
-  const highlights = await getPoetHighlights(poets.map((poet) => poet.id));
   const isPlainList = Object.keys(params).every((key) => key === "page");
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <PoetsFrame>
       {isPlainList ? (
         <JsonLd
           data={collectionLd({
@@ -88,61 +74,8 @@ export default async function PoetsPage({ searchParams }: Props) {
           })}
         />
       ) : null}
-      <Breadcrumbs
-        items={[{ name: "ገጣሚዎች", href: "/poets", label: <T ns="Poets" k="heading" /> }]}
-      />
-      <div className="mb-8">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          <T ns="Poets" k="registry" />
-        </p>
-        <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          <T ns="Poets" k="heading" />
-        </h1>
-        <p className="text-sm leading-7 text-muted-foreground">
-          <T ns="Poets" k="subheading" />
-        </p>
-      </div>
-
-      <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
-        <div className="min-w-0 flex-1">
-          <UniversalSearch
-            mode="poets"
-            defaultValue={q}
-            placeholderKey={{ ns: "Poets", k: "searchPlaceholder" }}
-          />
-        </div>
-        <ListSortSelect
-          value={sort}
-          options={[
-            "poems_desc",
-            "poems_asc",
-            "likes_desc",
-            "likes_asc",
-            "views_desc",
-          ]}
-          heightClassName="h-11"
-          compact
-        />
-      </div>
-
       {poets.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <h2 className="sr-only"><T ns="SearchPage" k="poets" /></h2>
-          {poets.map((poet) => (
-            <PoetCard
-              key={poet.id}
-              poet={{
-                slug: poet.slug,
-                nameAm: poet.name_am,
-                nameEn: poet.name_en,
-                poems: Number(poet.poems_count),
-                likes: Number(poet.likes_count),
-                verified: poet.verified,
-              }}
-              highlight={highlights.get(poet.id)}
-            />
-          ))}
-        </div>
+        <CardGrid title="poets">{await listedPoetCards(poets)}</CardGrid>
       ) : (
         <LocalizedEmptyState
           ns="Poets"
@@ -156,6 +89,6 @@ export default async function PoetsPage({ searchParams }: Props) {
         totalPages={Math.ceil(total / PAGE_SIZE)}
         href={(target) => pageUrl({ q, page: target, sort })}
       />
-    </div>
+    </PoetsFrame>
   );
 }

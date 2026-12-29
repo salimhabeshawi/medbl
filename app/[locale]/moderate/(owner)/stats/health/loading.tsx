@@ -1,5 +1,5 @@
-import { ChartGridSkeleton } from "@/components/stats/skeletons";
+import { HealthSkeleton } from "@/components/stats/skeletons";
 
 export default function StatsLoading() {
-  return <ChartGridSkeleton count={4} />;
+  return <HealthSkeleton />;
 }

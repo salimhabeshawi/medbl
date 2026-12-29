@@ -38,6 +38,9 @@ test("old and wrong addresses reach the one right address in a single step", asy
     expect(response.status(), path).toBe(308);
     expect(new URL(response.headers().location, "http://localhost:3105").pathname, path).toBe(right);
   }
+  const categories = await request.get("/categories", { maxRedirects: 0 });
+  expect(categories.status()).toBe(308);
+  expect(categories.headers().location).toContain("/home#categories");
   const poet = await request.get("/poets/00000000-0000-4000-9000-0000000000f1", { maxRedirects: 0 });
   expect(poet.status()).toBe(308);
   expect(poet.headers().location).toContain("/poets/hailu-mukera");
@@ -159,7 +162,7 @@ test("public pages fit a small phone and log no errors", async ({ browser }) => 
   const context = await browser.newContext({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   const errors = watchErrors(page);
-  for (const path of ["/", "/home", "/poems", address(LONG_TITLE), address(POEM), "/poets/hailu-mukera", "/categories", "/categories/nature", "/browse", encodeURI("/browse/poems/የ"), "/browse/most-loved", "/search?q=" + encodeURIComponent("ግጥም"), "/learn/qine"]) {
+  for (const path of ["/", "/home", "/poems", address(LONG_TITLE), address(POEM), "/poets/hailu-mukera", "/categories/nature", "/browse", encodeURI("/browse/poems/የ"), "/browse/most-loved", "/search?q=" + encodeURIComponent("ግጥም"), "/learn/qine"]) {
     await page.goto(path);
     await expect(page.locator("h1"), path).toHaveCount(1);
     await expectNoSidewaysScroll(page);

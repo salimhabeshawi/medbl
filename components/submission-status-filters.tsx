@@ -1,8 +1,10 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import { useTranslations } from "next-intl";
+import { LoadingSpinner } from "@/components/loading-spinner";
 import { Button } from "./ui/button";
 
 const statuses = ["", "pending", "approved", "rejected"] as const;
@@ -20,6 +22,8 @@ export function SubmissionStatusFilters({
   const router = useRouter();
   const pathname = usePublicPathname();
   const searchParams = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const [chosen, setChosen] = useState(value);
 
   function selectStatus(status: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -27,7 +31,8 @@ export function SubmissionStatusFilters({
     else params.delete("status");
     params.delete("page");
     const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname);
+    setChosen(status);
+    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname));
   }
 
   return (
@@ -42,7 +47,10 @@ export function SubmissionStatusFilters({
           size="sm"
           variant={value === status ? "default" : "outline"}
           onClick={() => selectStatus(status)}
+          disabled={pending}
+          aria-busy={(pending && chosen === status) || undefined}
         >
+          {pending && chosen === status ? <LoadingSpinner /> : null}
           {status === "pending"
             ? t("pending")
             : status === "approved"

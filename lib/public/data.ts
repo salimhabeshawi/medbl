@@ -147,7 +147,9 @@ export const listLetters = cache(async (): Promise<{ poems: Letter[]; poets: Let
   return { poems: of("poems"), poets: of("poets") };
 });
 
-type PoetRelation = { id: string; slug: string; name_am: string; name_en: string | null };
+type PoetRelation = {
+  id: string; slug: string; name_am: string; name_en: string | null; verified?: boolean;
+};
 type CategoryRelation = { id: string; slug: string; name_am: string | null; name_en: string | null };
 
 /** The last letter of a line, filed under the first form of that letter. */
@@ -191,7 +193,7 @@ export type PublicPoem = PoemRef & {
 };
 
 const POEM_COLUMNS =
-  "id, poem_number, slug, title, body, tags, attribution_status, source, view_count, created_at, updated_at, canonical_poem_id, poets(id, slug, name_am, name_en), categories(id, slug, name_am, name_en)";
+  "id, poem_number, slug, title, body, tags, attribution_status, source, view_count, created_at, updated_at, canonical_poem_id, poets(id, slug, name_am, name_en, verified), categories(id, slug, name_am, name_en)";
 
 /** A published poem by number, or by the database id of an old link. */
 export const getPoem = cache(async (key: number | string): Promise<PublicPoem | null> => {

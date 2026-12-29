@@ -1,5 +1,5 @@
 import { KpiSection, TrendsSection } from "@/components/stats/sections/overview";
-import { ChartCardSkeleton, KpiGridSkeleton } from "@/components/stats/skeletons";
+import { KpiSkeleton, TrendsSkeleton } from "@/components/stats/skeletons";
 import { StatsBlock } from "@/components/stats/stats-block";
 import { StatsAsOf } from "@/components/stats/stats-status";
 import { buildInsights } from "@/lib/stats/insights";
@@ -34,7 +34,7 @@ export default async function StatsOverviewPage(props: StatsPageProps) {
   return (
     <>
       <StatsBlock
-        fallback={<KpiGridSkeleton />}
+        fallback={<KpiSkeleton />}
         load={() =>
           Promise.all([
             series,
@@ -80,7 +80,7 @@ export default async function StatsOverviewPage(props: StatsPageProps) {
       />
       <div className="mt-4">
         <StatsBlock
-          fallback={<ChartCardSkeleton />}
+          fallback={<TrendsSkeleton />}
           load={() => series}
           render={([activity, signups, submissions]) => (
             <TrendsSection series={{ activity, signups, submissions }} granularity={range.granularity} />

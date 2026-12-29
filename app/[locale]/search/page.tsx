@@ -14,6 +14,7 @@ import { MAX_RESULTS, searchEverything } from "@/lib/public/search";
 import { publicMetadata } from "@/lib/seo/metadata";
 import { displayTitle, pageTitle } from "@/lib/seo/text";
 import { categoryPath, parsePage, poemPath, poetPath } from "@/lib/seo/urls";
+import { SearchFrame } from "./view";
 
 const PAGE_SIZE = 20;
 const MAX_PAGE = MAX_RESULTS / PAGE_SIZE;
@@ -50,13 +51,7 @@ export default async function SearchPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-        <T ns="SearchPage" k="title" />
-      </h1>
-      <p className="mb-6 text-sm leading-7 text-muted-foreground">
-        <T ns="SearchPage" k="intro" />
-      </p>
+    <SearchFrame>
       <SearchForm key={query} defaultValue={query} />
 
       {!result.ok ? (
@@ -149,6 +144,6 @@ export default async function SearchPage({
           ) : null}
         </>
       )}
-    </div>
+    </SearchFrame>
   );
 }

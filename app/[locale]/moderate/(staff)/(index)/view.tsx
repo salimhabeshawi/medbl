@@ -1,46 +1,24 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
 import { ArrowRight, FileCheck2, Flag } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { CategoryManager } from "@/components/category-manager";
 import { BackLink } from "@/components/back-link";
-import type { CategoryRecord } from "@/components/category-manager";
-import { SuperAdminGlance } from "@/components/super-admin-glance";
-import { getCurrentRole } from "@/lib/auth/roles";
+import { CategoryManager, type CategoryRecord } from "@/components/category-manager";
 import { T } from "@/components/i18n/localized";
+import { LinkPending } from "@/components/link-pending";
+import { Card, CardContent } from "@/components/ui/card";
 
-export const metadata = { title: "Moderation" };
-
-async function count(
-  query: PromiseLike<{ count: number | null; error: unknown }>,
-) {
-  const result = await query;
-  return result.error ? null : (result.count ?? 0);
-}
-
-export default async function ModerateOverviewPage() {
-  const supabase = await createClient();
-
-  const [role, pendingSubmissions, openReports] = await Promise.all([
-    getCurrentRole(),
-    count(
-      supabase
-        .from("poem_submissions")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending"),
-    ),
-    count(
-      supabase
-        .from("reports")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "open"),
-    ),
-  ]);
-  const { data: categoryRows } = await supabase
-    .from("categories")
-    .select("id, name_am, name_en, slug, description_am")
-    .order("name_en");
-
+/** The staff overview, shared by the page and its loading state. */
+export function OverviewView({
+  pendingSubmissions,
+  openReports,
+  categories,
+  glance,
+}: {
+  pendingSubmissions: number | null;
+  openReports: number | null;
+  categories: CategoryRecord[];
+  /** The super admin's figures. */
+  glance: React.ReactNode;
+}) {
   const cards = [
     {
       href: "/moderate/submissions",
@@ -62,15 +40,11 @@ export default async function ModerateOverviewPage() {
       <h2 className="mb-6 font-serif text-2xl font-semibold">
         <T ns="Moderate" k="overview" />
       </h2>
-      {role === "super_admin" ? (
-        <SuperAdminGlance
-          pendingSubmissions={pendingSubmissions}
-          openReports={openReports}
-        />
-      ) : null}
+      {glance}
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((card) => (
-          <Link key={card.href} href={card.href}>
+          <Link key={card.href} href={card.href} className="relative">
+            <LinkPending />
             <Card className="content-card h-full border-primary/15">
               <CardContent className="p-6">
                 <div className="mb-5 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -95,7 +69,7 @@ export default async function ModerateOverviewPage() {
           </Link>
         ))}
       </div>
-      <CategoryManager categories={(categoryRows ?? []) as CategoryRecord[]} />
+      <CategoryManager categories={categories} />
     </div>
   );
 }

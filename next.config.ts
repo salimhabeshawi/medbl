@@ -111,6 +111,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/og/**": ["./app/fonts/*.ttf", "./public/brand/medbl-mark-color-512.png"],
   },
+  async redirects() {
+    // The categories are a section of the home page, not a page of their own.
+    return [{ source: "/categories", destination: "/home#categories", permanent: true }];
+  },
   async headers() {
     return [
       {

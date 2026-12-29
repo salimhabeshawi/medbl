@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
-import { SubmissionReview, type SimilarPoem } from "@/components/submission-review";
+import type { SimilarPoem } from "@/components/submission-review";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BackLink } from "@/components/back-link";
+import { RememberShape } from "@/components/remembered-shape";
 import type { CategorySelectRecord } from "@/components/category-select";
 import { AlertTriangle } from "lucide-react";
 import { LocalizedEmptyState, T } from "@/components/i18n/localized";
+import { outlineOf } from "@/lib/outline";
+import { QueueFrame, ReviewList, type ReviewItem } from "./view";
 
 export const metadata = { title: "Moderation — submissions" };
 
@@ -27,17 +29,13 @@ export default async function ModerateSubmissionsPage() {
 
   if (error) {
     return (
-      <div>
-        <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
-        <h2 className="mb-6 font-serif text-2xl font-semibold">
-          <T ns="Moderate" k="pendingHeading" />
-        </h2>
+      <QueueFrame>
         <Alert variant="destructive">
           <AlertTriangle aria-hidden="true" />
           <AlertTitle><T ns="Moderate" k="loadSubmissionsError" /></AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
-      </div>
+      </QueueFrame>
     );
   }
 
@@ -73,45 +71,35 @@ export default async function ModerateSubmissionsPage() {
     submissions.map((s, i) => [s.id, (similarResults[i].data ?? []) as SimilarPoem[]]),
   );
 
+  const reviews = submissions.map((sub): ReviewItem => {
+    const poet = firstRelation<{ name_am: string; name_en: string }>(sub.poets);
+    return {
+      id: sub.id,
+      title: sub.title,
+      body: sub.body,
+      source: sub.source,
+      categoryId: sub.category_id,
+      tags: Array.isArray(sub.tags) ? sub.tags : null,
+      poetId: sub.poet_id,
+      poetName: poet ? (poet.name_am ?? poet.name_en ?? null) : null,
+      proposal: sub.proposed_poet_name_am
+        ? {
+            nameAm: sub.proposed_poet_name_am,
+            nameEn: sub.proposed_poet_name_en,
+            bio: sub.proposed_poet_bio,
+          }
+        : null,
+      matches: matchesBySubmission.get(sub.id) ?? [],
+      similarPoems: similarBySubmission.get(sub.id) ?? [],
+      createdAt: sub.created_at,
+    };
+  });
+
   return (
-    <div>
-      <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
-      <h2 className="mb-6 font-serif text-2xl font-semibold">
-        <T ns="Moderate" k="pendingSubmissions" values={{ count: submissions.length }} />
-      </h2>
-      {submissions.length > 0 ? (
-        <ul className="flex flex-col gap-4 sm:gap-5">
-          {submissions.map((sub) => {
-            const poet = firstRelation<{ name_am: string; name_en: string }>(
-              sub.poets,
-            );
-            const proposal = sub.proposed_poet_name_am
-              ? {
-                  nameAm: sub.proposed_poet_name_am,
-                  nameEn: sub.proposed_poet_name_en,
-                  bio: sub.proposed_poet_bio,
-                }
-              : null;
-            return (
-              <SubmissionReview
-                key={sub.id}
-                id={sub.id}
-                title={sub.title}
-                body={sub.body}
-                source={sub.source}
-                categoryId={sub.category_id}
-                tags={Array.isArray(sub.tags) ? sub.tags : null}
-                poetId={sub.poet_id}
-                poetName={poet ? (poet.name_am ?? poet.name_en ?? null) : null}
-                proposal={proposal}
-                matches={matchesBySubmission.get(sub.id) ?? []}
-                similarPoems={similarBySubmission.get(sub.id) ?? []}
-                createdAt={sub.created_at}
-                categories={categories}
-              />
-            );
-          })}
-        </ul>
+    <QueueFrame count={reviews.length}>
+      <RememberShape id="review-queue" shape={outlineOf(reviews.slice(0, 5))} />
+      {reviews.length > 0 ? (
+        <ReviewList items={reviews} categories={categories} />
       ) : (
         <LocalizedEmptyState
           ns="Moderate"
@@ -119,6 +107,6 @@ export default async function ModerateSubmissionsPage() {
           descKey="queueClearDesc"
         />
       )}
-    </div>
+    </QueueFrame>
   );
 }

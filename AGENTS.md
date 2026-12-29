@@ -191,6 +191,9 @@ Registry of poets. A poet row can originate from three paths:
   a Gregorian year even though the UI collects and displays it as an Ethiopian
   year via the EC+8/GC-8 approximation)
 - `verified` (bool) — only set true by a moderator/admin action
+  Shown as `VerifiedBadge`, a blue star with a tick after the poet's name (cards,
+  poet page, poem page), never as a text tag. The "verified" tag on poems is about
+  attribution and is separate.
 - `created_by` (user id, nullable)
 - `created_at`
 - GIN trigram indexes on `name_am` and `name_en` for fuzzy matching
@@ -500,15 +503,17 @@ browse/search. Moderators, from a report card, can:
 - `/search` — full search results (noindex): poems with the matching lines, then poets
   and categories. Every search box suggests while typing through
   `useSuggestions()` and `GET /api/suggest`; never add a second search path.
-- `/categories`, `/categories/[slug]` — all categories and one category's poems.
+- `/categories/[slug]` — one category's poems. There is no page of all categories: they
+  are a section of `/home`, and `/categories` redirects there (308, `next.config.ts`).
 - `/browse` — index of poems and poets by first fidel (`/browse/poems/[letter]`,
   `/browse/poets/[letter]`), of lines by last letter (`/browse/endings/[letter]`, the
   exact syllable, noindex), plus `/browse/most-viewed` and `/browse/most-loved`.
 - `/learn/[slug]` — articles from `lib/content/articles.ts`. Drafts are noindex and
   linked from nowhere (`docs/seo-content-todo.md`).
-- `/home` — app home: "Discover by alphabet" (`AlphabetIndex`: poems and poets by first
-  letter, lines by last letter), featured poets (`get_featured_poets`), featured poems
-  (`get_featured_poems`), recent poems, category browsing, and favorite counts.
+- `/home` — app home, in this order: search, recent poems, featured poems
+  (`get_featured_poems`), "Discover by alphabet" (`AlphabetIndex`: poems and poets by
+  first letter, lines by last letter), all categories (`#categories`), and featured poets
+  (`get_featured_poets`).
 - `/poems`, `/poems/[number]/[slug]` — poem browse and detail. The poem page hosts
   favorite toggle, report dialog, and the disputed tag when applicable. Old
   `/poems/<uuid>` and `/poems/<number>` addresses redirect (308).
@@ -592,6 +597,39 @@ Category administration lives on `/moderate`.
   `docs/seo-playbook.md`.
 - `CANONICAL_HOST_REDIRECT=1` only after `medbl.et` is the primary domain in Vercel
   (playbook, step 1), otherwise the redirects loop.
+
+## Loading states (follow for every page and feature)
+
+A skeleton shows exactly what is coming: the same components, as many of them, with
+text as long. It is never a drawing of a page, and never a number of cards someone made up.
+
+- **How:** the page's markup lives in `view.tsx`. `page.tsx` renders it with data,
+  `loading.tsx` renders the same view inside `<LoadingView>`
+  (`components/skeletonize.tsx`). `<Blank>` turns what is inside into grey shapes with
+  CSS (`.skeletonize`), and `outlineOf()` / `cardOutline()` (`lib/outline.ts`) replace
+  words with letters of the same width. Headings and toolbars that do not depend on
+  data stay outside `<Blank>` or get the class `skeleton-keep`.
+- **Public lists:** `loading.tsx` is an async component that makes the same stored
+  `lib/public/` calls as the page's first view, so it costs nothing extra.
+  `ListSkeleton` picks the number of cards from the total, `?page`, and `?category`.
+- **Pages with params:** `loading.tsx` receives none, so the layout builds the skeleton
+  and passes it down with `<SkeletonSlot>`; `loading.tsx` only exports `LayoutSkeleton`.
+- **Personal and staff lists:** the count comes from the session (`countFavorites()`)
+  or the staff layout (`useStaff()`), and the shapes from the last visit in this tab
+  (`RememberShape` / `recallShape`: outlines only, in memory, dropped on sign-out).
+- **Stored pages** (`force-static`) use `StoredPageLoading` / `StoredLayoutSkeleton`:
+  their HTML arrives complete, and placeholder letters must never be in it.
+- **A `loading.tsx` also covers every route below it.** Where a page has subpages, put it
+  with its `loading.tsx` in an `(index)` group, or a poem would first look like the list.
+- **When nobody can know what is coming** (search results, a tag, a first visit), show
+  the known heading and `<LoadingBlock />`, the spinner. A list known to be empty shows
+  its real empty state.
+- **Actions:** a button or select disables itself and shows `<LoadingSpinner />`. A
+  filter, order, or page change keeps the old list visible and spins in the control.
+  Links to pages use `<LinkPending />`, which appears only when the answer is slow.
+- In a loading state nothing may fetch, track, or load scripts (`useIsLoadingView()`),
+  repeat structured data (`<NotWhileLoading>`), or add a second `h1` (`<PageTitle>`).
+- `ChartFrame` draws its own ghost while loading, as high as the chart last was.
 
 ## Offline and saved poems
 
@@ -1118,6 +1156,11 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      `20261229000000_line_endings.sql`; until it is applied the last-letter tab is
      hidden. New Amharic texts in `Home` and `Hubs` need review by a native speaker — done
 
+  49. Loading states that are the pages themselves ("Loading states"), spinners in every
+     filter, order, and card link, one row for search, category, and order on `/poems` and
+     `/poets` (`components/list-toolbar.tsx`; the submit button sits beside the heading),
+     and categories only as a section of `/home` — done
+
 ## Stats dashboard rules
 
 - d3 computes, React renders. Install single d3 modules only (`d3-scale`,
@@ -1161,13 +1204,13 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
   the reference implementation. Do NOT add this to purely client-side,
   instantaneous interactions that never touch the network (opening a menu
   or dialog, toggling a disclosure, local form validation).
-- Any new page or section that fetches data must include a matching skeleton
-  loading state, following the `/poems` pattern.
+- **Every feature that loads or waits ships its loading state in the same change**: a
+  skeleton for content that is on its way, a spinner for an action that is running.
+  Follow "Loading states" below. A feature without them is not finished.
 - Any new back button must use the shared dynamic back-navigation component
   rather than a hardcoded route.
-- Whenever a UI layout changes on a page or section with a loading skeleton,
-  update the matching skeleton in the same change; skeleton accuracy is part
-  of done, not a separate or later task.
+- Never draw a skeleton by hand. It is the page's own view, so a changed layout
+  changes its skeleton by itself; check that it still does.
 - Keep this file in sync with reality at the end of every feature step
   — update the relevant section(s) above rather than appending a change
   log at the bottom.

@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toCsv, type TableColumn, type TableRow } from "@/lib/stats/csv";
 import { cn } from "cn";
-import { ChartGhost } from "../skeletons";
+import { useIsLoadingView } from "@/components/skeletonize";
+import { ChartGhost } from "./chart-ghost";
 
 /** One data source for both the accessible table and the CSV file. */
 export type ChartTable = { name: string; columns: TableColumn[]; rows: TableRow[] };
@@ -23,13 +24,16 @@ function download({ name, columns, rows }: ChartTable) {
   URL.revokeObjectURL(url);
 }
 
+/** Heights of the charts drawn in this visit, so that their ghosts are as high. */
+const drawnHeights = new Map<string, number>();
+
 /** Card around every chart: title, explanation, table view, CSV, empty state. */
 export function ChartFrame({
   title,
   subtitle,
   info,
   table,
-  empty = false,
+  empty: hasNoData = false,
   emptyMessage,
   controls,
   className,
@@ -50,6 +54,14 @@ export function ChartFrame({
   const [asTable, setAsTable] = useState(false);
   const [near, setNear] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const chart = useRef<HTMLDivElement>(null);
+  // While loading, "no data" only means "no data yet".
+  const loading = useIsLoadingView();
+  const empty = hasNoData && !loading;
+
+  useEffect(() => {
+    if (chart.current) drawnHeights.set(table.name, chart.current.offsetHeight);
+  });
 
   // Charts below the fold are drawn when they come close to the viewport.
   useEffect(() => {
@@ -145,10 +157,10 @@ export function ChartFrame({
               </tbody>
             </table>
           </div>
-        ) : near ? (
-          children
+        ) : near && !loading ? (
+          <div ref={chart}>{children}</div>
         ) : (
-          <ChartGhost />
+          <ChartGhost height={drawnHeights.get(table.name)} />
         )}
       </CardContent>
     </Card>

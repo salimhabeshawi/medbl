@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { usePublicPathname } from "@/components/use-public-pathname";
+import { forgetShapes } from "@/components/remembered-shape";
 import type { UserRole } from "@/lib/roles";
 import { SESSION_COOKIE } from "@/lib/session-hint";
 
@@ -21,6 +22,8 @@ type SessionContextValue = {
   /** Changes whenever the session is read again. Use as a key. */
   version: number;
   isFavorite: (poemId: string) => boolean;
+  /** How many poems the reader likes. */
+  countFavorites: () => number;
   setFavorite: (poemId: string, favorited: boolean) => void;
   setModerationDot: (dot: boolean) => void;
 };
@@ -29,6 +32,7 @@ const SessionContext = createContext<SessionContextValue>({
   user: null,
   version: 0,
   isFavorite: () => false,
+  countFavorites: () => 0,
   setFavorite: () => {},
   setModerationDot: () => {},
 });
@@ -55,6 +59,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const signedIn = hasSessionCookie();
     const hint = (on: boolean) =>
       document.documentElement.classList.toggle("has-session", on);
+    // Another reader may be next: nothing of the last one stays.
+    if (!signedIn) forgetShapes();
     // Signing in and out are in-app navigations, so look again on each one.
     if (signedIn === known.current) return;
     known.current = signedIn;
@@ -88,6 +94,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   const isFavorite = useCallback((id: string) => favorites.current.has(id), []);
+  const countFavorites = useCallback(() => favorites.current.size, []);
   const setFavorite = useCallback((id: string, favorited: boolean) => {
     if (favorited) favorites.current.add(id);
     else favorites.current.delete(id);
@@ -101,8 +108,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ...state, isFavorite, setFavorite, setModerationDot }),
-    [state, isFavorite, setFavorite, setModerationDot],
+    () => ({ ...state, isFavorite, countFavorites, setFavorite, setModerationDot }),
+    [state, isFavorite, countFavorites, setFavorite, setModerationDot],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

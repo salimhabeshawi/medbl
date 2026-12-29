@@ -147,7 +147,7 @@ test("quoted lists read naturally", () => {
 });
 
 test("articles link only to pages that exist, and drafts stay unlisted", () => {
-  const known = /^\/(?:poems|poets|categories|browse(?:\/most-loved|\/most-viewed)?|search|submit|signup|terms)$/;
+  const known = /^\/(?:home#categories|poems|poets|browse(?:\/most-loved|\/most-viewed)?|search|submit|signup|terms)$/;
   for (const article of ARTICLES) {
     assert.ok(length(article.description) >= 70 && length(article.description) <= 160, article.slug);
     const parts = article.blocks.flatMap((block) => ("p" in block ? block.p : "ul" in block ? block.ul.flat() : []));

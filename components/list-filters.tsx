@@ -1,8 +1,10 @@
 "use client";
 
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import { SlidersHorizontal, X } from "lucide-react";
+import { LoadingSpinner } from "@/components/loading-spinner";
 import { Button } from "./ui/button";
 import {
   Select,
@@ -70,6 +72,7 @@ export function ListFilters({
   const router = useRouter();
   const pathname = usePublicPathname();
   const searchParams = useSearchParams();
+  const [pending, startTransition] = useTransition();
 
   const hasActiveFilter = Boolean(categoryValue || poetValue);
   // A value coming from the URL still renders its select even if the option
@@ -83,7 +86,7 @@ export function ListFilters({
   // the favorites search `q`, ...) survive a filter change.
   function pushParams(params: URLSearchParams) {
     const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname);
+    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname));
   }
 
   function applyFilter(key: "category" | "poet", value: string) {
@@ -108,7 +111,7 @@ export function ListFilters({
       <Sheet>
         <SheetTrigger asChild>
           <Button type="button" variant="outline" size="sm" className="gap-2">
-            <SlidersHorizontal className="size-4" />
+            {pending ? <LoadingSpinner /> : <SlidersHorizontal className="size-4" />}
             {tFilters("filtersAndSort")}
             {hasActiveFilter ? (
               <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
@@ -119,7 +122,10 @@ export function ListFilters({
         </SheetTrigger>
         <SheetContent side="right" className="w-full sm:max-w-sm">
           <SheetHeader>
-            <SheetTitle>{tFilters("filtersAndSort")}</SheetTitle>
+            <SheetTitle className="flex items-center gap-2">
+              {tFilters("filtersAndSort")}
+              {pending ? <LoadingSpinner className="size-4 text-primary" /> : null}
+            </SheetTitle>
             <SheetDescription>
               {tFilters("filtersAndSortDescription")}
             </SheetDescription>
@@ -131,6 +137,7 @@ export function ListFilters({
                 <Select
                   value={categoryValue || ALL}
                   onValueChange={(value) => applyFilter("category", value)}
+                  disabled={pending}
                 >
                   <SelectTrigger
                     className="h-10 w-full"
@@ -162,6 +169,7 @@ export function ListFilters({
                 <Select
                   value={poetValue || ALL}
                   onValueChange={(value) => applyFilter("poet", value)}
+                  disabled={pending}
                 >
                   <SelectTrigger
                     className="h-10 w-full"
@@ -191,9 +199,10 @@ export function ListFilters({
                 variant="ghost"
                 size="sm"
                 onClick={clearFilters}
+                disabled={pending}
                 className="self-start sm:self-end"
               >
-                <X className="size-4" /> {tFilters("clearFilters")}
+                {pending ? <LoadingSpinner /> : <X className="size-4" />} {tFilters("clearFilters")}
               </Button>
             ) : null}
             {sortValue && sortOptions ? (
