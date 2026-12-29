@@ -7,6 +7,7 @@ import { CardGrid } from "@/components/card-grid";
 import { PoemBody } from "@/components/poem-body";
 import { PoemCard } from "@/components/poem-card";
 import { PoemHeart, PoemReaderProvider, PoemReport } from "@/components/poem-reader";
+import { PoemStaffMenu } from "@/components/poem-staff-menu";
 import { PoemViewCount } from "@/components/poem-view-count";
 import { PoemViewTracker } from "@/components/poem-view-tracker";
 import { ReadingToolbar } from "@/components/manuscript/reading-toolbar";
@@ -114,6 +115,8 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
               <PoemHeart {...shared} favoriteCount={favoriteCount} />
             </div>
           </div>
+
+          <PoemStaffMenu poemId={poem.id} />
 
           <div className="flex flex-wrap gap-2">
             <AttributionBadge status={poem.attributionStatus} />

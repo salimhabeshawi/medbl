@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SignupForm } from "@/components/signup-form";
 import { BackLink } from "@/components/back-link";
 import { T } from "@/components/i18n/localized";
+import { AddressNotice } from "@/components/action-error";
 import { PageTitle } from "@/components/skeletonize";
 
 /** Shared by the page and its loading state. */
@@ -17,11 +18,7 @@ export function SignupView({ error, next }: { error?: string; next?: string }) {
           <CardContent className="p-8">
             <PageTitle className="mb-6 text-2xl font-bold"><T ns="Auth" k="signupTitle" /></PageTitle>
 
-            {error ? (
-              <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
+            <AddressNotice code={error} tone="error" />
 
             <GoogleAuthButton
               next={next}

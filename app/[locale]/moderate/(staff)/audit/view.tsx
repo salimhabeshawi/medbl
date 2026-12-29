@@ -1,17 +1,36 @@
 import { BackLink } from "@/components/back-link";
 import { LocalizedDate, T } from "@/components/i18n/localized";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
 export type AuditRow = {
   id: string;
   occurred_at: string;
-  actor_id: string | null;
+  actor_name: string | null;
+  actor_role: string | null;
   table_name: string;
   operation: string;
-  row_id: string | null;
   changed_columns: string[] | null;
+  /** The title or name of what was changed. */
+  subject: string | null;
+  total_count: number;
 };
+
+export const PAGE_SIZE = 50;
+
+/** What happened, in words. Unknown combinations fall back to "changed". */
+function actionKey({ table_name, operation, changed_columns }: AuditRow): string {
+  const changed = new Set(changed_columns ?? []);
+  if (table_name === "profiles") {
+    if (changed.has("role")) return "didRole";
+    if (changed.has("banned_at")) return "didBan";
+  }
+  if (table_name === "poets" && changed.has("verified")) return "didVerify";
+  if (operation === "UPDATE" && changed.has("status")) return "didReview";
+  if (operation === "UPDATE" && changed.has("attribution_status")) return "didAttribution";
+  return operation === "INSERT" ? "didAdd" : operation === "DELETE" ? "didRemove" : "didChange";
+}
+
+const KINDS = new Set(["poems", "poem_submissions", "poets", "categories", "reports", "profiles"]);
 
 /** Heading of the audit log, shared by the page and its loading state. */
 export function AuditFrame({ children }: { children: React.ReactNode }) {
@@ -40,24 +59,26 @@ export function AuditList({ rows }: { rows: AuditRow[] }) {
           <Card className="border-border bg-card shadow-none">
             <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{row.table_name}</Badge>
-                  <Badge
-                    variant={
-                      row.operation === "DELETE"
-                        ? "destructive"
-                        : row.operation === "INSERT"
-                          ? "default"
-                          : "secondary"
-                    }
-                  >
-                    {row.operation}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {row.changed_columns?.length
-                    ? row.changed_columns.join(", ")
-                    : "—"}
+                <p className="text-sm break-words">
+                  <span className="font-medium">
+                    {row.actor_name ?? (
+                      <T
+                        ns="Audit"
+                        k={
+                          row.actor_role === null
+                            ? "system"
+                            : row.actor_role === "member"
+                              ? "someMember"
+                              : "someModerator"
+                        }
+                      />
+                    )}
+                  </span>
+                  <span className="text-muted-foreground"> · <T ns="Audit" k={actionKey(row)} /></span>
+                </p>
+                <p className="text-xs break-words text-muted-foreground">
+                  <T ns="Audit" k={KINDS.has(row.table_name) ? `kind_${row.table_name}` : "kind_other"} />
+                  {row.subject ? <>: {row.subject}</> : null}
                 </p>
               </div>
               <p className="shrink-0 text-xs text-muted-foreground tabular-nums">

@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { recallShape } from "@/components/remembered-shape";
 import { Blank, LoadingBlock, LoadingView } from "@/components/skeletonize";
+import { ResendSubmission } from "@/components/resend-submission";
 import { SubmissionActions } from "@/components/submission-actions";
 import {
   SubmissionCard,
@@ -41,6 +42,11 @@ function Items() {
               item={item}
               actions={
                 <SubmissionActions submission={{ id: item.id, isOwnPoem: false }} categories={[]} />
+              }
+              resend={
+                item.status === "rejected" ? (
+                  <ResendSubmission submission={{ id: item.id, isOwnPoem: false }} categories={[]} />
+                ) : null
               }
             />
           </div>

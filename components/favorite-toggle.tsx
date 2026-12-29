@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useErrorText } from "@/components/action-error";
 import { useRef, useState } from "react";
 import { toggleFavorite } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -36,7 +38,8 @@ export function FavoriteToggle({
   const inFlight = useRef(false);
   const { setFavorite } = useSession();
   const tPoems = useTranslations("Poems");
-  const tCommon = useTranslations("Common");
+  const errorText = useErrorText();
+  const router = useRouter();
 
   async function handleClick() {
     if (inFlight.current) return;
@@ -63,7 +66,7 @@ export function FavoriteToggle({
     const result = await toggleFavorite(poemId).catch(() => ({
       favorited: prevFavorited,
       favoriteCount: undefined,
-      error: tCommon("connectionError"),
+      error: "connection" as const,
     }));
 
     inFlight.current = false;
@@ -73,8 +76,11 @@ export function FavoriteToggle({
       // Revert to the state before the click.
       setFavorited(prevFavorited);
       setFavoriteCount(prevCount);
-      setError(result.error);
-      toast.error(result.error);
+      const text = errorText(result.error);
+      setError(text);
+      toast.error(text);
+      // The poem was removed while this page was open.
+      if (result.error === "poemGone") router.refresh();
       return;
     }
 

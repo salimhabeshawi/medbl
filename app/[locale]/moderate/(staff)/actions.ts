@@ -2,15 +2,26 @@
 
 import { z } from "zod";
 import { getCurrentUserWithRole, isModerator } from "@/lib/moderation";
+import type { FormState } from "@/app/actions";
+import type { CategorySelectRecord } from "@/components/category-select";
+import { firstIssue, rateLimitError, type ActionError } from "@/lib/action-errors";
+import { currentEcYear, ecToGc } from "@/lib/calendar";
+import { mapDbError } from "@/lib/errors";
 import { LIMITS } from "@/lib/limits";
 import { publicPathsOfPoems } from "@/lib/public/paths";
 import { publicContentChanged } from "@/lib/public/revalidate";
 import { checkRateLimit } from "@/lib/rate-limit";
-import type { RemovalError, RemovalResult } from "@/lib/removal";
+import { firstRelation } from "@/lib/relations";
+import type { EditablePoem, RemovalError, RemovalResult } from "@/lib/removal";
 import { pingIndexNow } from "@/lib/seo/indexnow";
-import { isUuid } from "@/lib/seo/urls";
+import { isUuid, poetPath } from "@/lib/seo/urls";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeText } from "@/lib/validation";
+import {
+  normalizeText,
+  parseAndNormalizeTags,
+  poemSubmissionSchema,
+  poetProfileSchema,
+} from "@/lib/validation";
 
 const id = z.string().refine(isUuid);
 const reason = z
@@ -41,27 +52,19 @@ async function asStaff(run: (supabase: Client) => Promise<RemovalResult>): Promi
   return run(supabase);
 }
 
-const removal = z.object({ reportId: id, reason, hideTitle: z.boolean() });
+const removal = z.object({ poemId: id, reason, hideTitle: z.boolean() });
 
-/** Takes a reported, disputed poem down. It can be restored for 30 days. */
-export async function removeReportedPoem(input: z.input<typeof removal>): Promise<RemovalResult> {
+/** Takes a poem down. It can be restored for 30 days. */
+export async function removePoem(input: z.input<typeof removal>): Promise<RemovalResult> {
   const parsed = removal.safeParse(input);
   if (!parsed.success) return refuse("invalid");
+  const { poemId, hideTitle } = parsed.data;
   return asStaff(async (supabase) => {
-    const { data: report } = await supabase
-      .from("reports")
-      .select("poem_id, status, poems(attribution_status)")
-      .eq("id", parsed.data.reportId)
-      .maybeSingle();
-    const poem = Array.isArray(report?.poems) ? report.poems[0] : report?.poems;
-    if (!report || !poem) return refuse("notFound");
-    // Only an open report on a poem already marked disputed leads here.
-    if (report.status !== "open" || poem.attribution_status !== "disputed") return refuse("invalid");
-    const paths = await publicPathsOfPoems(supabase, { id: report.poem_id });
+    const paths = await publicPathsOfPoems(supabase, { id: poemId });
     const { error } = await supabase.rpc("remove_poem", {
-      p_poem_id: report.poem_id,
+      p_poem_id: poemId,
       p_reason: parsed.data.reason,
-      p_hide_title: parsed.data.hideTitle,
+      p_hide_title: hideTitle,
     });
     if (error) return refuse(errorOf(error));
     pingIndexNow(paths);
@@ -127,5 +130,194 @@ export async function unbanMember(input: z.input<typeof unban>): Promise<Removal
     if (restorePoems) pingIndexNow(await publicPathsOfPoems(supabase, { submittedBy: userId }));
     publicContentChanged();
     return { ok: true, count: Number(data ?? 0) };
+  });
+}
+
+const memberPoems = z.object({ userId: id, reason });
+
+/** Removes the poems of someone who is already banned. */
+export async function removeMemberPoems(input: z.input<typeof memberPoems>): Promise<RemovalResult> {
+  const parsed = memberPoems.safeParse(input);
+  if (!parsed.success) return refuse("invalid");
+  return asStaff(async (supabase) => {
+    const paths = await publicPathsOfPoems(supabase, { submittedBy: parsed.data.userId });
+    const { data, error } = await supabase.rpc("remove_member_poems", {
+      p_user_id: parsed.data.userId,
+      p_reason: parsed.data.reason,
+    });
+    if (error) return refuse(errorOf(error));
+    if (paths.length > 0) pingIndexNow(paths);
+    publicContentChanged();
+    return { ok: true, count: Number(data ?? 0) };
+  });
+}
+
+// ---- Published poems
+
+/** The poem as stored. The public page shows a poem without a title differently. */
+export async function loadPoemForEdit(
+  poemId: string,
+): Promise<{ poem: EditablePoem; categories: CategorySelectRecord[] } | null> {
+  if (!id.safeParse(poemId).success) return null;
+  const user = await getCurrentUserWithRole();
+  if (!user || !isModerator(user.role)) return null;
+  const supabase = await createClient();
+  const [{ data: poem }, { data: categories }] = await Promise.all([
+    supabase
+      .from("poems")
+      .select("id, title, body, category_id, tags, source, attribution_status, poets(id, name_am, name_en)")
+      .eq("id", poemId)
+      .maybeSingle(),
+    supabase.from("categories").select("id, name_am, name_en").order("name_en"),
+  ]);
+  if (!poem) return null;
+  return {
+    poem: {
+      id: poem.id,
+      title: poem.title,
+      body: poem.body,
+      categoryId: poem.category_id ?? "",
+      tags: poem.tags ?? [],
+      source: poem.source ?? "",
+      attribution: poem.attribution_status,
+      poet: firstRelation<NonNullable<EditablePoem["poet"]>>(poem.poets) ?? null,
+    },
+    categories: categories ?? [],
+  };
+}
+
+async function staffClient(): Promise<{ supabase: Client } | { error: ActionError }> {
+  const user = await getCurrentUserWithRole();
+  if (!user) return { error: "signInFirst" };
+  if (!isModerator(user.role)) return { error: "notAllowed" };
+  const supabase = await createClient();
+  const limit = await checkRateLimit(supabase, "moderationAction", user.id);
+  return limit.allowed ? { supabase } : { error: rateLimitError(limit.retryAfterSeconds) };
+}
+
+const attribution = z.enum(["community", "verified", "disputed"]);
+
+/** Corrects a published poem. Its number and address stay. */
+export async function updatePoem(_prev: FormState, formData: FormData): Promise<FormState> {
+  const access = await staffClient();
+  if ("error" in access) return access;
+  const { supabase } = access;
+  const text = (name: string) => String(formData.get(name) ?? "");
+
+  const poemId = text("poem_id");
+  const poetId = text("poet_id");
+  if (!id.safeParse(poemId).success) return { error: "poemGone" };
+  if (!id.safeParse(poetId).success) return { error: "poetMissing" };
+  const parsed = poemSubmissionSchema.safeParse({
+    title: text("title"),
+    body: text("body"),
+    source: text("source"),
+    categoryId: text("category_id"),
+    tags: parseAndNormalizeTags(text("tags")),
+  });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const status = attribution.safeParse(text("attribution_status"));
+
+  const before = await publicPathsOfPoems(supabase, { id: poemId });
+  const { error } = await supabase.rpc("update_published_poem", {
+    p_poem_id: poemId,
+    p_title: parsed.data.title,
+    p_body: parsed.data.body,
+    p_category_id: parsed.data.categoryId,
+    p_tags: parsed.data.tags,
+    p_source: parsed.data.source,
+    p_poet_id: poetId,
+    p_attribution_status: status.success ? status.data : "disputed",
+  });
+  if (error?.code === "P0002") return { error: "poemGone" };
+  if (error?.code === "23503") return { error: "poetGone" };
+  if (error) return { error: mapDbError(error) };
+  const after = await publicPathsOfPoems(supabase, { id: poemId });
+  pingIndexNow([...new Set([...before, ...after])]);
+  publicContentChanged();
+  return { success: true };
+}
+
+// ---- Poets
+
+async function pathOfPoet(supabase: Client, poetId: string): Promise<string[]> {
+  const { data } = await supabase.from("poets").select("slug").eq("id", poetId).maybeSingle();
+  return data ? [poetPath(data.slug)] : [];
+}
+
+export async function updatePoet(_prev: FormState, formData: FormData): Promise<FormState> {
+  const access = await staffClient();
+  if ("error" in access) return access;
+  const { supabase } = access;
+  const text = (name: string) => String(formData.get(name) ?? "");
+  const poetId = text("poet_id");
+  if (!id.safeParse(poetId).success) return { error: "poetGone" };
+  const parsed = poetProfileSchema.safeParse({
+    nameAm: text("name_am"),
+    nameEn: text("name_en"),
+    bio: text("bio"),
+  });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  // Typed as an Ethiopian year, stored as a Gregorian one, as on /profile.
+  const year = text("birth_year").trim();
+  if (year && (!/^\d{4}$/.test(year) || Number(year) < 1000 || Number(year) > currentEcYear())) {
+    return { error: "birthYear" };
+  }
+  const { error } = await supabase.rpc("update_poet", {
+    p_poet_id: poetId,
+    p_name_am: parsed.data.nameAm,
+    p_name_en: parsed.data.nameEn,
+    p_birth_year: year ? ecToGc(Number(year)) : null,
+    p_bio: parsed.data.bio,
+  });
+  if (error?.code === "P0002") return { error: "poetGone" };
+  if (error) return { error: mapDbError(error) };
+  pingIndexNow(await pathOfPoet(supabase, poetId));
+  publicContentChanged();
+  return { success: true };
+}
+
+export async function setPoetVerified(poetId: string, verified: boolean): Promise<RemovalResult> {
+  if (!id.safeParse(poetId).success) return refuse("invalid");
+  return asStaff(async (supabase) => {
+    const { error } = await supabase.rpc("set_poet_verified", {
+      p_poet_id: poetId,
+      p_verified: verified,
+    });
+    if (error) return refuse(errorOf(error));
+    publicContentChanged();
+    return { ok: true, count: 1 };
+  });
+}
+
+/** How many poems a poet has, for the choice of which record to keep. */
+export async function countPoemsOfPoet(poetId: string): Promise<number | null> {
+  if (!id.safeParse(poetId).success) return null;
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("poems")
+    .select("id", { count: "exact", head: true })
+    .eq("poet_id", poetId);
+  return error ? null : (count ?? 0);
+}
+
+/** Makes one poet of two records. The old address leads to the kept one. */
+export async function mergePoets(keepId: string, duplicateId: string): Promise<RemovalResult> {
+  if (!id.safeParse(keepId).success || !id.safeParse(duplicateId).success) return refuse("invalid");
+  return asStaff(async (supabase) => {
+    const paths = [
+      ...(await pathOfPoet(supabase, keepId)),
+      ...(await pathOfPoet(supabase, duplicateId)),
+    ];
+    const { error } = await supabase.rpc("merge_poets", {
+      p_keep_id: keepId,
+      p_duplicate_id: duplicateId,
+    });
+    if (error?.code === "23505") return refuse("bothMembers");
+    if (error?.code === "22023") return refuse("notJoinable");
+    if (error) return refuse(errorOf(error));
+    pingIndexNow(paths);
+    publicContentChanged();
+    return { ok: true, count: 1 };
   });
 }

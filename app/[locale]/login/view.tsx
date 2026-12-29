@@ -7,6 +7,7 @@ import { TurnstileField } from "@/components/turnstile-widget";
 import { Card, CardContent } from "@/components/ui/card";
 import { BackLink } from "@/components/back-link";
 import { T } from "@/components/i18n/localized";
+import { AddressNotice } from "@/components/action-error";
 import { PageTitle } from "@/components/skeletonize";
 
 /** Shared by the page and its loading state. */
@@ -27,16 +28,8 @@ export function LoginView({
           <CardContent className="p-8">
             <PageTitle className="mb-6 text-2xl font-bold"><T ns="Auth" k="loginTitle" /></PageTitle>
 
-            {error ? (
-              <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
-            {message ? (
-              <p className="mb-4 rounded-md border border-secondary/30 bg-secondary/10 px-3 py-2 text-sm text-secondary">
-                {message}
-              </p>
-            ) : null}
+            <AddressNotice code={error} tone="error" />
+            <AddressNotice code={message} tone="info" />
 
             <GoogleAuthButton
               next={next}

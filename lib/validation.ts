@@ -6,6 +6,8 @@ const ZERO_WIDTH_RE = /[\u200B-\u200D\uFEFF]/g;
 const CTRL_SINGLE_LINE_RE = /[\x00-\x1F\x7F]/g;
 const CTRL_MULTI_LINE_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 
+// Messages are error codes: see lib/action-errors.ts.
+
 /**
  * Normalizes user text to Unicode NFC, strips zero-width and control characters.
  * Preserves newlines/tabs when `multiline` is true (e.g., poem bodies, bios).
@@ -33,7 +35,8 @@ export function parseAndNormalizeTags(raw: string): string[] | null {
     ...new Set(
       cleaned
         .split(/\s+/)
-        .map((t) => normalizeLineText(t))
+        // The # is shown by the page, so a typed one is not part of the tag.
+        .map((t) => normalizeLineText(t).replace(/^#+/, ""))
         .filter(Boolean),
     ),
   ];
@@ -45,9 +48,9 @@ export const tagsSchema = z
     z
       .string()
       .min(LIMITS.tagMinLen)
-      .max(LIMITS.tagMaxLen, `Each tag must be at most ${LIMITS.tagMaxLen} characters.`),
+      .max(LIMITS.tagMaxLen, `tagLong:${LIMITS.tagMaxLen}`),
   )
-  .max(LIMITS.tagsMaxCount, `You can add at most ${LIMITS.tagsMaxCount} tags.`)
+  .max(LIMITS.tagsMaxCount, `tagsMany:${LIMITS.tagsMaxCount}`)
   .nullable();
 
 export const poemSubmissionSchema = z.object({
@@ -57,8 +60,8 @@ export const poemSubmissionSchema = z.object({
     .pipe(
       z
         .string()
-        .min(LIMITS.titleMin, "Poem title is required.")
-        .max(LIMITS.titleMax, `Poem title must be at most ${LIMITS.titleMax} characters.`),
+        .min(LIMITS.titleMin, "titleRequired")
+        .max(LIMITS.titleMax, `titleLong:${LIMITS.titleMax}`),
     ),
   body: z
     .string()
@@ -66,11 +69,11 @@ export const poemSubmissionSchema = z.object({
     .pipe(
       z
         .string()
-        .min(LIMITS.bodyMin, "Poem body is required.")
-        .max(LIMITS.bodyMax, `Poem body must be at most ${LIMITS.bodyMax} characters.`)
+        .min(LIMITS.bodyMin, "bodyRequired")
+        .max(LIMITS.bodyMax, `bodyLong:${LIMITS.bodyMax}`)
         .refine(
           (val) => val.split("\n").length <= LIMITS.bodyMaxLines,
-          `Poem body must be at most ${LIMITS.bodyMaxLines} lines.`,
+          `bodyLines:${LIMITS.bodyMaxLines}`,
         ),
     ),
   source: z
@@ -79,25 +82,25 @@ export const poemSubmissionSchema = z.object({
     .pipe(
       z
         .string()
-        .min(LIMITS.sourceMin, "Source is required.")
-        .max(LIMITS.sourceMax, `Source must be at most ${LIMITS.sourceMax} characters.`),
+        .min(LIMITS.sourceMin, "sourceRequired")
+        .max(LIMITS.sourceMax, `sourceLong:${LIMITS.sourceMax}`),
     ),
-  categoryId: z.string().uuid("Please choose a valid category."),
+  categoryId: z.string().uuid("categoryRequired"),
   tags: tagsSchema,
 });
 
 export const reportSchema = z.object({
-  poemId: z.string().uuid("Invalid poem."),
+  poemId: z.string().uuid("poemGone"),
   reason: z
     .string()
     .transform(normalizePoemBody)
     .pipe(
       z
         .string()
-        .min(LIMITS.reportReasonMin, "Please describe the problem with this poem.")
+        .min(LIMITS.reportReasonMin, "reasonRequired")
         .max(
           LIMITS.reportReasonMax,
-          `Please keep the reason under ${LIMITS.reportReasonMax} characters.`,
+          `reasonLong:${LIMITS.reportReasonMax}`,
         ),
     ),
 });
@@ -108,10 +111,10 @@ export const rejectionReasonSchema = z
   .pipe(
     z
       .string()
-      .min(1, "A rejection reason is required.")
+      .min(1, "reasonRequired")
       .max(
         LIMITS.rejectionReasonMax,
-        `Rejection reason must be at most ${LIMITS.rejectionReasonMax} characters.`,
+        `reasonLong:${LIMITS.rejectionReasonMax}`,
       ),
   );
 
@@ -122,10 +125,10 @@ export const poetProfileSchema = z.object({
     .pipe(
       z
         .string()
-        .min(LIMITS.poetNameMin, "The poet's Amharic name is required.")
+        .min(LIMITS.poetNameMin, "poetNameRequired")
         .max(
           LIMITS.poetNameMax,
-          `Poet name must be at most ${LIMITS.poetNameMax} characters.`,
+          `poetNameLong:${LIMITS.poetNameMax}`,
         ),
     ),
   nameEn: z
@@ -136,7 +139,7 @@ export const poetProfileSchema = z.object({
         .string()
         .max(
           LIMITS.poetNameMax,
-          `Poet name must be at most ${LIMITS.poetNameMax} characters.`,
+          `poetNameLong:${LIMITS.poetNameMax}`,
         ),
     ),
   bio: z
@@ -145,7 +148,7 @@ export const poetProfileSchema = z.object({
     .pipe(
       z
         .string()
-        .max(LIMITS.bioMax, `Biography must be at most ${LIMITS.bioMax} characters.`),
+        .max(LIMITS.bioMax, `bioLong:${LIMITS.bioMax}`),
     ),
 });
 
@@ -156,10 +159,10 @@ export const categorySchema = z.object({
     .pipe(
       z
         .string()
-        .min(LIMITS.categoryNameMin, "Amharic category name is required.")
+        .min(LIMITS.categoryNameMin, "categoryNames")
         .max(
           LIMITS.categoryNameMax,
-          `Category name must be at most ${LIMITS.categoryNameMax} characters.`,
+          "checkInput",
         ),
     ),
   nameEn: z
@@ -168,10 +171,10 @@ export const categorySchema = z.object({
     .pipe(
       z
         .string()
-        .min(LIMITS.categoryNameMin, "English category name is required.")
+        .min(LIMITS.categoryNameMin, "categoryNames")
         .max(
           LIMITS.categoryNameMax,
-          `Category name must be at most ${LIMITS.categoryNameMax} characters.`,
+          "checkInput",
         ),
     ),
 });
@@ -179,7 +182,7 @@ export const categorySchema = z.object({
 export const emailSchema = z
   .string()
   .transform(normalizeLineText)
-  .pipe(z.string().email("Please enter a valid email address.").max(254));
+  .pipe(z.string().email("emailInvalid").max(254));
 
 export const searchQuerySchema = z
   .string()

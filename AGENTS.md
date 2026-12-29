@@ -193,7 +193,8 @@ Registry of poets. A poet row can originate from three paths:
 - `verified` (bool) — only set true by a moderator/admin action
   Shown as `VerifiedBadge`, a blue star with a tick after the poet's name (cards,
   poet page, poem page), never as a text tag. The "verified" tag on poems is about
-  attribution and is separate.
+  attribution and is separate. A verified poet who changes their name loses the star and
+  gets `reverify_since`, until a moderator verifies them again on `/moderate/poets`.
 - `created_by` (user id, nullable)
 - `created_at`
 - GIN trigram indexes on `name_am` and `name_en` for fuzzy matching
@@ -390,6 +391,13 @@ inside and are revoked from `public` / granted to specific roles.
   `list_removed_poems`, `ban_member(p_user_id, p_reason, p_remove_poems)`,
   `unban_member(p_user_id, p_restore_poems)`, `list_banned_members` — staff-only.
   Restoring gives back the same id, number, address, reads, likes, and reports.
+- `resolve_report` (close a false report), `republish_poem` (ends a dispute and closes all
+  reports of the poem), `update_published_poem` (number and address stay),
+  `list_poets_for_staff`, `update_poet`, `set_poet_verified`, `merge_poets(p_keep_id,
+  p_duplicate_id)`, `remove_member_poems` (someone already banned), `list_audit_log` (names,
+  never emails) — staff-only. Folk poetry can be neither edited nor joined. A ban also
+  rejects waiting submissions with the reason `account-banned` (`BANNED_REASON`), which the
+  page translates.
 - `my_removed_favorites`, `clear_removed_favorite`, `my_removed_submissions` — the
   caller's own rows. Only the submitter gets the reason.
 - `upsert_my_poet_profile(p_name_am, p_name_en, p_birth_year, p_bio)` —
@@ -488,7 +496,8 @@ inside and are revoked from `public` / granted to specific roles.
 
 A disputed poem STAYS publicly readable everywhere; it is marked with a
 red "disputed" tag (a UI concern) instead of disappearing from
-browse/search. Moderators, from a report card, can:
+browse/search. Moderators can close a false report without touching the poem ("Dismiss report"), or mark
+the poem disputed and then:
 
 - **Republish** — restore `attribution_status` from
   `reports.former_attribution_status` (verified or community).
@@ -496,6 +505,9 @@ browse/search. Moderators, from a report card, can:
   `/moderate/removed`. People who had liked it see a notice card on `/favorites` (title
   and poet, never the text) until they clear it; the submitter sees "Removed" and the
   reason on `/my-submissions`.
+
+Moderators also have Edit and Remove on the poem page itself (`PoemStaffMenu`, added in the
+browser because the page is stored for everyone), for example for a request by email.
 
 A ban (`ban_member()`, "Ban submitter" on report and submission cards) stops submitting,
 liking, and reporting. The member's poems stay unless the moderator chooses otherwise.
@@ -557,6 +569,7 @@ liking, and reporting. The member's poems stay unless the moderator chooses othe
   editing, fuzzy poet matching, approve/reject.
 - `/moderate/reports` — resolve reports; dispute / republish / remove
   poem actions.
+- `/moderate/poets` — search poets, verify, edit, and join two records of the same poet.
 - `/moderate/removed` — removed poems (restore, erase now) and banned members (lift ban).
   Members are named by poet name, never by email.
 - `/moderate/admins` — super admin only: find users and add or remove
@@ -622,6 +635,20 @@ Category administration lives on `/moderate`.
   `docs/seo-playbook.md`.
 - `CANONICAL_HOST_REDIRECT=1` only after `medbl.et` is the primary domain in Vercel
   (playbook, step 1), otherwise the redirects loop.
+
+## Messages from actions (follow for every action)
+
+- An action answers with a code such as `"poemGone"` or `"titleLong:200"`, never a sentence.
+  Codes are typed (`ActionError` in `lib/action-errors.ts`); their texts are in the
+  `ActionErrors` messages, in both languages (`tests/messages.test.mjs` checks). Schemas in
+  `lib/validation.ts` use the same codes. Show them with `<ActionError>`.
+- Text from the address is only shown through `<AddressNotice>`, which knows only codes.
+- Forms use `useFormAction()`, not `useActionState()`: a lost connection then keeps the form
+  and what was typed, instead of showing the error page.
+- A moderator's save carries what the card was opened with (`seen_title`, `seen_body`). If the
+  submitter changed the poem meanwhile, it is refused with `submissionChanged`.
+- `/reset-password` needs the short-lived `medbl-recovery` cookie that `/auth/callback` sets
+  when a reset link was opened. Being signed in is not enough.
 
 ## Loading states (follow for every page and feature)
 
@@ -1190,6 +1217,12 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      Migration `20261230000000_poem_removal.sql`. Amharic drafts in `Removal`,
      `Favorites.removed*`, `MySubmissions.removed`, the privacy policy, and the terms need
      review by a native speaker — done
+
+  51. Edge cases found as reader, member, and moderator: translated error codes, dismissing
+     reports, editing published poems, the poets page, resending rejected poems, a readable
+     audit log, and queues of 20 per page. Migration `20261231000000_moderation_tools.sql`.
+     Amharic drafts in `ActionErrors`, `StaffPoets`, `Audit`, and the notes in `Moderate`,
+     `MySubmissions`, and `Profile` need review by a native speaker — done
 
 ## Stats dashboard rules
 

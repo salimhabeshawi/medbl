@@ -84,6 +84,7 @@ test("a pasted line finds its poem, whatever the spelling, and shows the line", 
 test("search pages do not repeat poems, and a page past the end goes back to the first", async ({ page }) => {
   const q = encodeURIComponent("ግጥም");
   await page.goto(`/search?q=${q}`);
+  await expect(page.locator("main ol li").first()).toBeVisible();
   const total = await page.locator("main ol li").count();
   expect(total).toBeGreaterThan(0);
   await page.goto(`/search?q=${q}&page=50`);

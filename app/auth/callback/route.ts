@@ -1,18 +1,17 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { rateLimitError, type ActionError } from "@/lib/action-errors";
+import { RECOVERY_COOKIE, RECOVERY_SECONDS } from "@/lib/recovery";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 import {
   checkRateLimit,
-  formatRateLimitMessage,
   getClientIp,
 } from "@/lib/rate-limit";
 
-const errorRedirect = (origin: string, message: string) =>
-  NextResponse.redirect(
-    `${origin}/login?error=${encodeURIComponent(message)}`,
-  );
+const errorRedirect = (origin: string, error: ActionError, page = "/login") =>
+  NextResponse.redirect(`${origin}${page}?error=${encodeURIComponent(error)}`);
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -20,9 +19,10 @@ export async function GET(request: NextRequest) {
   const next = searchParams.get("next");
 
   if (!code || code.length > 512) {
+    // Supabase says so when an emailed link is too old or was opened before.
     return errorRedirect(
       origin,
-      "Sign-in was not completed. Please try again.",
+      searchParams.get("error_code") === "otp_expired" ? "linkExpired" : "signInIncomplete",
     );
   }
 
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   if (!limit.allowed) {
     const response = errorRedirect(
       origin,
-      formatRateLimitMessage(limit.retryAfterSeconds),
+      rateLimitError(limit.retryAfterSeconds),
     );
     response.headers.set("Retry-After", String(limit.retryAfterSeconds));
     return response;
@@ -41,10 +41,13 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    return errorRedirect(
-      origin,
-      "Sign-in failed or the link has expired. Please try again.",
-    );
+    // An emailed link only signs in the browser that asked for it. Elsewhere, such as
+    // in the installed app, the address is confirmed all the same.
+    const elsewhere = ["pkce_code_verifier_not_found", "bad_code_verifier"].includes(error.code ?? "");
+    if (!elsewhere) return errorRedirect(origin, "linkExpired");
+    return next?.startsWith("/reset-password")
+      ? errorRedirect(origin, "resetElsewhere", "/forgot-password")
+      : errorRedirect(origin, "confirmElsewhere");
   }
 
   // Every code exchanged here signs the user in: Google, and the links in
@@ -52,5 +55,16 @@ export async function GET(request: NextRequest) {
   sendSignInEmail(data.user);
 
   const target = safeRedirectPath(next, "/home");
-  return NextResponse.redirect(`${origin}${target}`);
+  const response = NextResponse.redirect(`${origin}${target}`);
+  // Only a link that was just opened may set a password without the current one.
+  if ((data as { redirectType?: string | null }).redirectType === "recovery") {
+    response.cookies.set(RECOVERY_COOKIE, data.user.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: RECOVERY_SECONDS,
+    });
+  }
+  return response;
 }

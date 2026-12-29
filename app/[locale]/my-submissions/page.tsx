@@ -14,6 +14,7 @@ import { type ListSort } from "@/components/list-sort-select";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { LinkPending } from "@/components/link-pending";
 import { RememberShape } from "@/components/remembered-shape";
+import { ResendSubmission } from "@/components/resend-submission";
 import { outlineOf } from "@/lib/outline";
 import {
   SubmissionCard,
@@ -293,6 +294,11 @@ export default async function MySubmissionsPage({
                     actions={
                       sub.status === "pending" ? (
                         <SubmissionActions submission={editable} categories={categories} />
+                      ) : null
+                    }
+                    resend={
+                      sub.status === "rejected" ? (
+                        <ResendSubmission submission={editable} categories={categories} />
                       ) : null
                     }
                   />

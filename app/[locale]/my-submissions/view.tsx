@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { LocalizedDate, LocalizedSubmissionPoet, T } from "@/components/i18n/localized";
 import { ListFilters } from "@/components/list-filters";
+import { BANNED_REASON } from "@/lib/removal";
 import { PageTitle } from "@/components/skeletonize";
 import { SubmissionStatusFilters } from "@/components/submission-status-filters";
 import { Badge } from "@/components/ui/badge";
@@ -114,7 +115,16 @@ export type SubmissionItem = {
   reason: string | null;
 };
 
-export function SubmissionCard({ item, actions }: { item: SubmissionItem; actions?: React.ReactNode }) {
+export function SubmissionCard({
+  item,
+  actions,
+  resend,
+}: {
+  item: SubmissionItem;
+  actions?: React.ReactNode;
+  /** For rejected poems. */
+  resend?: React.ReactNode;
+}) {
   return (
     <Card className="border-primary/15 shadow-sm">
       <CardContent className="p-5">
@@ -138,9 +148,15 @@ export function SubmissionCard({ item, actions }: { item: SubmissionItem; action
         </div>
         {(item.status === "rejected" || item.status === "removed") && item.reason ? (
           <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            <T ns="MySubmissions" k="reason" />: {item.reason}
+            <T ns="MySubmissions" k="reason" />:{" "}
+            {item.reason === BANNED_REASON ? (
+              <T ns="MySubmissions" k="bannedReason" />
+            ) : (
+              item.reason
+            )}
           </p>
         ) : null}
+        {resend}
       </CardContent>
     </Card>
   );

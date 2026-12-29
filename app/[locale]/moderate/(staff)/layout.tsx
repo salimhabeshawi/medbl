@@ -25,7 +25,7 @@ export default async function ModerateLayout({
   const user = await getCurrentUserWithRole();
 
   if (!user) {
-    redirect("/login?error=Please log in to access moderation.");
+    redirect("/login?error=signInFirst&next=%2Fmoderate");
   }
 
   if (!isModerator(user.role)) {

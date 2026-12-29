@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { changePassword, type AccountFormState } from "@/app/actions";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState } from "react";
+import { changePassword } from "@/app/actions";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -13,10 +15,7 @@ export function ChangePasswordForm() {
   const tProf = useTranslations("Profile");
   const tCommon = useTranslations("Common");
 
-  const [state, formAction, pending] = useActionState(
-    changePassword,
-    {} as AccountFormState,
-  );
+  const [state, formAction, pending] = useFormAction(changePassword);
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -31,8 +30,6 @@ export function ChangePasswordForm() {
     setMismatch(false);
   }
 
-  const tProfInline = useTranslations("Profile");
-  const error = mismatch ? tProfInline("passwordMismatch") : state.error;
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="form-stack">
@@ -46,14 +43,20 @@ export function ChangePasswordForm() {
           {state.success ? (
             <Alert className="border-secondary/30 bg-secondary/10 text-secondary">
               <AlertDescription className="text-secondary/90">
-                {state.success}
+                {tProf("passwordChanged")}
               </AlertDescription>
             </Alert>
           ) : null}
-          {error && !mismatch ? (
+          {mismatch || state.error ? (
             <Alert variant="destructive">
               <AlertTitle>{tCommon("error")}</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>
+                {mismatch ? (
+                  tProf("passwordMismatch")
+                ) : state.error ? (
+                  <ActionError error={state.error} />
+                ) : null}
+              </AlertDescription>
             </Alert>
           ) : null}
 

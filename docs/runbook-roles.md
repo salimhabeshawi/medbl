@@ -8,9 +8,11 @@
 
 - **Add or remove a moderator:** the super admin does this at `/moderate/admins`. It applies on the person's next request and is audited.
 - **Assign, transfer, or recover the super admin:** see `docs/runbook-super-admin.md`.
-- **Ban a member** (staff only, cannot target staff, audited): **Ban submitter** on a report or submission card. Their poems stay unless the moderator chooses to remove them too. Lift a ban at `/moderate/removed`. By SQL, without touching poems:
+- **Ban a member** (staff only, cannot target staff, audited): **Ban submitter** on a report or submission card. Their poems stay unless the moderator chooses to remove them too. Poems that wait for review are rejected. Lift a ban, or remove the poems later, at `/moderate/removed`. By SQL, without touching poems:
 
 ```sql
 select public.ban_user('<user-uuid>', 'Repeated spam submissions');
 select public.unban_user('<user-uuid>');
 ```
+
+- **Poets** (`/moderate/poets`): verify only when you know the record belongs to the poet. Look at "Star paused" regularly: these poets changed their name. Joining two records cannot be undone.

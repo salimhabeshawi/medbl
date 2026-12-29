@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState, useTransition } from "react";
 import { cancelMyReport, reportPoem, type FormState } from "@/app/actions";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import {
@@ -36,10 +38,7 @@ export function ReportPoem({
   const tPoems = useTranslations("Poems");
   const tCommon = useTranslations("Common");
 
-  const [state, formAction, pending] = useActionState(
-    reportPoem,
-    {} as { error?: string; success?: boolean },
-  );
+  const [state, formAction, pending] = useFormAction(reportPoem);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
 
@@ -50,7 +49,7 @@ export function ReportPoem({
   // Holds the form state that was cancelled, so a new report shows as reported.
   const [cancelledState, setCancelledState] = useState<FormState | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<FormState["error"] | null>(null);
   const [cancelling, startCancelling] = useTransition();
 
   const reported = cancelledState
@@ -61,7 +60,7 @@ export function ReportPoem({
     const formData = new FormData();
     formData.set("poem_id", poemId);
     startCancelling(async () => {
-      const result: FormState = await cancelMyReport({} as FormState, formData);
+      const result: FormState = await cancelMyReport({} as FormState, formData).catch((): FormState => ({ error: "connection" }));
       if (result.error) {
         // e.g. a moderator resolved the report first — the row is no longer
         // 'open', so the delete policy refuses it.
@@ -118,7 +117,7 @@ export function ReportPoem({
             {cancelError ? (
               <Alert variant="destructive">
                 <AlertTitle>{tCommon("error")}</AlertTitle>
-                <AlertDescription>{cancelError}</AlertDescription>
+                <AlertDescription><ActionError error={cancelError} /></AlertDescription>
               </Alert>
             ) : null}
             <AlertDialogFooter>
@@ -176,7 +175,7 @@ export function ReportPoem({
         className="whitespace-pre-wrap"
       />
       {state.error ? (
-        <Alert variant="destructive"><AlertDescription>{state.error}</AlertDescription></Alert>
+        <Alert variant="destructive"><AlertDescription><ActionError error={state.error} /></AlertDescription></Alert>
       ) : null}
       <div className="flex gap-2">
         <Button

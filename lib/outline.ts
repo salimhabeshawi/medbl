@@ -5,7 +5,7 @@
  */
 
 /** Keys whose text is not shown, or decides how something is drawn. */
-const KEEP = /(^|_)(id|slug|number|status|role|restorable_until|operation|letter|family|at|since)$|(Id|Status|At)$|^(id|slug|href)$/;
+const KEEP = /(^|_)(id|slug|number|status|role|table_name|restorable_until|reverify_since|operation|letter|family|at|since)$|(Id|Status|At)$|^(id|slug|href)$/;
 
 /** Letters by width in the interface fonts. Each becomes the first one of its group. */
 const WIDTHS = [

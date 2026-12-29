@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { changeEmail, type AccountFormState } from "@/app/actions";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState } from "react";
+import { changeEmail } from "@/app/actions";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -13,10 +15,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
   const tProf = useTranslations("Profile");
   const tCommon = useTranslations("Common");
 
-  const [state, formAction, pending] = useActionState(
-    changeEmail,
-    {} as AccountFormState,
-  );
+  const [state, formAction, pending] = useFormAction(changeEmail);
   const [email, setEmail] = useState("");
 
   return (
@@ -33,13 +32,13 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
         <CardContent className="space-y-4 pt-5">
           {state.error ? (
             <Alert variant="destructive">
-              <AlertDescription>{state.error}</AlertDescription>
+              <AlertDescription><ActionError error={state.error} /></AlertDescription>
             </Alert>
           ) : null}
           {state.success ? (
             <Alert className="border-secondary/30 bg-secondary/10 text-secondary">
               <AlertDescription className="text-secondary/90">
-                {state.success}
+                {tProf("emailLinksSent")}
               </AlertDescription>
             </Alert>
           ) : null}

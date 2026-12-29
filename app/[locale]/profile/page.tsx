@@ -23,7 +23,7 @@ function internalPath(value: string | null): string | null {
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string | string[] }>;
+  searchParams: Promise<{ redirect?: string | string[]; notice?: string }>;
 }) {
   const user = await getCurrentUser();
   const params = await searchParams;
@@ -96,6 +96,7 @@ export default async function ProfilePage({
       googleOnly={Array.isArray(providers) && providers.length === 1 && providers[0] === "google"}
       redirectTo={redirectTo}
       cameFrom={cameFrom ?? "/home"}
+      notice={(await searchParams).notice}
     />
   );
 }

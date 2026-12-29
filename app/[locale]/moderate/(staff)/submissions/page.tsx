@@ -1,3 +1,7 @@
+import { redirect } from "next/navigation";
+import { ListPagination } from "@/components/list-pagination";
+import { QUEUE_PAGE_SIZE, pageHref } from "@/lib/paging";
+import { parsePage } from "@/lib/seo/urls";
 import { createClient } from "@/lib/supabase/server";
 import { firstRelation } from "@/lib/relations";
 import type { SimilarPoem } from "@/components/submission-review";
@@ -18,15 +22,26 @@ type PoetMatch = {
   name_en: string | null;
 };
 
-export default async function ModerateSubmissionsPage() {
+export default async function ModerateSubmissionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
+  const page = parsePage((await searchParams).page);
+  const from = (page - 1) * QUEUE_PAGE_SIZE;
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from("poem_submissions")
     .select(
       "id, submitted_by, title, body, source, category_id, tags, created_at, status, poet_id, proposed_poet_name_am, proposed_poet_name_en, proposed_poet_bio, poets(name_am, name_en)",
+      { count: "exact" },
     )
     .eq("status", "pending")
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    .order("id")
+    .range(from, from + QUEUE_PAGE_SIZE - 1);
+  // The last card of a page may just have been reviewed.
+  if (page > 1 && !data?.length) redirect("/moderate/submissions");
 
   if (error) {
     return (
@@ -100,10 +115,17 @@ export default async function ModerateSubmissionsPage() {
   });
 
   return (
-    <QueueFrame count={reviews.length}>
+    <QueueFrame count={count ?? reviews.length}>
       <RememberShape id="review-queue" shape={outlineOf(reviews.slice(0, 5))} />
       {reviews.length > 0 ? (
-        <ReviewList items={reviews} categories={categories} />
+        <>
+          <ReviewList items={reviews} categories={categories} />
+          <ListPagination
+            page={page}
+            totalPages={Math.ceil((count ?? 0) / QUEUE_PAGE_SIZE)}
+            href={pageHref("/moderate/submissions")}
+          />
+        </>
       ) : (
         <LocalizedEmptyState
           ns="Moderate"

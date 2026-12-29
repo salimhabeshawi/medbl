@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/components/use-form-action";
+import { ActionError } from "@/components/action-error";
+import { useState } from "react";
 import {
   approveSubmission,
   rejectSubmission,
@@ -108,18 +110,9 @@ export function SubmissionReview({
   const tCommon = useTranslations("Common");
   const tPoems = useTranslations("Poems");
 
-  const [updateState, updateFormAction, updatePending] = useActionState(
-    updateSubmission,
-    {} as { error?: string; success?: boolean },
-  );
-  const [approveState, approveFormAction, approvePending] = useActionState(
-    approveSubmission,
-    {} as { error?: string; success?: boolean },
-  );
-  const [rejectState, rejectFormAction, rejectPending] = useActionState(
-    rejectSubmission,
-    {} as { error?: string; success?: boolean },
-  );
+  const [updateState, updateFormAction, updatePending] = useFormAction(updateSubmission);
+  const [approveState, approveFormAction, approvePending] = useFormAction(approveSubmission);
+  const [rejectState, rejectFormAction, rejectPending] = useFormAction(rejectSubmission);
 
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
@@ -190,6 +183,9 @@ export function SubmissionReview({
               publishes via approve_poem_submission; "Reject" ignores them. */}
           <form action={updateFormAction} className="flex flex-col gap-5">
             <input type="hidden" name="submission_id" value={id} />
+            {/* What this card was opened with: the submitter may change it meanwhile. */}
+            <input type="hidden" name="seen_title" value={initialTitle} />
+            <textarea hidden readOnly name="seen_body" value={initialBody} />
             {/* Resolved poet for approval: a fuzzy match beats the proposal;
                 empty lets approve_poem_submission fall back (own poet_id or
                 create the proposed poet). */}
@@ -498,7 +494,7 @@ export function SubmissionReview({
               {updateState.error ? (
                 <Alert variant="destructive">
                   <AlertTriangle aria-hidden="true" />
-                  <AlertDescription>{updateState.error}</AlertDescription>
+                  <AlertDescription><ActionError error={updateState.error} /></AlertDescription>
                 </Alert>
               ) : null}
             </div>
@@ -562,7 +558,7 @@ export function SubmissionReview({
                 {approveState.error ? (
                   <Alert variant="destructive">
                     <AlertTriangle aria-hidden="true" />
-                    <AlertDescription>{approveState.error}</AlertDescription>
+                    <AlertDescription><ActionError error={approveState.error} /></AlertDescription>
                   </Alert>
                 ) : null}
               </div>
@@ -597,7 +593,7 @@ export function SubmissionReview({
                 {rejectState.error ? (
                   <Alert variant="destructive">
                     <AlertTriangle aria-hidden="true" />
-                    <AlertDescription>{rejectState.error}</AlertDescription>
+                    <AlertDescription><ActionError error={rejectState.error} /></AlertDescription>
                   </Alert>
                 ) : null}
               </div>

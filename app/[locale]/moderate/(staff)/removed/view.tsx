@@ -1,8 +1,8 @@
 "use client";
 
-import { Eraser, RotateCcw, UserCheck } from "lucide-react";
+import { Eraser, RotateCcw, Trash2, UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { eraseRemovedPoem, restorePoem, unbanMember } from "../actions";
+import { eraseRemovedPoem, removeMemberPoems, restorePoem, unbanMember } from "../actions";
 import { BackLink } from "@/components/back-link";
 import { LocalizedDate, T } from "@/components/i18n/localized";
 import { ListPagination } from "@/components/list-pagination";
@@ -155,7 +155,24 @@ function BannedMemberCard({ member }: { member: BannedMember }) {
               ) : null}
             </p>
           </div>
-          <div className="shrink-0">
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {Number(member.poems_count) > 0 ? (
+              <ModerationDialog
+                trigger={
+                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                    <Trash2 aria-hidden="true" />
+                    {t("removeTheirPoems")}
+                  </Button>
+                }
+                title={t("removeTheirPoemsTitle", { count: Number(member.poems_count) })}
+                description={t("banOptionHint")}
+                confirmLabel={t("removeTheirPoems")}
+                destructive
+                reasonLabel={t("removeReason")}
+                onConfirm={({ reason }) => removeMemberPoems({ userId: member.id, reason })}
+                done={(count) => t("removedCount", { count })}
+              />
+            ) : null}
             <ModerationDialog
               trigger={
                 <Button type="button" variant="outline" size="sm">
