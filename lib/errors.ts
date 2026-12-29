@@ -66,6 +66,9 @@ export function mapAuthError(error: AuthErrorInput): string {
   return "Something went wrong. Please try again.";
 }
 
+export const SUSPENDED_MESSAGE =
+  "Your account is currently suspended from performing this action.";
+
 export function mapDbError(
   error: { code?: string; message?: string } | null | undefined,
   fallback = "Something went wrong. Please try again.",
@@ -88,7 +91,7 @@ export function mapDbError(
       return "You have reached the daily report limit (10 per 24 hours). Please try again later.";
     }
     if (/banned/i.test(msg)) {
-      return "Your account is currently suspended from performing this action.";
+      return SUSPENDED_MESSAGE;
     }
   }
   return fallback;

@@ -3,25 +3,37 @@ import { firstRelation } from "@/lib/relations";
 import { RememberShape } from "@/components/remembered-shape";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LocalizedEmptyState, T } from "@/components/i18n/localized";
+import { getSubmitters } from "@/lib/submitters";
 import { outlineOf } from "@/lib/outline";
 import { ReportList, ReportsFrame, type ReportItem } from "./view";
 
 export const metadata = { title: "Moderation — reports" };
+
+type ReportedPoem = {
+  id: string;
+  title: string;
+  attribution_status: string;
+  submitted_by: string | null;
+};
 
 export default async function ModerateReportsPage() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("reports")
     .select(
-      "id, reason, status, created_at, former_attribution_status, poem_id, poems(id, title, attribution_status)",
+      "id, reason, status, created_at, former_attribution_status, poem_id, poems(id, title, attribution_status, submitted_by)",
     )
     .eq("status", "open")
     .order("created_at", { ascending: true });
 
+  const poemOf = (report: { poems: unknown }) => firstRelation<ReportedPoem>(report.poems as ReportedPoem);
+  const submitters = await getSubmitters(
+    supabase,
+    (data ?? []).map((report) => poemOf(report)?.submitted_by),
+  );
+
   const reports = (data ?? []).map((report): ReportItem => {
-    const poem = firstRelation<{ id: string; title: string; attribution_status: string }>(
-      report.poems,
-    );
+    const poem = poemOf(report);
     return {
       id: report.id,
       poemTitle: poem?.title ?? null,
@@ -30,6 +42,7 @@ export default async function ModerateReportsPage() {
       formerStatus: report.former_attribution_status,
       reason: report.reason,
       createdAt: report.created_at,
+      submitter: submitters.get(poem?.submitted_by ?? "") ?? null,
     };
   });
 

@@ -6,6 +6,7 @@ import { FavoriteRow } from "@/components/favorite-row";
 import { T } from "@/components/i18n/localized";
 import { ListFilters } from "@/components/list-filters";
 import { ListSearch } from "@/components/list-search";
+import { RemovedFavoriteCard, type RemovedFavorite } from "@/components/removed-favorite-card";
 import { PageTitle } from "@/components/skeletonize";
 
 /** Heading and search of /favorites, shared by the page and its loading state. */
@@ -36,7 +37,9 @@ export function FavoritesFrame({ q, children }: { q: string; children: React.Rea
   );
 }
 
-export type FavoriteItem = Omit<React.ComponentProps<typeof FavoriteRow>, "key">;
+export type FavoriteItem =
+  | Omit<React.ComponentProps<typeof FavoriteRow>, "key">
+  | { removed: RemovedFavorite };
 
 /** The filters and the reader's poems. */
 export function FavoritesList({
@@ -54,9 +57,13 @@ export function FavoritesList({
       <ListFilters {...filters} />
       {items.length > 0 ? (
         <CardGrid>
-          {items.map((item) => (
-            <FavoriteRow key={item.poem.id} {...item} />
-          ))}
+          {items.map((item) =>
+            "removed" in item ? (
+              <RemovedFavoriteCard key={item.removed.id} poem={item.removed} />
+            ) : (
+              <FavoriteRow key={item.poem.id} {...item} />
+            ),
+          )}
         </CardGrid>
       ) : (
         empty

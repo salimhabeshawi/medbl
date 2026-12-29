@@ -82,7 +82,7 @@ function StatusBadge({ status }: { status: string }) {
       variant={
         status === "approved"
           ? "secondary"
-          : status === "rejected"
+          : status === "rejected" || status === "removed"
             ? "destructive"
             : "outline"
       }
@@ -94,7 +94,9 @@ function StatusBadge({ status }: { status: string }) {
             ? "approved"
             : status === "rejected"
               ? "rejected"
-              : "pending"
+              : status === "removed"
+                ? "removed"
+                : "pending"
         }
       />
     </Badge>
@@ -108,7 +110,8 @@ export type SubmissionItem = {
   createdAt: string;
   poetName: string | null;
   proposedNameAm: string | null;
-  rejectionReason: string | null;
+  /** Why it was rejected, or removed later. */
+  reason: string | null;
 };
 
 export function SubmissionCard({ item, actions }: { item: SubmissionItem; actions?: React.ReactNode }) {
@@ -133,9 +136,9 @@ export function SubmissionCard({ item, actions }: { item: SubmissionItem; action
             {item.status === "pending" ? actions : null}
           </div>
         </div>
-        {item.status === "rejected" && item.rejectionReason ? (
+        {(item.status === "rejected" || item.status === "removed") && item.reason ? (
           <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            <T ns="MySubmissions" k="reason" />: {item.rejectionReason}
+            <T ns="MySubmissions" k="reason" />: {item.reason}
           </p>
         ) : null}
       </CardContent>

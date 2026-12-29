@@ -42,6 +42,8 @@ export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
+    // The upgrade-insecure-requests header turns redirects into https, which localhost lacks.
+    if (message.text().includes("ERR_SSL_PROTOCOL_ERROR")) return;
     if (message.type() === "error") errors.push(`${message.text()} ${message.location().url}`);
   });
   return errors;

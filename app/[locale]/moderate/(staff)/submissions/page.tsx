@@ -6,6 +6,7 @@ import { RememberShape } from "@/components/remembered-shape";
 import type { CategorySelectRecord } from "@/components/category-select";
 import { AlertTriangle } from "lucide-react";
 import { LocalizedEmptyState, T } from "@/components/i18n/localized";
+import { getSubmitters } from "@/lib/submitters";
 import { outlineOf } from "@/lib/outline";
 import { QueueFrame, ReviewList, type ReviewItem } from "./view";
 
@@ -22,7 +23,7 @@ export default async function ModerateSubmissionsPage() {
   const { data, error } = await supabase
     .from("poem_submissions")
     .select(
-      "id, title, body, source, category_id, tags, created_at, status, poet_id, proposed_poet_name_am, proposed_poet_name_en, proposed_poet_bio, poets(name_am, name_en)",
+      "id, submitted_by, title, body, source, category_id, tags, created_at, status, poet_id, proposed_poet_name_am, proposed_poet_name_en, proposed_poet_bio, poets(name_am, name_en)",
     )
     .eq("status", "pending")
     .order("created_at", { ascending: true });
@@ -71,6 +72,8 @@ export default async function ModerateSubmissionsPage() {
     submissions.map((s, i) => [s.id, (similarResults[i].data ?? []) as SimilarPoem[]]),
   );
 
+  const submitters = await getSubmitters(supabase, submissions.map((sub) => sub.submitted_by));
+
   const reviews = submissions.map((sub): ReviewItem => {
     const poet = firstRelation<{ name_am: string; name_en: string }>(sub.poets);
     return {
@@ -92,6 +95,7 @@ export default async function ModerateSubmissionsPage() {
       matches: matchesBySubmission.get(sub.id) ?? [],
       similarPoems: similarBySubmission.get(sub.id) ?? [],
       createdAt: sub.created_at,
+      submitter: submitters.get(sub.submitted_by) ?? null,
     };
   });
 

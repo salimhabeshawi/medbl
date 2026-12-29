@@ -103,7 +103,7 @@ test("home leads to poems by letter and to lines by their last letter", async ({
   await form.click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(letter);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
-  await expect(page.locator("main ol li").first()).toContainText(letter);
+  await expect(page.locator("main ol").last().locator("li").first()).toContainText(letter);
 });
 
 test("a poet is found with the names swapped or misspelled", async ({ page }) => {

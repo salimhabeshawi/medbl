@@ -6,7 +6,7 @@ import { getFavoriteCounts } from "@/lib/favorites";
 import { optionList, type ListFilterOption } from "@/lib/filter-options";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { RememberShape } from "@/components/remembered-shape";
-import { cardOutline } from "@/lib/outline";
+import { cardOutline, outlineOf } from "@/lib/outline";
 import { displayTitle } from "@/lib/seo/text";
 import { FavoritesFrame, FavoritesList, type FavoriteItem } from "./view";
 
@@ -41,7 +41,16 @@ type PoemRow = {
 };
 
 type PoetRow = { id: string; name_am: string; name_en: string };
+type RemovedRow = {
+  poem_id: string;
+  poem_number: number;
+  title: string | null;
+  poet_name_am: string | null;
+  poet_name_en: string | null;
+  created_at: string;
+};
 type FavoriteDisplayRow = {
+  savedAt: string;
   poem: Omit<PoemRow, "category"> & {
     category: string | null;
     categoryAm: string | null;
@@ -75,13 +84,16 @@ export default async function FavoritesPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/favorites");
 
-  const { data: favorites, error } = await supabase
+  const [{ data: favorites, error }, { data: notices }] = await Promise.all([
+    supabase
     .from("favorites")
     .select(
       "id, poem_id, created_at, poems(id, title, body, category_id, poem_number, slug, attribution_status, view_count, categories(id, name_am, name_en), tags, poets(id, name_am, name_en))",
     )
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }),
+    supabase.rpc("my_removed_favorites"),
+  ]);
 
   const rows = (favorites ?? [])
     .map((fav) => {
@@ -90,6 +102,7 @@ export default async function FavoritesPage({
       const poet = firstRelation<PoetRow>(poem.poets) ?? null;
       const categoryRow = firstRelation<CategoryRow>(poem.categories);
       return {
+        savedAt: fav.created_at,
         poem: {
           ...poem,
           category: categoryRow?.name_am || categoryRow?.name_en || null,
@@ -142,7 +155,27 @@ export default async function FavoritesPage({
     rows.map((row) => row.poem.id),
   );
 
-  const toItem = ({ poem, poet }: FavoriteDisplayRow): FavoriteItem => ({
+  // Poems that were taken down keep their place, but cannot be searched or filtered.
+  const removed: { savedAt: string; item: FavoriteItem }[] =
+    needle || category || poet
+      ? []
+      : ((notices ?? []) as RemovedRow[]).map((notice) => ({
+          savedAt: notice.created_at,
+          item: {
+            removed: {
+              id: notice.poem_id,
+              number: notice.poem_number,
+              title: notice.title,
+              poetName: notice.poet_name_am ?? notice.poet_name_en,
+            },
+          },
+        }));
+  const withNotices = (list: FavoriteDisplayRow[]): FavoriteItem[] =>
+    [...list.map((row) => ({ savedAt: row.savedAt, item: toItem(row) })), ...removed]
+      .sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
+      .map(({ item }) => item);
+
+  const toItem = ({ poem, poet }: FavoriteDisplayRow) => ({
     poem: {
       id: poem.id,
       title: poem.title,
@@ -168,7 +201,7 @@ export default async function FavoritesPage({
           titleKey="errorTitle"
           descKey="errorDesc"
         />
-      ) : rows.length === 0 ? (
+      ) : rows.length + removed.length === 0 ? (
         <LocalizedEmptyState
           ns="Favorites"
           titleKey="emptyTitle"
@@ -178,13 +211,16 @@ export default async function FavoritesPage({
         <>
           <RememberShape
             id="favorites"
-            shape={rows
+            shape={withNotices(rows)
               .slice(0, 24)
-              .map(toItem)
-              .map((item) => cardOutline(item, displayTitle(item.poem.title, item.poem.body)))}
+              .map((item) =>
+                "removed" in item
+                  ? outlineOf(item)
+                  : cardOutline(item, displayTitle(item.poem.title, item.poem.body)),
+              )}
           />
           <FavoritesList
-            items={filteredRows.map(toItem)}
+            items={withNotices(filteredRows)}
             filters={{ categoryOptions, poetOptions, categoryValue: category, poetValue: poet }}
             empty={
               <LocalizedEmptyState

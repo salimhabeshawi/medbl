@@ -1,5 +1,7 @@
 # Restore a Deleted Poem from `audit_log`
 
+> Only for poems deleted before 2026-12-30. Newer ones are restored at `/moderate/removed`.
+
 Run as database owner in the Supabase SQL Editor:
 
 ```sql

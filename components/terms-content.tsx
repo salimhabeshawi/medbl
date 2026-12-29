@@ -158,7 +158,7 @@ const TERMS_CONTENT: Record<TermsLocale, TermsDocument> = {
             content: [
               'Medbl respects the rights of poets and copyright holders. If you believe content on Medbl infringes your rights — including a poem attributed to you or someone you represent without permission — please use the "Report" feature on the poem\'s page, or contact us directly at ',
               { email: CONTACT_EMAIL },
-              ". Include enough detail for us to identify the poem and your relationship to the work. We will review the request and, where warranted, remove or restrict the content while we investigate.",
+              ". Include enough detail for us to identify the poem and your relationship to the work. We will review the request and, where warranted, remove or restrict the content while we investigate. A removed poem can be restored for 30 days; after that its text is erased.",
             ],
           },
         ],
@@ -371,7 +371,7 @@ const TERMS_CONTENT: Record<TermsLocale, TermsDocument> = {
             content: [
               "መድብል የገጣሚዎችንና የቅጂ መብት ባለቤቶችን መብት ያከብራል። በመድብል ላይ ያለ ማንኛውም ይዘት — ያለ ፈቃድ ለእርስዎ ወይም ለሚወክሉት ሰው የተመደበ ግጥምን ጨምሮ — መብትዎን የሚጥስ ከሆነ እባክዎ በግጥሙ ገጽ ላይ ያለውን «ሪፖርት አድርግ» የሚለውን አማራጭ ይጠቀሙ ወይም በቀጥታ በ ",
               { email: CONTACT_EMAIL },
-              " ያግኙን። ግጥሙን እና ከሥራው ጋር ያለዎትን ግንኙነት ለመለየት የሚያስችል በቂ ዝርዝር መረጃ ያካትቱ። ጥያቄውን ገምግመን አስፈላጊ ሆኖ ሲገኝ ማጣራቱ እስኪጠናቀቅ ድረስ ይዘቱን እናስወግዳለን ወይም እንገድባለን።",
+              " ያግኙን። ግጥሙን እና ከሥራው ጋር ያለዎትን ግንኙነት ለመለየት የሚያስችል በቂ ዝርዝር መረጃ ያካትቱ። ጥያቄውን ገምግመን አስፈላጊ ሆኖ ሲገኝ ማጣራቱ እስኪጠናቀቅ ድረስ ይዘቱን እናስወግዳለን ወይም እንገድባለን። የተወገደ ግጥም እስከ 30 ቀን ድረስ ሊመለስ ይችላል፤ ከዚያ በኋላ ጽሑፉ ይጠፋል።",
             ],
           },
         ],

@@ -255,6 +255,12 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
               "We retain account and content data for as long as your account is active, or as needed to provide the Platform's services. If you delete your account, we'll remove personal account data within a reasonable period, except where retention is needed for legal, security, or legitimate archival reasons as described above.",
             ],
           },
+          {
+            type: "p",
+            content: [
+              "When a poem is removed from Medbl, moderators can restore it for 30 days. After that its text is erased from our database, and older backups expire on their own schedule. If the poem was in your favorites, you keep a note with its title and poet until you clear it. If you submitted the poem, your own copy stays in your submissions.",
+            ],
+          },
         ],
       },
       {
@@ -532,6 +538,13 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
             type: "p",
             content: [
               "የመለያና የይዘት መረጃዎችን መለያዎ ንቁ እስከሆነ ድረስ ወይም የመድረኩን አገልግሎቶች ለመስጠት እስካስፈለገ ድረስ እናቆያለን። መለያዎን ካጠፉ ከላይ በተገለጸው መሠረት ለሕጋዊ፣ ለደህንነት ወይም ለተገቢ የመዝገብ ምክንያቶች ማቆየት ካላስፈለገ በስተቀር የግል የመለያ መረጃዎችዎን በተገቢ ጊዜ ውስጥ እናስወግዳለን።",
+            ],
+          },
+          {
+            // DRAFT TRANSLATION: review with a native Amharic speaker.
+            type: "p",
+            content: [
+              "አንድ ግጥም ከመድብል ሲወገድ አወያዮች እስከ 30 ቀን ድረስ ሊመልሱት ይችላሉ። ከዚያ በኋላ ጽሑፉ ከመረጃ ቋታችን ይጠፋል፤ የቆዩ መጠባበቂያ ቅጂዎችም በራሳቸው ጊዜ ያበቃሉ። ግጥሙ ከወደዷቸው ግጥሞች ውስጥ ከነበረ ርዕሱንና የገጣሚውን ስም የያዘ ማስታወሻ እስኪያጠፉት ድረስ ይቆያል። ግጥሙን ያቀረቡት እርስዎ ከሆኑ የእርስዎ ቅጂ ካቀረቧቸው ግጥሞች ጋር ይቆያል።",
             ],
           },
         ],

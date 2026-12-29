@@ -8,7 +8,7 @@
 
 - **Add or remove a moderator:** the super admin does this at `/moderate/admins`. It applies on the person's next request and is audited.
 - **Assign, transfer, or recover the super admin:** see `docs/runbook-super-admin.md`.
-- **Suspend a member** (staff only, cannot target staff, audited):
+- **Ban a member** (staff only, cannot target staff, audited): **Ban submitter** on a report or submission card. Their poems stay unless the moderator chooses to remove them too. Lift a ban at `/moderate/removed`. By SQL, without touching poems:
 
 ```sql
 select public.ban_user('<user-uuid>', 'Repeated spam submissions');

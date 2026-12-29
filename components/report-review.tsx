@@ -3,9 +3,12 @@
 import { useActionState } from "react";
 import {
   markReportDisputed,
-  removeDisputedPoem,
   republishDisputedPoem,
 } from "@/app/actions";
+import { removeReportedPoem } from "@/app/[locale]/moderate/(staff)/actions";
+import { BanSubmitter } from "@/components/ban-submitter";
+import { ModerationDialog } from "@/components/moderation-dialog";
+import type { Submitter } from "@/lib/removal";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -21,6 +24,8 @@ type Props = {
   formerStatus: string | null;
   reason: string;
   createdAt: string;
+  /** The member who sent the poem in. */
+  submitter: Submitter | null;
 };
 
 export function ReportReview({
@@ -31,8 +36,10 @@ export function ReportReview({
   formerStatus,
   reason,
   createdAt,
+  submitter,
 }: Props) {
   const tMod = useTranslations("Moderate");
+  const tRemoval = useTranslations("Removal");
 
   const [markState, markAction, markPending] = useActionState(
     markReportDisputed,
@@ -42,11 +49,6 @@ export function ReportReview({
     republishDisputedPoem,
     {} as { error?: string; success?: boolean },
   );
-  const [removeState, removeAction, removePending] = useActionState(
-    removeDisputedPoem,
-    {} as { error?: string; success?: boolean },
-  );
-
   const disputed = poemStatus === "disputed";
 
   return (
@@ -66,7 +68,7 @@ export function ReportReview({
       </div>
       <p className="rounded-lg bg-accent/30 p-4 text-sm leading-6 text-muted-foreground">{reason}</p>
 
-      <p className="mt-2 text-xs text-muted-foreground">
+      <div className="mt-2 flex min-h-7 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <a
           href={`/poems/${poemId}`}
           target="_blank"
@@ -74,7 +76,8 @@ export function ReportReview({
         >
           {tMod("viewPoem")}
         </a>
-      </p>
+        <BanSubmitter submitter={submitter} />
+      </div>
 
       {disputed ? (
         <div className="mt-4">
@@ -104,29 +107,25 @@ export function ReportReview({
                 </Alert>
               ) : null}
             </form>
-            <form
-              action={removeAction}
-              onSubmit={(e) => {
-                if (!window.confirm(tMod("deleteConfirm"))) {
-                  e.preventDefault();
+            <div>
+              <ModerationDialog
+                trigger={
+                  <Button type="button" variant="destructive">
+                    {tMod("removePoem")}
+                  </Button>
                 }
-              }}
-            >
-              <input type="hidden" name="report_id" value={id} />
-              <Button
-                type="submit"
-                disabled={removePending}
-                variant="destructive"
-              >
-                {removePending ? <LoadingSpinner /> : null}
-                {removePending ? tMod("removingEllipsis") : tMod("removePoem")}
-              </Button>
-              {removeState.error ? (
-                <Alert className="mt-2" variant="destructive">
-                  <AlertDescription>{removeState.error}</AlertDescription>
-                </Alert>
-              ) : null}
-            </form>
+                title={tRemoval("removeTitle")}
+                description={tRemoval("removeDesc")}
+                confirmLabel={tMod("removePoem")}
+                destructive
+                reasonLabel={tRemoval("removeReason")}
+                option={{ label: tRemoval("hideTitle"), hint: tRemoval("hideTitleHint") }}
+                onConfirm={({ reason: why, option }) =>
+                  removeReportedPoem({ reportId: id, reason: why, hideTitle: option })
+                }
+                done={() => tRemoval("removed")}
+              />
+            </div>
           </div>
         </div>
       ) : (

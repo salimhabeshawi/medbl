@@ -29,6 +29,7 @@ export const sampleSubmission = {
   matches: [],
   similarPoems: [],
   createdAt: "2026-01-01T00:00:00Z",
+  submitter: { id: "sample", banned: false, poems: 1 },
 };
 
 export const sampleReport = {
@@ -38,4 +39,5 @@ export const sampleReport = {
   formerStatus: null,
   reason: LINE,
   createdAt: "2026-01-01T00:00:00Z",
+  submitter: { id: "sample", banned: false, poems: 1 },
 };

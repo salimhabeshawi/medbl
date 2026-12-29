@@ -307,6 +307,18 @@ grant itself is withheld.
   report per poem per reporter; a resolved report never blocks a
   legitimate re-report.
 
+### `removed_poems` and `removed_favorites`
+
+A removed poem LEAVES `poems`, so no query, search, sitemap, or image can show it. Never
+add a "removed" mark to `poems` instead. `removed_poems` keeps a private `snapshot` for 30
+days (poem, reports, daily counters, copies); then `purge_removed_poems()`, a nightly
+`pg_cron` job, erases it and the text in `audit_log`, and only number, title, and poet
+stay. `removed_favorites` holds who had liked it. Clients have no grants on either: only
+the functions below reach them. `title` is null for untitled poems (their first line is
+poem text) and when a moderator hid it. A new column on `poems` is carried along by
+itself; a new table that references `poems` must be added to `remove_poem()` and
+`restore_poem()`.
+
 ### Usage counters
 
 `poem_view_daily`, `poem_share_daily`, `user_activity_daily`, and
@@ -374,6 +386,12 @@ inside and are revoked from `public` / granted to specific roles.
   proposed new poet → submission's own poet_id), inserts into `poems`
   (copying `category_id`), marks the submission approved. Locks the row, so
   two moderators cannot publish one submission twice.
+- `remove_poem(p_poem_id, p_reason, p_hide_title)`, `restore_poem`, `erase_removed_poem`,
+  `list_removed_poems`, `ban_member(p_user_id, p_reason, p_remove_poems)`,
+  `unban_member(p_user_id, p_restore_poems)`, `list_banned_members` — staff-only.
+  Restoring gives back the same id, number, address, reads, likes, and reports.
+- `my_removed_favorites`, `clear_removed_favorite`, `my_removed_submissions` — the
+  caller's own rows. Only the submitter gets the reason.
 - `upsert_my_poet_profile(p_name_am, p_name_en, p_birth_year, p_bio)` —
   authenticated users; updates the poet record linked on the caller's
   `profiles.poet_id`, or creates and links a new one. NEVER look the record up
@@ -447,8 +465,8 @@ inside and are revoked from `public` / granted to specific roles.
   `poem_submissions_update_staff_all`.
 - `poems`: public read — ALL rows, including disputed ones (see
   "Disputed poems" below). NO insert grant for `anon`/`authenticated`
-  at all — only `approve_poem_submission()` can create rows here.
-  Staff-only update and delete policies.
+  at all — only `approve_poem_submission()` and `restore_poem()` create rows here.
+  Staff-only update policy. NO delete grant for anyone: use `remove_poem()`.
 - `favorites`: standard own-row policies for insert/read/delete.
   Aggregate counts reach the public only through the
   `get_poem_favorite_counts` / featured RPCs above.
@@ -474,8 +492,13 @@ browse/search. Moderators, from a report card, can:
 
 - **Republish** — restore `attribution_status` from
   `reports.former_attribution_status` (verified or community).
-- **Remove permanently** — delete the poem (cascades to its favorites
-  and reports via FKs).
+- **Remove** — with a reason, through `remove_poem()`. It can be restored for 30 days at
+  `/moderate/removed`. People who had liked it see a notice card on `/favorites` (title
+  and poet, never the text) until they clear it; the submitter sees "Removed" and the
+  reason on `/my-submissions`.
+
+A ban (`ban_member()`, "Ban submitter" on report and submission cards) stops submitting,
+liking, and reporting. The member's poems stay unless the moderator chooses otherwise.
 
 ## Copyright / rights notes for the agent
 
@@ -534,6 +557,8 @@ browse/search. Moderators, from a report card, can:
   editing, fuzzy poet matching, approve/reject.
 - `/moderate/reports` — resolve reports; dispute / republish / remove
   poem actions.
+- `/moderate/removed` — removed poems (restore, erase now) and banned members (lift ban).
+  Members are named by poet name, never by email.
 - `/moderate/admins` — super admin only: find users and add or remove
   moderators.
 - `/moderate/stats` plus `/growth`, `/content`, `/engagement`, `/moderation`,
@@ -962,7 +987,7 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
     polling: it reflects the totals as of the current render, and every
     action that moves those totals (`approveSubmission`,
     `rejectSubmission`, `markReportDisputed`, `republishDisputedPoem`,
-    `removeDisputedPoem`, `submitPoem`, `cancelMySubmission`,
+    `removeReportedPoem`, `submitPoem`, `cancelMySubmission`,
     `reportPoem`, `cancelMyReport`) additionally calls
     `revalidatePath("/", "layout")` so the header refreshes immediately
     — the dot lives in the root layout, which the path-scoped
@@ -1160,6 +1185,11 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      filter, order, and card link, one row for search, category, and order on `/poems` and
      `/poets` (`components/list-toolbar.tsx`; the submit button sits beside the heading),
      and categories only as a section of `/home` — done
+
+  50. Poem removal with 30 days to restore, favorites notices, and bans in the app.
+     Migration `20261230000000_poem_removal.sql`. Amharic drafts in `Removal`,
+     `Favorites.removed*`, `MySubmissions.removed`, the privacy policy, and the terms need
+     review by a native speaker — done
 
 ## Stats dashboard rules
 

@@ -175,6 +175,13 @@ export default async function MySubmissionsPage({
 
   // The two filters combine (category AND poet) when both are set; both live
   // in the URL so the filtered view survives a refresh and is shareable.
+  const { data: removals } = await supabase.rpc("my_removed_submissions");
+  const removalReasons = new Map(
+    ((removals ?? []) as { submission_id: string; reason: string }[]).map(
+      ({ submission_id, reason }) => [submission_id, reason],
+    ),
+  );
+
   const filteredSubmissions = submissions.filter(
     (sub) =>
       (!category || sub.category_id === category) &&
@@ -200,15 +207,16 @@ export default async function MySubmissionsPage({
   });
 
   const toItem = (sub: SubmissionRow): SubmissionItem => {
+    const removedFor = removalReasons.get(sub.id);
     const poet = firstRelation<{ name_am: string; name_en: string | null }>(sub.poets);
     return {
       id: sub.id,
       title: sub.title,
-      status: sub.status,
+      status: removedFor === undefined ? sub.status : "removed",
       createdAt: sub.created_at,
       poetName: poet?.name_am ?? poet?.name_en ?? null,
       proposedNameAm: sub.proposed_poet_name_am,
-      rejectionReason: sub.rejection_reason,
+      reason: removedFor ?? sub.rejection_reason,
     };
   };
   const newestFirst = submissions.slice(0, 24).map(toItem);

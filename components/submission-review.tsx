@@ -28,6 +28,8 @@ import {
 import { Separator } from "./ui/separator";
 import { Textarea } from "./ui/textarea";
 import { CategorySelect, type CategorySelectRecord } from "./category-select";
+import { BanSubmitter } from "./ban-submitter";
+import type { Submitter } from "@/lib/removal";
 import { TagInput } from "./tag-input";
 import {
   AlertTriangle,
@@ -72,6 +74,7 @@ type Props = {
   matches: PoetMatch[];
   similarPoems: SimilarPoem[];
   createdAt: string;
+  submitter: Submitter | null;
   categories: CategorySelectRecord[];
 };
 
@@ -98,6 +101,7 @@ export function SubmissionReview({
   matches,
   similarPoems,
   createdAt,
+  submitter,
   categories,
 }: Props) {
   const tMod = useTranslations("Moderate");
@@ -169,6 +173,9 @@ export function SubmissionReview({
                 {poetName}
               </Badge>
             ) : null}
+            <span className="ml-auto">
+              <BanSubmitter submitter={submitter} />
+            </span>
           </div>
           {/* The poem's own title is what a moderator scans the queue for, so it
               heads the card instead of a generic "Review submission" label. */}

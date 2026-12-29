@@ -30,14 +30,21 @@ async function favoriteIds(userId: string): Promise<string[]> {
   return ids;
 }
 
+async function removedFavoriteCount(): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase.rpc("my_removed_favorites", undefined, { count: "exact", head: true });
+  return count ?? 0;
+}
+
 /** The reader's own header and hearts, for pages that are shared by everyone. */
 export async function GET() {
   const user = await getCurrentUserWithRole();
   if (!user) {
     return NextResponse.json({ user: null, favorites: [] }, { headers: NO_STORE });
   }
-  const [favorites, counts] = await Promise.all([
+  const [favorites, notices, counts] = await Promise.all([
     favoriteIds(user.id),
+    removedFavoriteCount(),
     isModerator(user.role) ? getModerationPendingCounts() : null,
     recordActivityAfterResponse(),
   ]);
@@ -45,6 +52,7 @@ export async function GET() {
     {
       user: { email: user.email, role: user.role, moderationDot: hasPendingModeration(counts) },
       favorites,
+      notices,
     },
     { headers: NO_STORE },
   );

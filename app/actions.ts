@@ -6,12 +6,12 @@ import { createClient } from "@/lib/supabase/server";
 import { currentEcYear, ecToGc } from "@/lib/calendar";
 import { getSiteUrl } from "@/lib/env";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { mapAuthError, mapDbError } from "@/lib/errors";
+import { mapAuthError, mapDbError, SUSPENDED_MESSAGE } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import { sendSignInEmail } from "@/lib/sign-in-email";
-import { firstRelation } from "@/lib/relations";
 import { pingIndexNow } from "@/lib/seo/indexnow";
-import { categoryPath, isUuid, poemPath, poetPath } from "@/lib/seo/urls";
+import { categoryPath, isUuid, poetPath } from "@/lib/seo/urls";
+import { publicPathsOfPoems } from "@/lib/public/paths";
 import {
   emailSchema,
   normalizePoemBody,
@@ -39,6 +39,19 @@ async function enforceRateLimit(
     return formatRateLimitMessage(result.retryAfterSeconds);
   }
   return null;
+}
+
+/** The database refuses a banned member like any other forbidden write. Say why. */
+async function writeError(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  error: { code?: string; message?: string },
+  fallback: string,
+): Promise<string> {
+  if (error.code === "42501") {
+    const { data: banned } = await supabase.rpc("is_banned");
+    if (banned === true) return SUSPENDED_MESSAGE;
+  }
+  return mapDbError(error, fallback);
 }
 
 function humanAuthError(
@@ -234,7 +247,7 @@ export async function toggleFavorite(
     }
     return {
       favorited: false,
-      error: "Could not add favorite. Please try again.",
+      error: await writeError(supabase, error, "Could not add favorite. Please try again."),
     };
   }
   const { data: counts } = await supabase.rpc("get_poem_favorite_counts", {
@@ -244,6 +257,18 @@ export async function toggleFavorite(
     favorited: true,
     favoriteCount: Number(counts?.[0]?.favorite_count ?? 0),
   };
+}
+
+/** Takes the notice of a removed poem off the reader's favorites. */
+export async function clearRemovedFavorite(poemId: string): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || !isUuid(poemId)) return { ok: false };
+  if (await enforceRateLimit(supabase, "toggleFavorite", user.id)) return { ok: false };
+  const { error } = await supabase.rpc("clear_removed_favorite", { p_poem_id: poemId });
+  if (error) return { ok: false };
+  ownDataChanged();
+  return { ok: true };
 }
 
 export type FormState = { error?: string; success?: boolean };
@@ -535,7 +560,8 @@ export async function submitPoem(
 
   if (error) {
     return {
-      error: mapDbError(
+      error: await writeError(
+        supabase,
         error,
         "Could not submit your poem. Please try again.",
       ),
@@ -830,26 +856,6 @@ function buildEditableUpdates(formData: FormData): {
   return { updates };
 }
 
-/** The public addresses that change with a poem: its own, its poet's, its category's. */
-async function publicPathsOfPoem(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  poemId: string,
-): Promise<string[]> {
-  const { data } = await supabase
-    .from("poems")
-    .select("poem_number, slug, poets(slug), categories(slug)")
-    .eq("id", poemId)
-    .maybeSingle();
-  if (!data) return [];
-  const poet = firstRelation<{ slug: string }>(data.poets);
-  const category = firstRelation<{ slug: string }>(data.categories);
-  return [
-    poemPath({ number: data.poem_number, slug: data.slug }),
-    ...(poet ? [poetPath(poet.slug)] : []),
-    ...(category ? [categoryPath(category.slug)] : []),
-  ];
-}
-
 export async function approveSubmission(
   _prevState: FormState,
   formData: FormData,
@@ -925,7 +931,7 @@ export async function approveSubmission(
     }
   }
 
-  pingIndexNow(await publicPathsOfPoem(supabase, poemId));
+  pingIndexNow(await publicPathsOfPoems(supabase, { id: poemId }));
   publicContentChanged();
   return { success: true };
 }
@@ -1203,76 +1209,6 @@ export async function republishDisputedPoem(
   return { success: true };
 }
 
-export async function removeDisputedPoem(
-  _prevState: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be logged in." };
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!requireModeratorRole(profile?.role)) {
-    return { error: "You are not authorized to moderate." };
-  }
-
-  const rateLimitErr = await enforceRateLimit(
-    supabase,
-    "moderationAction",
-    user.id,
-  );
-  if (rateLimitErr) return { error: rateLimitErr };
-
-  const reportId = formData.get("report_id");
-  if (typeof reportId !== "string" || !reportId) {
-    return { error: "Missing report id." };
-  }
-
-  const { data: report, error: fetchError } = await supabase
-    .from("reports")
-    .select("id, poem_id, status")
-    .eq("id", reportId)
-    .single();
-  if (fetchError || !report) {
-    return { error: "Could not find that report." };
-  }
-  if (report.status !== "open") {
-    return { error: "This report has already been resolved." };
-  }
-
-  const { data: poem, error: poemFetchError } = await supabase
-    .from("poems")
-    .select("id, attribution_status")
-    .eq("id", report.poem_id)
-    .maybeSingle();
-  if (poemFetchError || !poem) {
-    return { error: "The poem no longer exists." };
-  }
-  if (poem.attribution_status !== "disputed") {
-    return {
-      error: "Only a disputed poem can be removed. Mark it disputed first.",
-    };
-  }
-
-  const removedPaths = await publicPathsOfPoem(supabase, poem.id);
-  // Favorites and reports cascade-delete with the poem.
-  const { error: deleteError } = await supabase
-    .from("poems")
-    .delete()
-    .eq("id", poem.id);
-  if (deleteError) {
-    return { error: `Could not remove the poem: ${deleteError.message}` };
-  }
-
-  pingIndexNow(removedPaths);
-  publicContentChanged();
-  return { success: true };
-}
-
 export async function reportPoem(
   _prevState: FormState,
   formData: FormData,
@@ -1319,7 +1255,8 @@ export async function reportPoem(
       return { error: "You've already reported this poem." };
     }
     return {
-      error: mapDbError(
+      error: await writeError(
+        supabase,
         error,
         "Could not submit your report. Please try again.",
       ),
