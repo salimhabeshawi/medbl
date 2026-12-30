@@ -43,6 +43,7 @@ export function ListFilters({
   sortValue,
   sortOptions,
   className,
+  toolbar = false,
 }: {
   categoryOptions: ListFilterOption[];
   poetOptions: ListFilterOption[];
@@ -51,6 +52,8 @@ export function ListFilters({
   sortValue?: ListSort;
   sortOptions?: ListSort[];
   className?: string;
+  /** Beside a search field: as high as the field, and only the icon on phones. */
+  toolbar?: boolean;
 }) {
   const locale = useLocale();
   const tFilters = useTranslations("Filters");
@@ -110,11 +113,19 @@ export function ListFilters({
     <div className={className ?? "mb-6"}>
       <Sheet>
         <SheetTrigger asChild>
-          <Button type="button" variant="outline" size="sm" className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size={toolbar ? "default" : "sm"}
+            aria-label={toolbar ? tFilters("filtersAndSort") : undefined}
+            className={toolbar ? "relative h-11 gap-2 bg-card px-4 max-sm:w-11 max-sm:px-0" : "gap-2"}
+          >
             {pending ? <LoadingSpinner /> : <SlidersHorizontal className="size-4" />}
-            {tFilters("filtersAndSort")}
+            <span className={toolbar ? "max-sm:hidden" : undefined}>{tFilters("filtersAndSort")}</span>
             {hasActiveFilter ? (
-              <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+              <span
+                className={`rounded-full bg-primary px-1.5 text-xs text-primary-foreground ${toolbar ? "max-sm:absolute max-sm:-top-1.5 max-sm:-right-1.5" : ""}`}
+              >
                 {[categoryValue, poetValue].filter(Boolean).length}
               </span>
             ) : null}

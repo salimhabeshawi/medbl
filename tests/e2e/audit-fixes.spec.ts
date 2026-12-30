@@ -35,6 +35,36 @@ test("signing in returns to the page that asked for it, even after a wrong passw
   await expect(page).toHaveURL(/\/submit\?type=other$/);
 });
 
+test("favorites search and filters share one line, with only icons on a phone", async ({ browser }) => {
+  for (const width of [1280, 320]) {
+    const { page, context } = await signIn(browser, "member", { viewport: { width, height: 800 } });
+    await page.goto("/favorites");
+    await expect(page.locator("[data-loading-view]")).toHaveCount(0);
+    const search = page.locator("main").getByRole("searchbox");
+    const button = page.getByRole("button", { name: "Filters & sort" });
+    if (width === 320) {
+      const icon = page.locator("main").getByRole("button", { name: /search/i });
+      await expect(search).toBeHidden();
+      const [first, second] = [await icon.boundingBox(), await button.boundingBox()];
+      expect([first!.width, first!.y]).toEqual([44, second!.y]);
+      await icon.click();
+      await expect(search).toBeFocused();
+      await expect(icon).toHaveCount(0);
+    }
+    const [field, control] = [await search.boundingBox(), await button.boundingBox()];
+    expect(Math.abs(field!.y - control!.y)).toBeLessThan(1);
+    expect(field!.height).toBe(control!.height);
+    expect(control!.x).toBeGreaterThan(field!.x + field!.width);
+    if (width === 320) {
+      expect(control!.width).toBe(44);
+      await expect(button.getByText("Filters & sort")).toBeHidden();
+    }
+    await button.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await context.close();
+  }
+});
+
 test("favorites search narrows the shelf", async ({ browser }) => {
   sql(`insert into public.favorites (user_id, poem_id)
     select '${MEMBER}', id from public.poems order by poem_number limit 3 on conflict do nothing`);

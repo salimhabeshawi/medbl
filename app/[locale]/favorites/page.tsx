@@ -194,7 +194,14 @@ export default async function FavoritesPage({
   });
 
   return (
-    <FavoritesFrame q={q}>
+    <FavoritesFrame
+      q={q}
+      filters={
+        rows.length + removed.length > 0
+          ? { categoryOptions, poetOptions, categoryValue: category, poetValue: poet }
+          : undefined
+      }
+    >
       {error ? (
         <LocalizedEmptyState
           ns="Favorites"
@@ -221,7 +228,6 @@ export default async function FavoritesPage({
           />
           <FavoritesList
             items={withNotices(filteredRows)}
-            filters={{ categoryOptions, poetOptions, categoryValue: category, poetValue: poet }}
             empty={
               <LocalizedEmptyState
                 ns="Favorites"

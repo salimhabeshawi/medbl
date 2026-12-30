@@ -26,19 +26,29 @@ function Items() {
   );
   return (
     <Blank>
-      <FavoritesList
-        items={items}
-        filters={{ categoryOptions: ANY, poetOptions: ANY, categoryValue: "", poetValue: "" }}
-      />
+      <FavoritesList items={items} />
     </Blank>
   );
 }
 
 export default function FavoritesLoading() {
-  const q = (useSearchParams().get("q") ?? "").trim();
+  const params = useSearchParams();
+  const { user, countFavorites } = useSession();
   return (
     <LoadingView>
-      <FavoritesFrame q={q}>
+      <FavoritesFrame
+        q={(params.get("q") ?? "").trim()}
+        filters={
+          user && countFavorites() !== 0
+            ? {
+                categoryOptions: ANY,
+                poetOptions: ANY,
+                categoryValue: params.get("category") ?? "",
+                poetValue: params.get("poet") ?? "",
+              }
+            : undefined
+        }
+      >
         <Items />
       </FavoritesFrame>
     </LoadingView>

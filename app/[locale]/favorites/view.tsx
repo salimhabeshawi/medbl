@@ -10,7 +10,16 @@ import { RemovedFavoriteCard, type RemovedFavorite } from "@/components/removed-
 import { PageHeader, PageShell } from "@/components/page-shell";
 
 /** Heading and search of /favorites, shared by the page and its loading state. */
-export function FavoritesFrame({ q, children }: { q: string; children: React.ReactNode }) {
+export function FavoritesFrame({
+  q,
+  filters,
+  children,
+}: {
+  q: string;
+  /** Left out while there is nothing to filter. */
+  filters?: React.ComponentProps<typeof ListFilters>;
+  children: React.ReactNode;
+}) {
   return (
     <PageShell>
       <BackLink fallbackHref="/home"><T ns="Favorites" k="back" /></BackLink>
@@ -18,11 +27,13 @@ export function FavoritesFrame({ q, children }: { q: string; children: React.Rea
         title={<T ns="Favorites" k="title" />}
         intro={<T ns="Favorites" k="subtitle" />}
       />
-      <div className="mb-6">
+      <div className="mb-6 flex items-center gap-2">
         <ListSearch
           value={q}
           placeholderKey={{ ns: "Favorites", k: "searchPlaceholder" }}
+          collapsible
         />
+        {filters ? <ListFilters {...filters} toolbar className="shrink-0" /> : null}
       </div>
 
       {children}
@@ -34,33 +45,26 @@ export type FavoriteItem =
   | Omit<React.ComponentProps<typeof FavoriteRow>, "key">
   | { removed: RemovedFavorite };
 
-/** The filters and the reader's poems. */
+/** The reader's poems. */
 export function FavoritesList({
   items,
-  filters,
   empty,
 }: {
   items: FavoriteItem[];
-  filters: React.ComponentProps<typeof ListFilters>;
   /** Shown when the filters leave nothing. */
   empty?: React.ReactNode;
 }) {
-  return (
-    <>
-      <ListFilters {...filters} />
-      {items.length > 0 ? (
-        <CardGrid>
-          {items.map((item) =>
-            "removed" in item ? (
-              <RemovedFavoriteCard key={item.removed.id} poem={item.removed} />
-            ) : (
-              <FavoriteRow key={item.poem.id} {...item} />
-            ),
-          )}
-        </CardGrid>
-      ) : (
-        empty
+  return items.length > 0 ? (
+    <CardGrid>
+      {items.map((item) =>
+        "removed" in item ? (
+          <RemovedFavoriteCard key={item.removed.id} poem={item.removed} />
+        ) : (
+          <FavoriteRow key={item.poem.id} {...item} />
+        ),
       )}
-    </>
+    </CardGrid>
+  ) : (
+    empty
   );
 }
