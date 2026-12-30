@@ -52,7 +52,7 @@ export function TagInput({
           }}
           onBlur={addDraft}
           placeholder={tags.length ? tSubmit("addAnotherTag") : tSubmit("tagPlaceholder")}
-          className="h-7 min-w-32 flex-1 border-0 p-0 shadow-none focus-visible:ring-0"
+          className="max-md:min-h-0 bg-transparent dark:bg-transparent h-7 min-w-32 flex-1 border-0 p-0 shadow-none focus-visible:ring-0"
           aria-label={tSubmit("addTag")}
         />
       </div>
