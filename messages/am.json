@@ -559,7 +559,16 @@
     "poetsTab": "ገጣሚያን",
     "dismissReport": "ቅሬታውን ዝጋ",
     "reportChoiceDesc": "መዝጋት ግጥሙን ሳይነካ ይህን ቅሬታ ብቻ ይዘጋል። አከራካሪ ማድረግ ለሁሉም የሚታይ ቀይ ምልክት ይጨምራል፤ ከዚያ ግጥሙን ዳግም መልቀቅ ወይም ማስወገድ ይችላሉ።",
-    "repeatsTab": "ተደጋጋሚ"
+    "repeatsTab": "ተደጋጋሚ",
+    "_dashboardNote": "DRAFT TRANSLATION — groupReview to submissionsIntro: review with a native Amharic speaker.",
+    "groupReview": "ግምገማ",
+    "groupCollection": "ስብስብ",
+    "groupControl": "ክትትል",
+    "viewSite": "ድረ-ገጹን ይመልከቱ",
+    "waitingSubmissions": "{count} ግጥሞች እርስዎን እየጠበቁ ነው",
+    "waitingReports": "{count} ቅሬታዎች እርስዎን እየጠበቁ ነው",
+    "nothingWaiting": "እርስዎን የሚጠብቅ ነገር የለም።",
+    "submissionsIntro": "እዚህ ያሉት እስኪያጸድቋቸው ድረስ ለሕዝብ አይታዩም። ቀድመው የቀረቡት ከላይ ናቸው።"
   },
   "Auth": {
     "loginTitle": "እንኳን ደህና መጡ",

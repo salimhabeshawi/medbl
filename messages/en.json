@@ -544,7 +544,15 @@
     "poetsTab": "Poets",
     "dismissReport": "Dismiss report",
     "reportChoiceDesc": "Dismiss closes this report and leaves the poem as it is. Marking as disputed adds a public red tag, and you can then republish or remove the poem.",
-    "repeatsTab": "Repeats"
+    "repeatsTab": "Repeats",
+    "groupReview": "Review",
+    "groupCollection": "Collection",
+    "groupControl": "Control",
+    "viewSite": "View site",
+    "waitingSubmissions": "{count, plural, one {# poem is} other {# poems are}} waiting for you",
+    "waitingReports": "{count, plural, one {# report is} other {# reports are}} waiting for you",
+    "nothingWaiting": "Nothing is waiting for you.",
+    "submissionsIntro": "Nothing here is public until you approve it. The oldest come first."
   },
   "Auth": {
     "loginTitle": "Welcome back",

@@ -4,6 +4,7 @@ import { useFormAction } from "@/components/use-form-action";
 import { ActionError } from "@/components/action-error";
 import { useEffect, useState } from "react";
 import { createCategory, updateCategory, deleteCategory } from "@/app/actions";
+import { PanelList } from "@/components/dashboard/parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,7 +47,7 @@ function EditableCategoryRow({
     <>
       <form
         action={updateFormAction}
-        className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-background p-3"
+        className="flex flex-wrap items-center gap-2"
       >
         <input type="hidden" name="category_id" value={category.id} />
         <Input
@@ -127,12 +128,9 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
   };
 
   return (
-    <div className="mt-10 border-t border-border/70 pt-8">
-      <h3 className="font-serif text-xl font-semibold">{tMod("categoryRegistry")}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{tMod("categoryRegistryDesc")}</p>
-
+    <div>
       {/* Form for creating new category */}
-      <form action={formAction} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <form action={formAction} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:px-6">
         <Input
           name="name_am"
           required
@@ -167,7 +165,7 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
         </Alert>
       ) : null}
       {/* Category list */}
-      <div className="mt-6 space-y-2">
+      <PanelList className="mt-6">
         {categories.map((category) => {
           const isEditing = editingId === category.id;
           const missingAm = !category.name_am;
@@ -181,19 +179,16 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
 
           if (isEditing) {
             return (
-              <EditableCategoryRow
-                key={category.id}
-                category={category}
-                onCancel={cancelEdit}
-                onSaved={cancelEdit}
-              />
+              <li key={category.id} className="bg-accent/25 px-4 py-4 sm:px-6">
+                <EditableCategoryRow category={category} onCancel={cancelEdit} onSaved={cancelEdit} />
+              </li>
             );
           }
 
           return (
-            <div
+            <li
               key={category.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-xs"
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-foreground">
@@ -237,10 +232,10 @@ export function CategoryManager({ categories }: { categories: CategoryRecord[] }
                   <DeleteCategoryButton label={category.name_am || category.name_en || category.id} />
                 </form>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </PanelList>
     </div>
   );
 }
