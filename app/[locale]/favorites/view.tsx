@@ -32,7 +32,6 @@ export function FavoritesFrame({
         <ListSearch
           value={q}
           placeholderKey={{ ns: "Favorites", k: "searchPlaceholder" }}
-          collapsible
         />
         {filters ? <ListFilters {...filters} sortOptions={FAVORITE_SORTS} toolbar className="shrink-0" /> : null}
       </div>

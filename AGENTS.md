@@ -96,7 +96,8 @@ phones (`max-md:min-h-11` in `components/ui/`). The landing page keeps its own l
 
 **Filters of a personal list** (`/favorites`, `/my-submissions`) are in `ListFilters`: a small
 panel under its button, on phones one that slides up from the bottom, never a full-height
-sidebar. On phones a search field beside it is an icon that opens (`ListSearch collapsible`).
+sidebar. Beside a search field (`toolbar`) the button is only an icon on phones, and the
+field takes the rest of the line.
 
 **Dashboard frame** (`/moderate`): a screen of its own with `components/dashboard/`.
 `DashboardShell` has the coffee menu (a `Sheet` below `lg`) and marks the page with

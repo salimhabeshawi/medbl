@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/loading-spinner";
 
@@ -17,12 +15,9 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 export function ListSearch({
   value: initialValue,
   placeholderKey,
-  collapsible = false,
 }: {
   value: string;
   placeholderKey: { ns: string; k: string };
-  /** On phones only an icon, which opens the field when tapped. */
-  collapsible?: boolean;
 }) {
   const t = useTranslations(placeholderKey.ns);
   const placeholder = t(placeholderKey.k);
@@ -31,8 +26,6 @@ export function ListSearch({
   const searchParams = useSearchParams();
   const [value, setValue] = useState(initialValue);
   const [pending, startTransition] = useTransition();
-  const [open, setOpen] = useState(!collapsible || Boolean(initialValue));
-  const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -57,29 +50,13 @@ export function ListSearch({
   }
 
   return (
-    <>
-    {open ? null : (
-      <Button
-        type="button"
-        variant="outline"
-        aria-label={placeholder}
-        className="size-11 bg-card p-0 sm:hidden"
-        onClick={() => {
-          // Phones open the keyboard only if the focus moves during the tap.
-          flushSync(() => setOpen(true));
-          input.current?.focus();
-        }}
-      >
-        <Search className="size-4" />
-      </Button>
-    )}
     <form
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
         apply(value);
       }}
-      className={`relative min-w-0 flex-1 ${open ? "" : "max-sm:hidden"}`}
+      className="relative min-w-0 flex-1"
     >
       {pending ? (
         <LoadingSpinner className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -90,7 +67,6 @@ export function ListSearch({
         />
       )}
       <Input
-        ref={input}
         type="search"
         name="q"
         value={value}
@@ -105,6 +81,5 @@ export function ListSearch({
         className="h-11 pl-9"
       />
     </form>
-    </>
   );
 }
