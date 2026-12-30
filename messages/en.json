@@ -170,7 +170,6 @@
     "themesNote": "Organized across classic and modern subjects so readers can wander by mood or theme."
   },
   "Poets": {
-    "registry": "The registry",
     "heading": "Poets",
     "subheading": "Explore classical and contemporary Ethiopian poets.",
     "searchPlaceholder": "Search poets...",
@@ -336,7 +335,6 @@
     "emptyDesc": "Tap the heart on any poem to keep it close.",
     "noMatchTitle": "No favorites match your search",
     "noMatchDesc": "Try a different title, poet, tag, or category.",
-    "eyebrow": "Your private shelf",
     "back": "Back to home",
     "searchPlaceholder": "Search your favorite poems...",
     "errorTitle": "Could not load your favorites",
@@ -354,7 +352,6 @@
     "rejectionReason": "Rejection Reason",
     "emptyTitle": "No submissions yet",
     "emptyDesc": "You haven't submitted any poems to the platform.",
-    "eyebrow": "Your contribution",
     "sectionTitle": "Poem submissions",
     "submitNew": "Submit a new poem",
     "errorTitle": "Could not load submissions",
@@ -384,7 +381,6 @@
   "Profile": {
     "title": "Your Profile",
     "subtitle": "Manage your poet identity and account credentials.",
-    "poetTab": "Poet Details",
     "accountTab": "Account Settings",
     "nameAmLabel": "Amharic Name (Required to save)",
     "nameAmPlaceholder": "e.g. ከበደ ሚካኤል",
@@ -404,7 +400,6 @@
     "newPasswordLabel": "New Password",
     "changePasswordBtn": "Update Password",
     "back": "Back",
-    "eyebrow": "Your place in the anthology",
     "poetIntro": "Shape how your work is represented, then manage the account behind it.",
     "redirectNotice": "Set up your poet profile first so your poems can be properly attributed to you. Fill in your poet details below and you'll be sent back to finish your submission.",
     "poetDetailsHeading": "Poet details",

@@ -5,6 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import { LinkChips } from "@/components/link-chips";
 import { ListPagination } from "@/components/list-pagination";
 import { SearchForm } from "@/components/search-form";
+import { PageSection } from "@/components/page-shell";
 import { SearchSnippet } from "@/components/search-snippet";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -79,12 +80,11 @@ export default async function SearchPage({
             />
           </p>
           {result.poems.length > 0 ? (
-            <section className="mb-10">
-              <h2 className="mb-4 text-2xl font-semibold"><T ns="SearchPage" k="poems" /></h2>
+            <PageSection className="mt-0 sm:mt-0" title={<T ns="SearchPage" k="poems" />}>
               <ol className="space-y-3">
                 {result.poems.map((poem) => (
                   <li key={poem.id}>
-                    <Card className="content-card border-border bg-card py-0 shadow-none">
+                    <Card className="content-card border border-border bg-card py-0 shadow-none ring-0">
                       <Link
                         href={poemPath({ number: poem.poem_number, slug: poem.slug })}
                         className="block rounded-xl"
@@ -116,11 +116,10 @@ export default async function SearchPage({
                 totalPages={Math.min(MAX_PAGE, Math.ceil(result.total / PAGE_SIZE))}
                 href={(target) => resultsHref(query, target)}
               />
-            </section>
+            </PageSection>
           ) : null}
           {result.poets.length > 0 ? (
-            <section className="mb-10">
-              <h2 className="mb-4 text-2xl font-semibold"><T ns="SearchPage" k="poets" /></h2>
+            <PageSection title={<T ns="SearchPage" k="poets" />}>
               <LinkChips
                 items={result.poets.map((poet) => ({
                   href: poetPath(poet.slug),
@@ -128,11 +127,10 @@ export default async function SearchPage({
                   count: Number(poet.poem_count),
                 }))}
               />
-            </section>
+            </PageSection>
           ) : null}
           {result.categories.length > 0 ? (
-            <section>
-              <h2 className="mb-4 text-2xl font-semibold"><T ns="SearchPage" k="categories" /></h2>
+            <PageSection title={<T ns="SearchPage" k="categories" />}>
               <LinkChips
                 items={result.categories.map((category) => ({
                   href: categoryPath(category.slug),
@@ -140,7 +138,7 @@ export default async function SearchPage({
                   count: Number(category.poem_count),
                 }))}
               />
-            </section>
+            </PageSection>
           ) : null}
         </>
       )}

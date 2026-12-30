@@ -5,7 +5,8 @@ import { JsonLd } from "@/components/json-ld";
 import { ListPagination } from "@/components/list-pagination";
 import { ListSkeleton } from "@/components/list-skeleton";
 import { PoemCard } from "@/components/poem-card";
-import { LoadingBlock, PageTitle } from "@/components/skeletonize";
+import { PageHeader, PageShell } from "@/components/page-shell";
+import { LoadingBlock } from "@/components/skeletonize";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { cardOutline } from "@/lib/outline";
 import { listPoems, toPoemCard } from "@/lib/public/data";
@@ -36,18 +37,11 @@ export function ListingFrame({
   children,
 }: Pick<ListingProps, "heading" | "intro" | "crumbs"> & { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <PageShell>
       <Breadcrumbs items={crumbs} />
-      <PageTitle
-        className={`${intro ? "mb-3" : "mb-8"} text-3xl font-semibold tracking-tight sm:text-4xl`}
-      >
-        {heading}
-      </PageTitle>
-      {intro ? (
-        <p className="mb-8 max-w-2xl text-sm leading-7 text-muted-foreground">{intro}</p>
-      ) : null}
+      <PageHeader title={heading} intro={intro} />
       {children}
-    </div>
+    </PageShell>
   );
 }
 

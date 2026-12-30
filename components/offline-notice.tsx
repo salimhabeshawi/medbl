@@ -45,11 +45,9 @@ export function OfflineNotice() {
 
   return (
     <div className="mx-auto flex max-w-lg flex-col px-4 py-12 sm:py-20">
-      <Card className="border-primary/15 shadow-sm">
+      <Card className="border border-border bg-card py-0 shadow-none ring-0">
         <CardContent className="flex flex-col items-center gap-4 px-6 py-8 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <WifiOff className="size-6" aria-hidden="true" />
-          </span>
+          <WifiOff className="size-8 text-primary" aria-hidden="true" />
           <h1 className="text-2xl font-semibold">{t("title")}</h1>
           <p className="text-sm leading-7 text-muted-foreground">
             {t("description")}

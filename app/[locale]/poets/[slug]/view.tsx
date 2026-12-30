@@ -1,11 +1,11 @@
-import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CardGrid } from "@/components/card-grid";
+import { LinkChips } from "@/components/link-chips";
+import { PageSection, PageShell } from "@/components/page-shell";
 import { PoemCard } from "@/components/poem-card";
 import { Blank, PageTitle } from "@/components/skeletonize";
 import { VerifiedBadge } from "@/components/verified-badge";
-import { Badge } from "@/components/ui/badge";
 import { LocalizedEmptyState, T } from "@/components/i18n/localized";
 import { formatStoredGcYearDisplay } from "@/lib/calendar";
 import { cardOutline, outlineOf } from "@/lib/outline";
@@ -33,7 +33,7 @@ export function PoetView({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
+    <PageShell>
       <BackLink fallbackHref="/poets"><T ns="Common" k="backToPoets" /></BackLink>
       <Breadcrumbs
         items={[
@@ -41,7 +41,7 @@ export function PoetView({
           { name: poet.name_am, href: poetPath(poet.slug) },
         ]}
       />
-      <PageTitle className="mb-1 text-3xl font-bold">
+      <PageTitle className="mb-2 text-3xl leading-tight font-semibold tracking-tight break-words sm:text-4xl">
         {poet.name_am}
         {poet.verified ? <VerifiedBadge className="size-[0.85em] align-[-0.1em]" /> : null}
       </PageTitle>
@@ -56,13 +56,12 @@ export function PoetView({
       </p>
 
       {poet.bio ? (
-        <p className="mt-6 whitespace-pre-line leading-7 text-muted-foreground">
+        <p className="mt-6 max-w-3xl leading-8 whitespace-pre-line text-muted-foreground">
           {poet.bio}
         </p>
       ) : null}
 
-      <section className="mt-12">
-        <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Common" k="poems" /></h2>
+      <PageSection title={<T ns="Common" k="poems" />}>
         {poems.length > 0 ? (
           <CardGrid>
             {poems.map((card) => (
@@ -76,23 +75,14 @@ export function PoetView({
             descKey="noPublishedPoemsDesc"
           />
         )}
-      </section>
+      </PageSection>
 
       {related.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="relatedPoets" /></h2>
-          <ul className="flex flex-wrap gap-3">
-            {related.map((item) => (
-              <li key={item.id}>
-                <Badge asChild variant="outline" className="h-auto rounded-lg px-4 py-2 text-sm hover:bg-accent">
-                  <Link href={poetPath(item.slug)}>{item.name_am}</Link>
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PageSection title={<T ns="Hubs" k="relatedPoets" />}>
+          <LinkChips items={related.map((item) => ({ href: poetPath(item.slug), label: item.name_am }))} />
+        </PageSection>
       ) : null}
-    </div>
+    </PageShell>
   );
 }
 

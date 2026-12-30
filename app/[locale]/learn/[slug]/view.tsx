@@ -4,7 +4,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CardGrid } from "@/components/card-grid";
 import { LinkChips } from "@/components/link-chips";
 import { PoemCard } from "@/components/poem-card";
-import { PageTitle } from "@/components/skeletonize";
+import { PageHeader, PageSection, PageShell } from "@/components/page-shell";
 import { T } from "@/components/i18n/localized";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { findArticle, publishedArticles, type Article, type Inline } from "@/lib/content/articles";
@@ -42,7 +42,7 @@ export async function ArticleView({ article, outlined = false }: { article: Arti
   const path = `/learn/${article.slug}`;
 
   return (
-    <article lang="am" className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <PageShell as="article" width="text" lang="am">
       <Breadcrumbs
         items={[
           { name: "ማውጫ", href: "/browse", label: <T ns="Hubs" k="index" /> },
@@ -56,7 +56,7 @@ export async function ArticleView({ article, outlined = false }: { article: Arti
           </AlertDescription>
         </Alert>
       ) : null}
-      <PageTitle className="skeleton-keep mb-6 text-3xl font-semibold leading-tight sm:text-4xl">{article.title}</PageTitle>
+      <PageHeader className="skeleton-keep" title={article.title} />
       <div className="skeleton-keep space-y-5 text-base leading-8">
         {article.blocks.map((block, index) =>
           "h2" in block ? (
@@ -73,23 +73,21 @@ export async function ArticleView({ article, outlined = false }: { article: Arti
         )}
       </div>
       {poems.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="mostLoved" /></h2>
+        <PageSection title={<T ns="Hubs" k="mostLoved" />}>
           <CardGrid>
             {poems.map((poem) => (
               <PoemCard key={poem.poem.id} {...poem} />
             ))}
           </CardGrid>
-        </section>
+        </PageSection>
       ) : null}
       {others.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="readMore" /></h2>
+        <PageSection title={<T ns="Hubs" k="readMore" />}>
           <LinkChips
             items={others.map(({ slug, title }) => ({ href: `/learn/${slug}`, label: title }))}
           />
-        </section>
+        </PageSection>
       ) : null}
-    </article>
+    </PageShell>
   );
 }

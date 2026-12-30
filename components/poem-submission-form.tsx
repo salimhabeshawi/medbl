@@ -251,13 +251,13 @@ export function PoemSubmissionForm({
       ) : null}
 
       {isOwn ? null : (
-        <Card className="relative z-30 overflow-visible border-primary/15 shadow-sm">
-          <CardHeader className="border-b border-border/70 bg-accent/20">
-            <CardTitle className="font-serif text-xl">
+        <Card className="relative z-30 overflow-visible gap-0 border border-border bg-card py-0 shadow-none ring-0">
+          <CardHeader className="border-b border-border bg-accent/20 px-5 py-4 sm:px-6">
+            <CardTitle className="font-serif text-lg font-semibold">
               {tSubmit("poetSelection")}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 pt-5">
+          <CardContent className="space-y-4 px-5 py-5 sm:px-6">
             <label className="space-y-2 text-sm font-medium">
               <span>{tSubmit("poetSelection")}</span>
               <div className="mt-2 mb-4">
@@ -324,13 +324,13 @@ export function PoemSubmissionForm({
         </Card>
       )}
 
-      <Card className="relative z-0 border-primary/15 shadow-sm">
-        <CardHeader className="border-b border-border/70 bg-accent/20">
-          <CardTitle className="font-serif text-xl">
+      <Card className="relative z-0 gap-0 border border-border bg-card py-0 shadow-none ring-0">
+        <CardHeader className="border-b border-border bg-accent/20 px-5 py-4 sm:px-6">
+          <CardTitle className="font-serif text-lg font-semibold">
             {tSubmit("poemDetails")}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5 pt-5">
+        <CardContent className="space-y-5 px-5 py-5 sm:px-6">
           {isOwn && lockedPoet ? (
             <label className="block space-y-2 text-sm font-medium">
               <span>{tCommon("poet")}</span>

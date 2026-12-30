@@ -90,8 +90,8 @@ export function SavedPoems() {
   }, [openId]);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <Card className="border-primary/15 shadow-sm mobile-app:hidden">
+    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <Card className="mx-auto max-w-lg border border-border bg-card py-0 shadow-none ring-0 mobile-app:hidden">
         <CardContent className="flex flex-col items-center gap-3 px-6 py-10 text-center">
           <Smartphone className="size-8 text-primary" aria-hidden="true" />
           <h2 className="text-2xl font-semibold">{t("title")}</h2>
@@ -130,7 +130,7 @@ function SavedPoemList({ poems }: { poems: SavedPoem[] }) {
 
   return (
     <>
-      <h1 className="mb-3 text-3xl font-semibold tracking-tight">
+      <h1 className="mb-3 text-3xl leading-tight font-semibold tracking-tight">
         {t("title")}
       </h1>
       <p className="mb-8 text-sm leading-7 text-muted-foreground">
@@ -189,10 +189,10 @@ function SavedPoemReader({ poem }: { poem: SavedPoem }) {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("backToSaved")}
       </a>
-      <Card className="border border-border bg-card shadow-none">
+      <Card className="gap-0 border border-border bg-card py-0 shadow-none ring-0">
         <CardHeader className="gap-3 border-b border-border bg-accent/45 px-5 py-5">
           {poem.number != null ? (
-            <p className="text-4xl font-bold leading-none tabular-nums text-muted-foreground">
+            <p className="text-2xl leading-none font-semibold tabular-nums text-muted-foreground">
               #{poem.number}
             </p>
           ) : null}

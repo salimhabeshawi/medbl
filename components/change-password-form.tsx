@@ -30,13 +30,13 @@ export function ChangePasswordForm() {
 
   return (
     <form ref={keepValues} action={formAction} className="form-stack">
-      <Card className="border-primary/15 shadow-sm">
-        <CardHeader className="border-b border-border/70 bg-accent/20">
-          <CardTitle className="font-serif text-xl">
+      <Card className="gap-0 border border-border bg-card py-0 shadow-none ring-0">
+        <CardHeader className="border-b border-border bg-accent/20 px-5 py-4 sm:px-6">
+          <CardTitle className="font-serif text-lg font-semibold">
             {tProf("changePasswordTitle")}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-4 px-5 py-5 sm:px-6">
           {state.success ? (
             <Alert className="border-secondary/30 bg-secondary/10 text-secondary">
               <AlertDescription className="text-secondary/90">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "cn";
 import { PageTitle } from "@/components/skeletonize";
+import { Card, CardContent } from "@/components/ui/card";
 
 /** The three page widths: lists of cards, one thing to look at, and forms or long text. */
 const WIDTHS = { list: "max-w-5xl", page: "max-w-4xl", text: "max-w-3xl" };
@@ -9,16 +10,18 @@ const WIDTHS = { list: "max-w-5xl", page: "max-w-4xl", text: "max-w-3xl" };
 export function PageShell({
   width = "list",
   as: Element = "div",
+  lang,
   className,
   children,
 }: {
   width?: keyof typeof WIDTHS;
   as?: "div" | "article";
+  lang?: string;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <Element className={cn("mx-auto w-full px-4 py-8 sm:px-6 sm:py-12", WIDTHS[width], className)}>
+    <Element lang={lang} className={cn("mx-auto w-full px-4 py-8 sm:px-6 sm:py-12", WIDTHS[width], className)}>
       {children}
     </Element>
   );
@@ -89,5 +92,35 @@ export function PageSection({
       </div>
       {children}
     </section>
+  );
+}
+
+/** The small card in the middle of the page: sign in, sign up, and new passwords. */
+export function AuthCard({
+  back,
+  title,
+  intro,
+  children,
+}: {
+  back: React.ReactNode;
+  title: React.ReactNode;
+  intro?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-1 justify-center px-4 py-8 sm:items-center sm:py-12">
+      <div className="w-full max-w-md">
+        {back}
+        <Card className="border border-border bg-card py-0 shadow-none ring-0">
+          <CardContent className="p-5 sm:p-8">
+            <PageTitle className={cn("text-2xl leading-tight font-semibold tracking-tight", intro ? "mb-2" : "mb-6")}>
+              {title}
+            </PageTitle>
+            {intro ? <p className="mb-6 text-sm leading-6 text-muted-foreground">{intro}</p> : null}
+            {children}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

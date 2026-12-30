@@ -87,6 +87,20 @@ classes for the smallest viewport first, then layer on `sm:`/`md:`/
 a hamburger menu (shadcn `Sheet` component) below the `md` breakpoint,
 switching to a horizontal nav bar at `md` and above.
 
+**Page frame:** every public page uses `components/page-shell.tsx`: `PageShell` (widths
+`list`, `page`, `text`), `PageHeader` (title, short text, at most one action, no label above
+the title), `PageSection`, and `AuthCard` for sign-in pages. Never set a page's width, outer
+spacing, or heading size by hand. Icons that are only decoration get no circle, and what
+cannot be clicked must not look like a button. Buttons and fields are at least 44px high on
+phones (`max-md:min-h-11` in `components/ui/`). The landing page keeps its own layout.
+
+**Dashboard frame** (`/moderate`): a screen of its own with `components/dashboard/`.
+`DashboardShell` has the coffee menu (a `Sheet` below `lg`) and marks the page with
+`data-dashboard`, which hides the public header and footer in CSS; 404 and "not authorized"
+keep them. Pages use `DashboardHeader`, `Panel` for one thing to decide (the decision in
+`PanelFooter`), `PanelList` with `PanelRow` for lists, and `FilterBar`. Headings use Inter.
+No back links: the menu replaces them. A new page needs an entry in `DashboardMenu`.
+
 **Cards** always sit in `CardGrid` (`components/card-grid.tsx`), also while loading. A card
 is as tall as its text, never stretched to its row, and the next ones close up below it in
 the same column, so the order still reads from left to right.
@@ -592,8 +606,8 @@ liking, and reporting. The member's poems stay unless the moderator chooses othe
 - `/profile` — poet details + account settings (see below).
 - `/login`, `/signup` — minimal auth forms + Google OAuth button.
 - `/auth/callback` — OAuth code-exchange route handler.
-- `/moderate` — staff dashboard overview (pending/open counts +
-  category manager).
+- `/moderate` — dashboard overview: what waits, and for the super admin a short summary.
+- `/moderate/categories` — add, rename, and delete categories (`CategoryManager`).
 - `/moderate/submissions` — review queue; inline poem/proposed-poet
   editing, fuzzy poet matching, approve/reject.
 - `/moderate/reports` — resolve reports; dispute / republish / remove
@@ -625,7 +639,7 @@ liking, and reporting. The member's poems stay unless the moderator chooses othe
 - `app/manifest.ts` — PWA web manifest (installable app;
   `install-app-prompt.tsx` shows the install banner).
 
-Category administration lives on `/moderate`.
+Category administration lives on `/moderate/categories`.
 
 ## Search engines (follow for every public page)
 
@@ -869,7 +883,7 @@ p_attribution_status, p_poet_id)` — resolves poet_id (provided,
    `/moderate/reports` and can dispute → republish or remove the poem
    (see "Disputed poems").
 9. Categories: staff manage the bilingual category registry from
-   `/moderate` (`CategoryManager` component); deletion goes through
+   `/moderate/categories` (`CategoryManager` component); deletion goes through
    `delete_category()` and is blocked while still referenced.
 
 ## Auth session middleware
@@ -1267,6 +1281,11 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      decisions on the review card, and `/moderate/repeats`. Migration
      `20270101000000_repeated_poems.sql`. Amharic drafts in `Repeats` and the privacy policy
      need review by a native speaker — done
+
+  53. New dashboard with its own menu, and one frame for all public pages ("Page frame",
+     "Dashboard frame"), with cards as tall as their text. No database change. Amharic drafts
+     in `Moderate` (`_dashboardNote`) and `Removal.pageIntro` need review by a native
+     speaker — done
 
 ## Stats dashboard rules
 

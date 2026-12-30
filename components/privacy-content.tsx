@@ -27,7 +27,6 @@ type PrivacySection = {
 };
 
 type PrivacyDocument = {
-  eyebrow: string;
   title: string;
   lastUpdated: string;
   translationNote?: string;
@@ -40,7 +39,6 @@ type PrivacyDocument = {
 
 const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
   en: {
-    eyebrow: "Legal",
     title: "Privacy Policy",
     lastUpdated: "Last updated: December 25, 2026",
     tocLabel: "Contents",
@@ -322,7 +320,6 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
     termsLinkLabel: "Terms of Service",
   },
   am: {
-    eyebrow: "ህጋዊ ሰነድ",
     title: "የግላዊነት መመሪያ",
     lastUpdated: "መጨረሻ የተሻሻለው፦ ታኅሣሥ 16፣ 2019 ዓ.ም. (December 25, 2026)",
     translationNote:
@@ -641,23 +638,14 @@ export function PrivacyContent() {
   return (
     <article
       lang={locale}
-      className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16"
+      className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12"
     >
       <BackLink fallbackHref="/">
         <T ns="Auth" k="backHome" />
       </BackLink>
 
-      <header className="mb-10 border-b border-border/70 pb-8">
-        <p
-          className={
-            locale === "am"
-              ? "mb-3 text-xs font-semibold tracking-[0.04em] text-secondary"
-              : "mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-secondary"
-          }
-        >
-          {doc.eyebrow}
-        </p>
-        <h1 className="mb-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+      <header className="mb-8 border-b border-border pb-6">
+        <h1 className="mb-3 text-3xl leading-tight font-semibold tracking-tight break-words sm:text-4xl">
           {doc.title}
         </h1>
         <p className="text-sm text-muted-foreground">{doc.lastUpdated}</p>
@@ -676,13 +664,7 @@ export function PrivacyContent() {
         aria-label={doc.tocLabel}
         className="mb-12 rounded-xl border border-border bg-card p-5 sm:p-6"
       >
-        <h2
-          className={
-            locale === "am"
-              ? "mb-3 font-sans text-xs font-semibold tracking-[0.04em] text-muted-foreground"
-              : "mb-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground"
-          }
-        >
+        <h2 className="mb-3 font-sans text-sm font-semibold text-muted-foreground">
           {doc.tocLabel}
         </h2>
         <ol className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
@@ -709,7 +691,7 @@ export function PrivacyContent() {
             id={section.id}
             className="scroll-mt-24 space-y-4"
           >
-            <h2 className="flex items-baseline gap-2.5 text-2xl font-semibold text-foreground">
+            <h2 className="flex items-baseline gap-2.5 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               <span className="tabular-nums text-lg font-medium text-primary">
                 {section.number}.
               </span>

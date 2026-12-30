@@ -3,7 +3,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { T } from "@/components/i18n/localized";
 import { LinkChips } from "@/components/link-chips";
 import { ListSkeleton } from "@/components/list-skeleton";
-import { PageTitle } from "@/components/skeletonize";
+import { PageHeader, PageShell } from "@/components/page-shell";
 import { Card, CardContent } from "@/components/ui/card";
 import { outlineOf } from "@/lib/outline";
 import {
@@ -34,7 +34,7 @@ function Line({ text }: { text: string }) {
 
 export function EndingCard({ poem }: { poem: EndingPoem }) {
   return (
-    <Card className="content-card border-border bg-card py-0 shadow-none">
+    <Card className="content-card border border-border bg-card py-0 shadow-none ring-0">
       <Link
         href={poemPath({ number: poem.poem_number, slug: poem.slug })}
         className="block rounded-xl"
@@ -75,17 +75,14 @@ export async function EndingFrame({
   );
   const heading = <T ns="Hubs" k="endingHeading" values={{ letter }} />;
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <PageShell width="text">
       <Breadcrumbs
         items={[
           { name: "ማውጫ", href: "/browse", label: <T ns="Hubs" k="index" /> },
           { name: nameOf(letter), href: endingPath(letter), label: heading },
         ]}
       />
-      <PageTitle className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">{heading}</PageTitle>
-      <p className="mb-6 text-sm text-muted-foreground">
-        <T ns="Hubs" k="endingCount" values={{ count }} />
-      </p>
+      <PageHeader title={heading} intro={<T ns="Hubs" k="endingCount" values={{ count }} />} />
       {others.length > 0 ? (
         <nav aria-labelledby="other-forms" className="mb-8">
           <h2 id="other-forms" className="mb-3 text-sm font-medium text-muted-foreground">
@@ -101,7 +98,7 @@ export async function EndingFrame({
         </nav>
       ) : null}
       {children}
-    </div>
+    </PageShell>
   );
 }
 

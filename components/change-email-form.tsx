@@ -20,16 +20,16 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
 
   return (
     <form action={formAction} className="form-stack">
-      <Card className="border-primary/15 shadow-sm">
-        <CardHeader className="border-b border-border/70 bg-accent/20">
-          <CardTitle className="font-serif text-xl">
+      <Card className="gap-0 border border-border bg-card py-0 shadow-none ring-0">
+        <CardHeader className="border-b border-border bg-accent/20 px-5 py-4 sm:px-6">
+          <CardTitle className="font-serif text-lg font-semibold">
             {tProf("changeEmailTitle")}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             {tProf("currentEmail", { email: currentEmail })}
           </p>
         </CardHeader>
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-4 px-5 py-5 sm:px-6">
           {state.error ? (
             <Alert variant="destructive">
               <AlertDescription><ActionError error={state.error} /></AlertDescription>
