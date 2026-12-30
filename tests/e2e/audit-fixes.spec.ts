@@ -23,6 +23,8 @@ test("signing in returns to the page that asked for it, even after a wrong passw
   await page.goto("/submit?type=other");
   await expect(page).toHaveURL(/\/login\?next=/);
   const submit = page.locator('form:has(input[name="password"]) button[type="submit"]');
+  // The loading outline has the same fields.
+  await expect(page.locator("[data-loading-view]")).toHaveCount(0);
   await page.locator('input[name="email"]').fill("member@example.test");
   await page.locator('input[name="password"]').fill("wrong-password-1");
   await submit.click();

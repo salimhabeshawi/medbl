@@ -87,6 +87,10 @@ classes for the smallest viewport first, then layer on `sm:`/`md:`/
 a hamburger menu (shadcn `Sheet` component) below the `md` breakpoint,
 switching to a horizontal nav bar at `md` and above.
 
+**Cards** always sit in `CardGrid` (`components/card-grid.tsx`), also while loading. A card
+is as tall as its text, never stretched to its row, and the next ones close up below it in
+the same column, so the order still reads from left to right.
+
 **Component library usage:** use shadcn/ui components (Button, Input,
 Textarea, Label, Card, Dialog, Sheet, DropdownMenu, Avatar, Badge, Tabs,
 Select, Alert, Skeleton, Separator, Sonner for toasts) rather than

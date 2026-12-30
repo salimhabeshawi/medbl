@@ -75,7 +75,7 @@ export function PoemCard({
   );
 
   return (
-    <Card className="content-card relative h-full border border-border bg-card shadow-none ring-0">
+    <Card className="content-card relative border border-border bg-card shadow-none ring-0">
       <Link
         href={href}
         className="absolute inset-0 z-0 rounded-xl"
@@ -134,7 +134,7 @@ export function PoemCard({
           <h3>{title}</h3>
         </CardTitle>
       </CardHeader>
-      <CardContent className="pointer-events-none relative z-10 flex flex-1 flex-col gap-3">
+      <CardContent className="pointer-events-none relative z-10 flex flex-col gap-3">
         {poem.poetName ? (
           <p className="text-sm text-secondary">
             {tPoems("by")} {poem.poetName}
@@ -154,7 +154,7 @@ export function PoemCard({
             </p>
           );
         })() : null}
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-1.5 pt-1">
           {renderAttribution(poem.attribution_status)}
           {displayCategory ? (
             <Badge variant="outline">{displayCategory}</Badge>

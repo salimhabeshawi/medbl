@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import { useSearchParams } from "next/navigation";
+import { CardGrid } from "@/components/card-grid";
 import { ListPagination } from "@/components/list-pagination";
 import { Blank, LoadingBlock } from "@/components/skeletonize";
 import { countOnPage } from "@/lib/outline";
@@ -41,13 +42,12 @@ export function ListSkeleton({
   if (uncounted.some((key) => params.get(key))) return <LoadingBlock />;
   if (all === 0 && empty) return empty;
   if (count === 0 || items.length === 0) return <LoadingBlock />;
+  const cards = Array.from({ length: count }, (_, index) => (
+    <Fragment key={index}>{items[index % items.length]}</Fragment>
+  ));
   return (
     <Blank>
-      <div className={layout === "grid" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "space-y-3"}>
-        {Array.from({ length: count }, (_, index) => (
-          <Fragment key={index}>{items[index % items.length]}</Fragment>
-        ))}
-      </div>
+      {layout === "grid" ? <CardGrid>{cards}</CardGrid> : <div className="space-y-3">{cards}</div>}
       <ListPagination page={page} totalPages={Math.ceil(all / perPage)} href={() => "#"} />
     </Blank>
   );
