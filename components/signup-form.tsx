@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
+import { PasswordField } from "@/components/password-field";
 import { SubmitButton } from "@/components/submit-button";
 import { TurnstileField } from "@/components/turnstile-widget";
 import { useTranslations } from "next-intl";
@@ -31,16 +32,7 @@ export function SignupForm({
           autoComplete="email"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        {tAuth("passwordLabel")}
-        <Input
-          type="password"
-          name="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-        />
-      </label>
+      <PasswordField label={tAuth("passwordLabel")} />
       <label className="flex items-start gap-2 text-sm font-normal leading-6">
         <input
           type="checkbox"

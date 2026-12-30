@@ -7,6 +7,8 @@ export const authFile = (account: Account) => `test-results/.auth/${account}.jso
 
 export async function signInThroughForm(page: Page, account: Account) {
   await page.goto("/login");
+  // The loading outline holds the same fields until the page replaces it.
+  await expect(page.locator("[data-loading-view]")).toHaveCount(0);
   await page.locator('input[name="email"]').fill(`${account}@example.test`);
   await page.locator('input[name="password"]').fill("e2e-password-1");
   await page.locator('form:has(input[name="password"]) button[type="submit"]').click();

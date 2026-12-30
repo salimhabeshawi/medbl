@@ -16,13 +16,15 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-async function buildEmail(signedInAt: Date) {
+type AccountEmail = "SignInEmail" | "PasswordEmail";
+
+async function buildEmail(kind: AccountEmail, happenedAt: Date) {
   const [t, format, locale] = await Promise.all([
-    getTranslations("SignInEmail"),
+    getTranslations(kind),
     getFormatter(),
     getLocale(),
   ]);
-  const time = format.dateTime(signedInAt, {
+  const time = format.dateTime(happenedAt, {
     dateStyle: "long",
     timeStyle: "long",
   });
@@ -55,27 +57,37 @@ async function buildEmail(signedInAt: Date) {
   return { subject: t("subject"), html, text };
 }
 
+type Recipient = { id: string; email?: string } | null | undefined;
+
 /**
  * Emails the account owner that a sign-in just happened. Call only after
  * Supabase has confirmed the sign-in, from a server action or route handler.
- *
+ */
+export function sendSignInEmail(user: Recipient) {
+  send("SignInEmail", "sign-in-email", user);
+}
+
+/** The same for a new password. Call only after Supabase has accepted it. */
+export function sendPasswordChangedEmail(user: Recipient) {
+  send("PasswordEmail", "password-email", user);
+}
+
+/**
  * Runs after the response and never throws: a mail problem must not delay or
  * break signing in. Does nothing when RESEND_API_KEY is unset. The email holds
  * no IP address or device details.
  */
-export function sendSignInEmail(
-  user: { id: string; email?: string } | null | undefined,
-) {
+function send(kind: AccountEmail, route: string, user: Recipient) {
   const to = user?.email;
   if (!to) return;
-  const signedInAt = new Date();
+  const happenedAt = new Date();
 
   after(async () => {
     try {
       const apiKey = getServerEnv().RESEND_API_KEY;
       if (!apiKey) return;
 
-      const email = await buildEmail(signedInAt);
+      const email = await buildEmail(kind, happenedAt);
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -93,14 +105,14 @@ export function sendSignInEmail(
       if (!response.ok) {
         logSecurityEvent("server_error", {
           actorId: user.id,
-          route: "sign-in-email",
+          route,
           code: String(response.status),
         });
       }
     } catch (error) {
       logSecurityEvent("server_error", {
         actorId: user.id,
-        route: "sign-in-email",
+        route,
         reason: error instanceof Error ? error.name : "unknown",
       });
     }
