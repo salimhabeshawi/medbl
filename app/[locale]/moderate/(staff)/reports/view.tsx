@@ -1,6 +1,6 @@
 "use client";
 
-import { BackLink } from "@/components/back-link";
+import { DashboardHeader } from "@/components/dashboard/parts";
 import { T } from "@/components/i18n/localized";
 import { ReportReview } from "@/components/report-review";
 
@@ -8,10 +8,10 @@ import { ReportReview } from "@/components/report-review";
 export function ReportsFrame({ children }: { children: React.ReactNode }) {
   return (
     <div>
-      <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
-      <h2 className="mb-6 font-serif text-2xl font-semibold">
-        <T ns="Moderate" k="reportsHeadingSimple" />
-      </h2>
+      <DashboardHeader
+        title={<T ns="Moderate" k="reportsHeadingSimple" />}
+        intro={<T ns="Moderate" k="reportChoiceDesc" />}
+      />
       {children}
     </div>
   );

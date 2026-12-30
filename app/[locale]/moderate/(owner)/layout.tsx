@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { ModerateShell } from "@/components/moderate-shell";
+import { DashboardShell } from "@/components/dashboard/shell";
 import { requireSuperAdmin } from "@/lib/auth/roles";
+import { getModerationPendingCounts } from "@/lib/moderation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,9 @@ export default async function OwnerLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   await requireSuperAdmin();
-  return <ModerateShell isSuperAdmin>{children}</ModerateShell>;
+  return (
+    <DashboardShell isSuperAdmin counts={await getModerationPendingCounts()}>
+      {children}
+    </DashboardShell>
+  );
 }

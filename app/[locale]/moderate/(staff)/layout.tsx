@@ -9,7 +9,7 @@ import {
 } from "@/lib/moderation";
 import { ModerationDotSync } from "@/components/session-provider";
 import { StaffProvider } from "@/components/staff-context";
-import { ModerateShell } from "@/components/moderate-shell";
+import { DashboardShell } from "@/components/dashboard/shell";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +42,7 @@ export default async function ModerateLayout({
 
   const counts = await getModerationPendingCounts();
   return (
-    <ModerateShell isSuperAdmin={isSuperAdmin(user.role)}>
+    <DashboardShell isSuperAdmin={isSuperAdmin(user.role)} counts={counts}>
       <ModerationDotSync dot={hasPendingModeration(counts)} />
       <StaffProvider
         value={{
@@ -53,6 +53,6 @@ export default async function ModerateLayout({
       >
         {children}
       </StaffProvider>
-    </ModerateShell>
+    </DashboardShell>
   );
 }

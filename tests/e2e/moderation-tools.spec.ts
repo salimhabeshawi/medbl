@@ -257,7 +257,7 @@ test("the new screens fit a small phone in both languages", async ({ browser }) 
     const { page, context } = await signIn(browser, "moderator", { uiLocale, viewport: { width: 320, height: 640 } });
     for (const path of ["/moderate/poets", "/moderate/audit", "/moderate/reports", "/moderate/submissions"]) {
       await page.goto(path);
-      await expect(page.locator("main li").first()).toBeVisible();
+      await expect(page.locator("main li:visible").first()).toBeVisible();
       await expectNoSidewaysScroll(page);
     }
     await context.close();

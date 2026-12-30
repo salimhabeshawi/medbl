@@ -6,7 +6,7 @@ import { LocalizedDate, LocalizedSubmissionPoet, T } from "@/components/i18n/loc
 import { ListFilters } from "@/components/list-filters";
 import { BANNED_REASON } from "@/lib/removal";
 import { REPEAT_REASON } from "@/lib/repeats";
-import { PageTitle } from "@/components/skeletonize";
+import { PageHeader, PageSection, PageShell } from "@/components/page-shell";
 import { SubmissionStatusFilters } from "@/components/submission-status-filters";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,33 +14,22 @@ import { Card, CardContent } from "@/components/ui/card";
 /** Heading of /my-submissions, shared by the page and its loading state. */
 export function SubmissionsFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <PageShell>
       <BackLink fallbackHref="/home"><T ns="MySubmissions" k="back" /></BackLink>
-      <div className="mb-10">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          <T ns="MySubmissions" k="eyebrow" />
-        </p>
-        <PageTitle className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          <T ns="MySubmissions" k="title" />
-        </PageTitle>
-        <p className="text-sm leading-7 text-muted-foreground">
-          <T ns="MySubmissions" k="subtitle" />
-        </p>
-      </div>
+      <PageHeader
+        title={<T ns="MySubmissions" k="title" />}
+        intro={<T ns="MySubmissions" k="subtitle" />}
+      />
 
-      <section>
-        <h2 className="mb-4 font-serif text-2xl font-semibold">
-          <T ns="MySubmissions" k="sectionTitle" />
-        </h2>
-        <Link
-          href="/submit"
-          className="mb-4 inline-flex text-sm font-medium text-primary hover:underline"
-        >
-          <T ns="MySubmissions" k="submitNew" />
-        </Link>
+      <PageSection
+        className="mt-0 sm:mt-0"
+        title={<T ns="MySubmissions" k="sectionTitle" />}
+        href="/submit"
+        linkLabel={<T ns="MySubmissions" k="submitNew" />}
+      >
         {children}
-      </section>
-    </div>
+      </PageSection>
+    </PageShell>
   );
 }
 
@@ -129,8 +118,8 @@ export function SubmissionCard({
   resend?: React.ReactNode;
 }) {
   return (
-    <Card className="border-primary/15 shadow-sm">
-      <CardContent className="p-5">
+    <Card className="border border-border bg-card py-0 shadow-none ring-0">
+      <CardContent className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="font-medium">{item.title}</p>

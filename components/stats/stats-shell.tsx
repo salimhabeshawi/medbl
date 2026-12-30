@@ -54,7 +54,7 @@ export function StatsShell({ context, children }: { context: RangeContext; child
 
   return (
     <div>
-      <div className="sticky top-[53px] z-30 -mx-4 mb-6 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:top-[61px]">
+      <div className="sticky top-14 z-30 -mx-4 mb-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:top-0">
         <div className="hidden md:block">{controls}</div>
         <div className="md:hidden">
           <Sheet>

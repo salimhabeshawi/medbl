@@ -23,6 +23,8 @@ test("signing in returns to the page that asked for it, even after a wrong passw
   await page.goto("/submit?type=other");
   await expect(page).toHaveURL(/\/login\?next=/);
   const submit = page.locator('form:has(input[name="password"]) button[type="submit"]');
+  // The loading outline has the same fields.
+  await expect(page.locator("[data-loading-view]")).toHaveCount(0);
   await page.locator('input[name="email"]').fill("member@example.test");
   await page.locator('input[name="password"]').fill("wrong-password-1");
   await submit.click();
@@ -31,6 +33,50 @@ test("signing in returns to the page that asked for it, even after a wrong passw
   await page.locator('input[name="password"]').fill("e2e-password-1");
   await submit.click();
   await expect(page).toHaveURL(/\/submit\?type=other$/);
+});
+
+test("favorites search and filters share one line, with only the filter icon on a phone", async ({ browser }) => {
+  for (const width of [1280, 320]) {
+    const { page, context } = await signIn(browser, "member", { viewport: { width, height: 800 } });
+    await page.goto("/favorites");
+    await expect(page.locator("[data-loading-view]")).toHaveCount(0);
+    const search = page.locator("main").getByRole("searchbox");
+    const button = page.getByRole("button", { name: "Filters & sort" });
+    // The button is mounted anew once the browser knows that this is a phone.
+    await expect(async () => {
+      const [field, control] = [await search.boundingBox(), await button.boundingBox()];
+      expect(Math.abs(field!.y - control!.y)).toBeLessThan(1);
+      expect(field!.height).toBe(control!.height);
+      expect(control!.x).toBeGreaterThan(field!.x + field!.width);
+      if (width === 320) {
+        expect(control!.width).toBe(44);
+        expect(field!.width).toBeGreaterThan(220);
+      }
+    }).toPass({ timeout: 10_000 });
+    if (width === 320) await expect(button.getByText("Filters & sort")).toBeHidden();
+    await button.click();
+    const panel = page.getByRole("dialog");
+    await expect(panel).toBeVisible();
+    // Beside or below the list, never over the whole screen.
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(500);
+    const titles = page.locator("main [data-slot=card-title]");
+    const newest = await titles.allInnerTexts();
+    await panel.getByRole("combobox", { name: "Sort by" }).click();
+    await page.getByRole("option", { name: "Oldest first" }).click();
+    await expect(page).toHaveURL(/sort=date_asc/, { timeout: 20_000 });
+    await expect(titles.first()).toHaveText(newest.at(-1)!);
+    await expect(panel).toBeVisible();
+    await panel.getByRole("combobox", { name: "Filter by category" }).click();
+    await page.getByRole("option").nth(1).click();
+    await expect(page).toHaveURL(/category=.*/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/sort=date_asc/);
+    await panel.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page).not.toHaveURL(/category=/, { timeout: 20_000 });
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(button).toBeFocused();
+    await context.close();
+  }
 });
 
 test("favorites search narrows the shelf", async ({ browser }) => {
@@ -93,7 +139,7 @@ test("a submission reviewed elsewhere cannot be rejected from an old tab", async
 test("categories appear and disappear at once, and a refused delete says why", async ({ browser }) => {
   sql(`delete from public.categories where name_en = 'Zz e2e'`);
   const { page, context } = await signIn(browser, "moderator");
-  await page.goto("/moderate");
+  await page.goto("/moderate/categories");
   await page.locator('main input[name="name_am"]').first().fill("ሙከራ e2e");
   await page.locator('main input[name="name_en"]').first().fill("Zz e2e");
   await page.locator('main form:has(input[name="name_am"]) button[type="submit"]').first().click();

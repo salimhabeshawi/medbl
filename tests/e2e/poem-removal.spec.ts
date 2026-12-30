@@ -147,7 +147,7 @@ test("the page and its dialogs fit a phone in both languages", async ({ browser 
     await expect(page.locator("main h2").first()).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.goto("/moderate/reports");
-    await expect(page.locator("main li").first()).toBeVisible();
+    await expect(page.locator("main li:visible").first()).toBeVisible();
     await expectNoSidewaysScroll(page);
     await context.close();
   }

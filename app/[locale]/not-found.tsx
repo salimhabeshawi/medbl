@@ -11,25 +11,21 @@ export default function NotFound() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 sm:py-24">
-      <Card className="w-full max-w-lg border-dashed border-primary/30 bg-accent/10 shadow-none">
-        <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <FileQuestion className="size-7" aria-hidden="true" />
-          </div>
-          <p className="font-serif text-5xl font-bold tabular-nums text-primary/70">
-            404
-          </p>
-          <h1 className="mt-3 text-2xl font-semibold text-foreground">
+      <Card className="w-full max-w-lg border border-border bg-card py-0 shadow-none ring-0">
+        <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
+          <FileQuestion className="size-8 text-primary" aria-hidden="true" />
+          <p className="mt-4 text-sm font-semibold text-muted-foreground tabular-nums">404</p>
+          <h1 className="mt-1 text-2xl font-semibold text-foreground">
             {t("title")}
           </h1>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
             {t("description")}
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline">
               <Link href="/home">{t("backHome")}</Link>
             </Button>
-            <Button asChild size="sm">
+            <Button asChild>
               <Link href="/poems">{t("browsePoems")}</Link>
             </Button>
           </div>

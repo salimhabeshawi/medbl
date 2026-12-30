@@ -4,6 +4,7 @@ import { AttributionBadge } from "@/components/attribution-badge";
 import { BackLink } from "@/components/back-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CardGrid } from "@/components/card-grid";
+import { PageSection, PageShell } from "@/components/page-shell";
 import { PoemBody } from "@/components/poem-body";
 import { PoemCard } from "@/components/poem-card";
 import { PoemHeart, PoemReaderProvider, PoemReport } from "@/components/poem-reader";
@@ -58,7 +59,7 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
 
   return (
     <PoemReaderProvider poemId={poem.id}>
-    <article className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
+    <PageShell width="page" as="article">
       <NotWhileLoading>
         <PoemViewTracker poemId={poem.id} />
       </NotWhileLoading>
@@ -80,18 +81,18 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
           { name: poem.title, href: path },
         ]}
       />
-      <Card className="border border-border bg-card shadow-none">
+      <Card className="gap-0 border border-border bg-card py-0 shadow-none ring-0">
         <CardHeader className="gap-5 border-b border-border bg-accent/45 px-5 py-5 sm:px-8 sm:py-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               {/* The detail number matches poem cards, scaled up for emphasis. */}
               <p
-                className="mb-2 font-bold tabular-nums text-4xl leading-none text-muted-foreground sm:text-5xl"
+                className="mb-3 text-2xl leading-none font-semibold text-muted-foreground tabular-nums sm:text-3xl"
                 aria-label={`#${poem.number}`}
               >
                 #{poem.number}
               </p>
-              <PageTitle className="mb-2 text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
+              <PageTitle className="mb-3 text-3xl leading-tight font-semibold tracking-tight break-words text-foreground sm:text-4xl">
                 {poem.title}
               </PageTitle>
               {poet ? (
@@ -184,7 +185,7 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
               asChild
               variant="outline"
               size="lg"
-              className="h-auto min-h-16 w-full min-w-0 justify-start whitespace-normal border-border bg-muted/40 px-2 py-3 text-left hover:border-primary hover:bg-accent focus-visible:border-primary sm:min-h-20 sm:px-5"
+              className="h-auto min-h-16 w-full min-w-0 justify-start whitespace-normal border-border bg-card px-3 py-3 text-left hover:border-primary hover:bg-accent focus-visible:border-primary sm:min-h-20 sm:px-5"
             >
               <Link href={poemPath(previous)}>
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
@@ -207,7 +208,7 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
               asChild
               variant="outline"
               size="lg"
-              className="h-auto min-h-16 w-full min-w-0 justify-end whitespace-normal border-border bg-muted/40 px-2 py-3 text-right hover:border-primary hover:bg-accent focus-visible:border-primary sm:min-h-20 sm:px-5"
+              className="h-auto min-h-16 w-full min-w-0 justify-end whitespace-normal border-border bg-card px-3 py-3 text-right hover:border-primary hover:bg-accent focus-visible:border-primary sm:min-h-20 sm:px-5"
             >
               <Link href={poemPath(next)}>
                 <span className="flex min-w-0 flex-1 flex-col items-end gap-1">
@@ -229,13 +230,10 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
       ) : null}
 
       {sameCategory.length > 0 || samePoet.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="mb-6 text-2xl font-semibold">
-            <T ns="Poems" k="recommendedReads" />
-          </h2>
+        <PageSection title={<T ns="Poems" k="recommendedReads" />}>
           {sameCategory.length > 0 ? (
             <div className="mb-8">
-              <h3 className="mb-4 text-xl font-semibold">
+              <h3 className="mb-4 text-base font-semibold sm:text-lg">
                 <LocalizedMoreInCategory
                   nameAm={category?.name_am}
                   nameEn={category?.name_en}
@@ -250,7 +248,7 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
           ) : null}
           {samePoet.length > 0 ? (
             <div>
-              <h3 className="mb-4 text-xl font-semibold">
+              <h3 className="mb-4 text-base font-semibold sm:text-lg">
                 <T ns="Poems" k="moreByPoet" values={{ poet: poetName }} />
               </h3>
               <CardGrid>
@@ -260,9 +258,9 @@ export function PoemView({ poem, neighbours }: { poem: PublicPoem; neighbours: N
               </CardGrid>
             </div>
           ) : null}
-        </section>
+        </PageSection>
       ) : null}
-    </article>
+    </PageShell>
     </PoemReaderProvider>
   );
 }

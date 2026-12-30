@@ -33,8 +33,7 @@
     "allCategories": "All categories",
     "allPoets": "All poets",
     "clearFilters": "Clear filters",
-    "filtersAndSort": "Filters & sort",
-    "filtersAndSortDescription": "Refine your submissions by category, poet, or order."
+    "filtersAndSort": "Filters & sort"
   },
   "Sort": {
     "label": "Sort by",
@@ -170,7 +169,6 @@
     "themesNote": "Organized across classic and modern subjects so readers can wander by mood or theme."
   },
   "Poets": {
-    "registry": "The registry",
     "heading": "Poets",
     "subheading": "Explore classical and contemporary Ethiopian poets.",
     "searchPlaceholder": "Search poets...",
@@ -336,7 +334,6 @@
     "emptyDesc": "Tap the heart on any poem to keep it close.",
     "noMatchTitle": "No favorites match your search",
     "noMatchDesc": "Try a different title, poet, tag, or category.",
-    "eyebrow": "Your private shelf",
     "back": "Back to home",
     "searchPlaceholder": "Search your favorite poems...",
     "errorTitle": "Could not load your favorites",
@@ -354,7 +351,6 @@
     "rejectionReason": "Rejection Reason",
     "emptyTitle": "No submissions yet",
     "emptyDesc": "You haven't submitted any poems to the platform.",
-    "eyebrow": "Your contribution",
     "sectionTitle": "Poem submissions",
     "submitNew": "Submit a new poem",
     "errorTitle": "Could not load submissions",
@@ -384,7 +380,6 @@
   "Profile": {
     "title": "Your Profile",
     "subtitle": "Manage your poet identity and account credentials.",
-    "poetTab": "Poet Details",
     "accountTab": "Account Settings",
     "nameAmLabel": "Amharic Name (Required to save)",
     "nameAmPlaceholder": "e.g. ከበደ ሚካኤል",
@@ -404,7 +399,6 @@
     "newPasswordLabel": "New Password",
     "changePasswordBtn": "Update Password",
     "back": "Back",
-    "eyebrow": "Your place in the anthology",
     "poetIntro": "Shape how your work is represented, then manage the account behind it.",
     "redirectNotice": "Set up your poet profile first so your poems can be properly attributed to you. Fill in your poet details below and you'll be sent back to finish your submission.",
     "poetDetailsHeading": "Poet details",
@@ -544,7 +538,15 @@
     "poetsTab": "Poets",
     "dismissReport": "Dismiss report",
     "reportChoiceDesc": "Dismiss closes this report and leaves the poem as it is. Marking as disputed adds a public red tag, and you can then republish or remove the poem.",
-    "repeatsTab": "Repeats"
+    "repeatsTab": "Repeats",
+    "groupReview": "Review",
+    "groupCollection": "Collection",
+    "groupControl": "Control",
+    "viewSite": "View site",
+    "waitingSubmissions": "{count, plural, one {# poem is} other {# poems are}} waiting for you",
+    "waitingReports": "{count, plural, one {# report is} other {# reports are}} waiting for you",
+    "nothingWaiting": "Nothing is waiting for you.",
+    "submissionsIntro": "Nothing here is public until you approve it. The oldest come first."
   },
   "Auth": {
     "loginTitle": "Welcome back",
@@ -978,7 +980,8 @@
     "error_bothMembers": "Both records belong to members, so they cannot be joined.",
     "error_notJoinable": "These two cannot be joined. Choose another poet.",
     "error_changed": "The submitter changed this poem after you opened it. Reload the page.",
-    "error_disputed": "That poem is marked as disputed. Decide the dispute first."
+    "error_disputed": "That poem is marked as disputed. Decide the dispute first.",
+    "pageIntro": "What was taken down, and who is banned. A poem can be restored for 30 days."
   },
   "StaffPoets": {
     "heading": "Poets",

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { savePoetProfile } from "@/app/actions";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardContent } from "./ui/card";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { useTranslations } from "next-intl";
@@ -49,13 +49,8 @@ export function PoetDetailsForm({
           <AlertDescription><ActionError error={state.error} /></AlertDescription>
         </Alert>
       ) : null}
-      <Card className="border-primary/15 shadow-sm">
-        <CardHeader className="border-b border-border/70 bg-accent/20">
-          <CardTitle className="font-serif text-xl">
-            {tProf("poetTab")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5 pt-5">
+      <Card className="gap-0 border border-border bg-card py-0 shadow-none ring-0">
+        <CardContent className="space-y-5 px-5 py-5 sm:px-6">
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="space-y-2 text-sm font-medium">
               <span>{tProf("nameAmLabel")}</span>

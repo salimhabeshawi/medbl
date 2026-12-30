@@ -178,7 +178,7 @@ test("the new screens fit a small phone in both languages", async ({ browser }) 
     const { page, context } = await signIn(browser, "moderator", { uiLocale, viewport: { width: 320, height: 640 } });
     for (const path of ["/moderate", "/moderate/repeats", "/moderate/submissions?show=repeats"]) {
       await page.goto(path);
-      await expect(page.locator("main h2").first()).toBeVisible();
+      await expect(page.locator("main h1").first()).toBeVisible();
       await expect(page.locator("[data-loading-view]")).toHaveCount(0);
       await expectNoSidewaysScroll(page);
     }

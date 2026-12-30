@@ -1,6 +1,6 @@
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LinkChips } from "@/components/link-chips";
-import { PageTitle } from "@/components/skeletonize";
+import { PageHeader, PageSection, PageShell } from "@/components/page-shell";
 import { T } from "@/components/i18n/localized";
 import { publishedArticles } from "@/lib/content/articles";
 import { listLetters, listLineEndings, type Letter } from "@/lib/public/data";
@@ -18,37 +18,32 @@ export async function BrowseView() {
   const [letters, endings] = await Promise.all([listLetters(), listLineEndings()]);
   const articles = publishedArticles();
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <PageShell>
       <Breadcrumbs
         items={[{ name: "ማውጫ", href: "/browse", label: <T ns="Hubs" k="index" /> }]}
       />
-      <PageTitle className="skeleton-keep mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-        <T ns="Hubs" k="index" />
-      </PageTitle>
-      <p className="skeleton-keep mb-8 text-sm leading-7 text-muted-foreground">
-        <T ns="Hubs" k="indexIntro" />
-      </p>
-      <section className="mb-10">
-        <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="poemsByLetter" /></h2>
+      <PageHeader
+        className="skeleton-keep"
+        title={<T ns="Hubs" k="index" />}
+        intro={<T ns="Hubs" k="indexIntro" />}
+      />
+      <PageSection className="mt-0 sm:mt-0" title={<T ns="Hubs" k="poemsByLetter" />}>
         <LinkChips items={chips("poems", letters.poems)} />
-      </section>
-      <section className="mb-10">
-        <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="poetsByLetter" /></h2>
+      </PageSection>
+      <PageSection title={<T ns="Hubs" k="poetsByLetter" />}>
         <LinkChips items={chips("poets", letters.poets)} />
-      </section>
+      </PageSection>
       {endings.length > 0 ? (
-        <section className="mb-10">
-          <h2 className="skeleton-keep mb-2 text-2xl font-semibold"><T ns="Hubs" k="linesByEnding" /></h2>
-          <p className="skeleton-keep mb-4 text-sm leading-7 text-muted-foreground">
-            <T ns="Hubs" k="linesByEndingIntro" />
-          </p>
+        <PageSection
+          title={<T ns="Hubs" k="linesByEnding" />}
+          intro={<T ns="Hubs" k="linesByEndingIntro" />}
+        >
           <LinkChips
             items={endings.map(({ letter, count }) => ({ href: endingPath(letter), label: letter, count }))}
           />
-        </section>
+        </PageSection>
       ) : null}
-      <section className="mb-10">
-        <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="collections" /></h2>
+      <PageSection title={<T ns="Hubs" k="collections" />}>
         <LinkChips
           items={[
             { href: "/poems", label: <T ns="Hubs" k="newest" /> },
@@ -57,15 +52,14 @@ export async function BrowseView() {
             { href: "/home#categories", label: <T ns="Hubs" k="allCategories" /> },
           ]}
         />
-      </section>
+      </PageSection>
       {articles.length > 0 ? (
-        <section>
-          <h2 className="skeleton-keep mb-4 text-2xl font-semibold"><T ns="Hubs" k="learn" /></h2>
+        <PageSection title={<T ns="Hubs" k="learn" />}>
           <LinkChips
             items={articles.map(({ slug, title }) => ({ href: `/learn/${slug}`, label: title }))}
           />
-        </section>
+        </PageSection>
       ) : null}
-    </div>
+    </PageShell>
   );
 }

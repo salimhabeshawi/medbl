@@ -27,7 +27,6 @@ type TermsSection = {
 };
 
 type TermsDocument = {
-  eyebrow: string;
   title: string;
   lastUpdated: string;
   translationNote?: string;
@@ -45,7 +44,6 @@ const TERMS_TITLES: Record<TermsLocale, string> = {
 
 const TERMS_CONTENT: Record<TermsLocale, TermsDocument> = {
   en: {
-    eyebrow: "Legal",
     title: TERMS_TITLES.en,
     lastUpdated: "Last updated: September 8, 2026",
     tocLabel: "Contents",
@@ -256,7 +254,6 @@ const TERMS_CONTENT: Record<TermsLocale, TermsDocument> = {
     privacyLinkLabel: "Privacy Policy",
   },
   am: {
-    eyebrow: "ህጋዊ ሰነድ",
     title: TERMS_TITLES.am,
     lastUpdated: "መጨረሻ የተሻሻለው፦ ጳጉሜን 3፣ 2018 ዓ.ም. (September 8, 2026)",
     translationNote:
@@ -515,23 +512,14 @@ export function TermsContent() {
   return (
     <article
       lang={locale}
-      className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16"
+      className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12"
     >
       <BackLink fallbackHref="/">
         <T ns="Auth" k="backHome" />
       </BackLink>
 
-      <header className="mb-10 border-b border-border/70 pb-8">
-        <p
-          className={
-            locale === "am"
-              ? "mb-3 text-xs font-semibold tracking-[0.04em] text-secondary"
-              : "mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-secondary"
-          }
-        >
-          {doc.eyebrow}
-        </p>
-        <h1 className="mb-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+      <header className="mb-8 border-b border-border pb-6">
+        <h1 className="mb-3 text-3xl leading-tight font-semibold tracking-tight break-words sm:text-4xl">
           {doc.title}
         </h1>
         <p className="text-sm text-muted-foreground">{doc.lastUpdated}</p>
@@ -550,13 +538,7 @@ export function TermsContent() {
         aria-label={doc.tocLabel}
         className="mb-12 rounded-xl border border-border bg-card p-5 sm:p-6"
       >
-        <h2
-          className={
-            locale === "am"
-              ? "mb-3 font-sans text-xs font-semibold tracking-[0.04em] text-muted-foreground"
-              : "mb-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground"
-          }
-        >
+        <h2 className="mb-3 font-sans text-sm font-semibold text-muted-foreground">
           {doc.tocLabel}
         </h2>
         <ol className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
@@ -583,7 +565,7 @@ export function TermsContent() {
             id={section.id}
             className="scroll-mt-24 space-y-4"
           >
-            <h2 className="flex items-baseline gap-2.5 text-2xl font-semibold text-foreground">
+            <h2 className="flex items-baseline gap-2.5 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               <span className="tabular-nums text-lg font-medium text-primary">
                 {section.number}.
               </span>

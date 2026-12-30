@@ -3,13 +3,12 @@
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { dismissRepeat, markAsCopy, removePoem } from "../actions";
-import { BackLink } from "@/components/back-link";
+import { DashboardHeader, Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/dashboard/parts";
 import { T } from "@/components/i18n/localized";
 import { ListPagination } from "@/components/list-pagination";
 import { ModerationDialog } from "@/components/moderation-dialog";
 import { RepeatCompare } from "@/components/repeat-compare";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { QUEUE_PAGE_SIZE, pageHref } from "@/lib/paging";
 import type { RepeatPair, RepeatPoem } from "@/lib/repeats";
 import { poemPath } from "@/lib/seo/urls";
@@ -18,9 +17,10 @@ import { poemPath } from "@/lib/seo/urls";
 export function RepeatsFrame({ children }: { children: React.ReactNode }) {
   return (
     <div>
-      <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
-      <h2 className="mb-2 font-serif text-2xl font-semibold"><T ns="Repeats" k="heading" /></h2>
-      <p className="mb-6 text-sm leading-6 text-muted-foreground"><T ns="Repeats" k="intro" /></p>
+      <DashboardHeader
+        title={<T ns="Repeats" k="heading" />}
+        intro={<T ns="Repeats" k="intro" />}
+      />
       {children}
     </div>
   );
@@ -29,7 +29,7 @@ export function RepeatsFrame({ children }: { children: React.ReactNode }) {
 export function PairList({ pairs, page }: { pairs: RepeatPair[]; page: number }) {
   return (
     <>
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-6">
         {pairs.map((pair) => <PairCard key={`${pair.older.id}-${pair.newer.id}`} pair={pair} />)}
       </ul>
       <ListPagination
@@ -46,15 +46,17 @@ function PairCard({ pair: { older, newer, kind, percent } }: { pair: RepeatPair 
   const nameOf = (poem: RepeatPoem) => `#${poem.number} ${poem.title}`;
   return (
     <li>
-      <Card className="border-border bg-card py-0 shadow-none">
-        <CardContent className="space-y-4 p-4">
-          <p className="text-sm font-medium">
+      <Panel>
+        <PanelHeader>
+          <h2 className="text-base font-semibold">
             {t(`pair_${kind}`, { newer: newer.number, older: older.number, percent })}
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Side poem={older} />
-            <Side poem={newer} />
-          </div>
+          </h2>
+        </PanelHeader>
+        <div className="grid divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <Side poem={older} />
+          <Side poem={newer} />
+        </div>
+        <PanelFooter>
           <div className="flex flex-wrap gap-2">
             <RepeatCompare
               text={{ poemId: newer.id }}
@@ -79,8 +81,8 @@ function PairCard({ pair: { older, newer, kind, percent } }: { pair: RepeatPair 
               done={() => t("dismissed")}
             />
           </div>
-        </CardContent>
-      </Card>
+        </PanelFooter>
+      </Panel>
     </li>
   );
 }
@@ -89,7 +91,7 @@ function Side({ poem }: { poem: RepeatPoem }) {
   const t = useTranslations("Removal");
   const tPoets = useTranslations("Poets");
   return (
-    <div className="flex min-w-0 items-start justify-between gap-2 rounded-lg border border-border/70 p-3">
+    <PanelBody className="flex min-w-0 items-start justify-between gap-2">
       <div className="min-w-0 space-y-1 text-sm">
         <a
           href={poemPath({ number: poem.number, slug: poem.slug })}
@@ -124,6 +126,6 @@ function Side({ poem }: { poem: RepeatPoem }) {
         onConfirm={({ reason }) => removePoem({ poemId: poem.id, reason, hideTitle: false })}
         done={() => t("removed")}
       />
-    </div>
+    </PanelBody>
   );
 }

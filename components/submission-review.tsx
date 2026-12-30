@@ -11,12 +11,7 @@ import {
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
+import { Panel, PanelBody, PanelFooter, PanelHeader } from "./dashboard/parts";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
@@ -27,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Separator } from "./ui/separator";
 import { Textarea } from "./ui/textarea";
 import { CategorySelect, type CategorySelectRecord } from "./category-select";
 import { BanSubmitter } from "./ban-submitter";
@@ -98,6 +92,7 @@ export function SubmissionReview({
   const tMod = useTranslations("Moderate");
   const tCommon = useTranslations("Common");
   const tPoems = useTranslations("Poems");
+  const tRepeats = useTranslations("Repeats");
 
   const [updateState, updateFormAction, updatePending] = useFormAction(updateSubmission);
   const [approveState, approveFormAction, approvePending] = useFormAction(approveSubmission);
@@ -120,17 +115,10 @@ export function SubmissionReview({
   if (approveState.success || rejectState.success) {
     return (
       <li>
-        <Card className="border-secondary/30 bg-secondary/10 shadow-none">
-          <CardContent className="flex items-center gap-3 p-4 sm:p-5">
-            <CheckCircle2
-              className="size-5 shrink-0 text-secondary"
-              aria-hidden="true"
-            />
-            <p className="text-sm font-medium text-secondary">
-              {tMod("reviewed")}
-            </p>
-          </CardContent>
-        </Card>
+        <Panel className="flex items-center gap-3 px-4 py-4 text-secondary sm:px-6">
+          <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+          <p className="font-medium">{tMod("reviewed")}</p>
+        </Panel>
       </li>
     );
   }
@@ -141,35 +129,32 @@ export function SubmissionReview({
 
   return (
     <li>
-      <Card className="gap-0 border-primary/15 py-0 shadow-sm">
-        <CardHeader className="gap-2 border-b border-border/70 bg-accent/20 px-4 py-4 sm:px-6 sm:py-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="gap-1 text-muted-foreground">
-              <Clock className="size-3" aria-hidden="true" />
-              <LocalizedDate iso={createdAt} variant="numeric" />
-            </Badge>
-            {poetId && poetName ? (
-              <Badge variant="secondary" className="gap-1">
-                <UserRoundPlus className="size-3" aria-hidden="true" />
-                {poetName}
-              </Badge>
-            ) : null}
-            <span className="ml-auto">
-              <BanSubmitter submitter={submitter} />
-            </span>
+      <Panel>
+        <PanelHeader>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            {/* The poem's own title is what a moderator scans the queue for. */}
+            <h2 className="min-w-0 text-lg leading-snug font-semibold break-words">{title}</h2>
+            <BanSubmitter submitter={submitter} />
           </div>
-          {/* The poem's own title is what a moderator scans the queue for, so it
-              heads the card instead of a generic "Review submission" label. */}
-          <CardTitle className="font-serif text-xl leading-snug sm:text-2xl">
-            {title}
-          </CardTitle>
-        </CardHeader>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted-foreground">
+            {poetId && poetName ? <span className="font-medium text-secondary">{poetName}</span> : null}
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="size-3.5" aria-hidden="true" />
+              <LocalizedDate iso={createdAt} variant="numeric" />
+            </span>
+            {repeats.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-destructive">
+                <AlertTriangle className="size-3.5" aria-hidden="true" />
+                {tRepeats("looksLikeRepeat")}
+              </span>
+            ) : null}
+          </p>
+        </PanelHeader>
 
-        <CardContent className="px-4 py-5 sm:px-6 sm:py-6">
-          {/* ONE shared form: every button below submits the CURRENT field
-              values. "Save edits" stores them; "Approve" persists them and then
-              publishes via approve_poem_submission; "Reject" ignores them. */}
-          <form ref={keepValues} action={updateFormAction} className="flex flex-col gap-5">
+        {/* ONE shared form: every button below submits the CURRENT field
+            values. "Save edits" stores them; "Approve" persists them and then
+            publishes via approve_poem_submission; "Reject" ignores them. */}
+        <form ref={keepValues} action={updateFormAction}>
             <input type="hidden" name="submission_id" value={id} />
             {/* What this card was opened with: the submitter may change it meanwhile. */}
             <input type="hidden" name="seen_title" value={initialTitle} />
@@ -183,246 +168,248 @@ export function SubmissionReview({
               value={matchChoice || poetId || ""}
             />
 
-            {poetId ? (
-              <div className="space-y-2">
-                <Label htmlFor={`poet-${id}`}>{tCommon("poet")}</Label>
-                <div
-                  id={`poet-${id}`}
-                  className="flex items-center gap-2 rounded-lg border border-border/70 bg-accent/20 px-3 py-2.5 text-sm"
-                >
-                  <UserRoundPlus
-                    className="size-4 shrink-0 text-secondary"
-                    aria-hidden="true"
+          {/* The poem on the left and everything about it on the right, where there is room. */}
+          <PanelBody className="@container">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              {/* The poem stays in view beside a long list of matches. */}
+              <div className="flex min-w-0 flex-col gap-5 @3xl:self-start @3xl:sticky @3xl:top-6">
+                <div className="space-y-2">
+                  <Label htmlFor={`title-${id}`}>{tMod("titleLabel")}</Label>
+                  <Input
+                    id={`title-${id}`}
+                    type="text"
+                    name="title"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
                   />
-                  <span className="font-medium text-foreground">
-                    {poetName ?? tCommon("unknownPoet")}
-                  </span>
                 </div>
-              </div>
-            ) : (
-              <fieldset className="rounded-lg border border-dashed border-primary/40 bg-accent/20 p-4">
-                <legend className="px-1">
-                  <Badge
-                    variant="outline"
-                    className="gap-1 border-primary/30 bg-card text-primary"
-                  >
-                    <UserRoundPlus className="size-3" aria-hidden="true" />
-                    {tMod("newPoetProposed")}
-                  </Badge>
-                </legend>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor={`proposed-name-am-${id}`}>
-                      {tMod("nameAmharic")}
-                    </Label>
-                    <Input
-                      id={`proposed-name-am-${id}`}
-                      type="text"
-                      name="proposed_poet_name_am"
-                      required
-                      autoComplete="off"
-                      value={proposedNameAm}
-                      onChange={(e) => setProposedNameAm(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`proposed-name-en-${id}`}>
-                      {tMod("nameEnglish")}
-                    </Label>
-                    <Input
-                      id={`proposed-name-en-${id}`}
-                      type="text"
-                      name="proposed_poet_name_en"
-                      autoComplete="off"
-                      value={proposedNameEn}
-                      onChange={(e) => setProposedNameEn(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="mt-4 space-y-2">
-                  <Label htmlFor={`proposed-bio-${id}`}>{tMod("bio")}</Label>
+
+                <div className="space-y-2">
+                  <Label htmlFor={`body-${id}`}>{tMod("poemText")}</Label>
                   <Textarea
-                    id={`proposed-bio-${id}`}
-                    name="proposed_poet_bio"
-                    rows={2}
-                    value={proposedBio}
-                    onChange={(e) => setProposedBio(e.target.value)}
-                    className="whitespace-pre-wrap"
+                    id={`body-${id}`}
+                    name="body"
+                    rows={14}
+                    required
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    className="min-h-48 leading-relaxed whitespace-pre-wrap @3xl:min-h-80"
                   />
                 </div>
-
-                <div className="mt-4 rounded-lg border border-border/70 bg-card/70 p-3">
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    <Search
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    {tMod("similarPoetsBaseLabel")}
-                    {matches.length === 0 ? ` — ${tMod("noneFound")}` : null}
-                  </p>
-                  {matches.length > 0 ? (
-                    <RadioGroup
-                      className="mt-3 gap-2"
-                      name="match_choice"
-                      value={matchGroupValue}
-                      onValueChange={(next) =>
-                        setMatchChoice(next === CREATE_NEW_POET ? "" : next)
-                      }
-                    >
-                      <label
-                        htmlFor={`match-choice-new-${id}`}
-                        className={cn(
-                          "flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 text-sm transition-colors hover:bg-accent/40",
-                          matchGroupValue === CREATE_NEW_POET
-                            ? "border-primary/50 bg-accent/40"
-                            : "border-border/70",
-                        )}
-                      >
-                        <RadioGroupItem
-                          id={`match-choice-new-${id}`}
-                          value={CREATE_NEW_POET}
-                          className="mt-0.5"
-                        />
-                        <span className="min-w-0">
-                          {tMod("createNewPoetAsProposed", {
-                            name: proposedNameForSummary,
-                          })}
-                        </span>
-                      </label>
-                      {matches.map((m) => (
-                        <label
-                          key={m.id}
-                          htmlFor={`match-choice-${m.id}`}
-                          className={cn(
-                            "flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 text-sm transition-colors hover:bg-accent/40",
-                            matchGroupValue === m.id
-                              ? "border-primary/50 bg-accent/40"
-                              : "border-border/70",
-                          )}
-                        >
-                          <RadioGroupItem
-                            id={`match-choice-${m.id}`}
-                            value={m.id}
-                            className="mt-0.5"
-                          />
-                          <span className="min-w-0">
-                            {tMod("useExistingLabel")}{" "}
-                            <strong className="font-semibold text-foreground">
-                              {m.name_am}
-                            </strong>
-                            {m.name_en ? (
-                              <span className="text-muted-foreground">
-                                {" "}
-                                ({m.name_en})
-                              </span>
-                            ) : null}
-                          </span>
-                        </label>
-                      ))}
-                    </RadioGroup>
-                  ) : null}
-                </div>
-              </fieldset>
-            )}
-
-            <RepeatMatches
-              submissionId={id}
-              matches={repeats}
-              body={body}
-              seen={{ title: initialTitle, body: initialBody }}
-            />
-
-            <div className="space-y-2">
-              <Label htmlFor={`title-${id}`}>{tMod("titleLabel")}</Label>
-              <Input
-                id={`title-${id}`}
-                type="text"
-                name="title"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor={`body-${id}`}>{tMod("poemText")}</Label>
-              <Textarea
-                id={`body-${id}`}
-                name="body"
-                rows={10}
-                required
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                className="leading-relaxed whitespace-pre-wrap"
-              />
-            </div>
-
-            {/* Same minmax(0,1fr) treatment as the action row below: the
-                category SelectTrigger is whitespace-nowrap, so an implicit
-                `auto` track would be floored by its min-content on a phone. */}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
-              <div className="min-w-0 space-y-2">
-                <Label className="min-w-0">{tPoems("category")}</Label>
-                <CategorySelect
-                  categories={categories}
-                  defaultValue={initialCategoryId ?? ""}
+              </div>
+              <div className="flex min-w-0 flex-col gap-5">
+                <RepeatMatches
+                  submissionId={id}
+                  matches={repeats}
+                  body={body}
+                  seen={{ title: initialTitle, body: initialBody }}
                 />
-              </div>
-              <div className="min-w-0 space-y-2">
-                <Label className="min-w-0">{tMod("tagsSpaceSep")}</Label>
-                <TagInput name="tags" initialTags={tags ?? []} />
+
+                {poetId ? (
+                  <div className="space-y-2">
+                    <Label htmlFor={`poet-${id}`}>{tCommon("poet")}</Label>
+                    <div
+                      id={`poet-${id}`}
+                      className="flex items-center gap-2 rounded-lg border border-border/70 bg-accent/20 px-3 py-2.5 text-sm"
+                    >
+                      <UserRoundPlus
+                        className="size-4 shrink-0 text-secondary"
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium text-foreground">
+                        {poetName ?? tCommon("unknownPoet")}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <fieldset className="rounded-lg border border-dashed border-primary/40 bg-accent/20 p-4">
+                    <legend className="px-1">
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-primary/30 bg-card text-primary"
+                      >
+                        <UserRoundPlus className="size-3" aria-hidden="true" />
+                        {tMod("newPoetProposed")}
+                      </Badge>
+                    </legend>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor={`proposed-name-am-${id}`}>
+                          {tMod("nameAmharic")}
+                        </Label>
+                        <Input
+                          id={`proposed-name-am-${id}`}
+                          type="text"
+                          name="proposed_poet_name_am"
+                          required
+                          autoComplete="off"
+                          value={proposedNameAm}
+                          onChange={(e) => setProposedNameAm(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`proposed-name-en-${id}`}>
+                          {tMod("nameEnglish")}
+                        </Label>
+                        <Input
+                          id={`proposed-name-en-${id}`}
+                          type="text"
+                          name="proposed_poet_name_en"
+                          autoComplete="off"
+                          value={proposedNameEn}
+                          onChange={(e) => setProposedNameEn(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-4 space-y-2">
+                      <Label htmlFor={`proposed-bio-${id}`}>{tMod("bio")}</Label>
+                      <Textarea
+                        id={`proposed-bio-${id}`}
+                        name="proposed_poet_bio"
+                        rows={2}
+                        value={proposedBio}
+                        onChange={(e) => setProposedBio(e.target.value)}
+                        className="whitespace-pre-wrap"
+                      />
+                    </div>
+
+                    <div className="mt-4 rounded-lg border border-border/70 bg-card/70 p-3">
+                      <p className="flex items-center gap-2 text-sm font-medium">
+                        <Search
+                          className="size-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        {tMod("similarPoetsBaseLabel")}
+                        {matches.length === 0 ? ` — ${tMod("noneFound")}` : null}
+                      </p>
+                      {matches.length > 0 ? (
+                        <RadioGroup
+                          className="mt-3 gap-2"
+                          name="match_choice"
+                          value={matchGroupValue}
+                          onValueChange={(next) =>
+                            setMatchChoice(next === CREATE_NEW_POET ? "" : next)
+                          }
+                        >
+                          <label
+                            htmlFor={`match-choice-new-${id}`}
+                            className={cn(
+                              "flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 text-sm transition-colors hover:bg-accent/40",
+                              matchGroupValue === CREATE_NEW_POET
+                                ? "border-primary/50 bg-accent/40"
+                                : "border-border/70",
+                            )}
+                          >
+                            <RadioGroupItem
+                              id={`match-choice-new-${id}`}
+                              value={CREATE_NEW_POET}
+                              className="mt-0.5"
+                            />
+                            <span className="min-w-0">
+                              {tMod("createNewPoetAsProposed", {
+                                name: proposedNameForSummary,
+                              })}
+                            </span>
+                          </label>
+                          {matches.map((m) => (
+                            <label
+                              key={m.id}
+                              htmlFor={`match-choice-${m.id}`}
+                              className={cn(
+                                "flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 text-sm transition-colors hover:bg-accent/40",
+                                matchGroupValue === m.id
+                                  ? "border-primary/50 bg-accent/40"
+                                  : "border-border/70",
+                              )}
+                            >
+                              <RadioGroupItem
+                                id={`match-choice-${m.id}`}
+                                value={m.id}
+                                className="mt-0.5"
+                              />
+                              <span className="min-w-0">
+                                {tMod("useExistingLabel")}{" "}
+                                <strong className="font-semibold text-foreground">
+                                  {m.name_am}
+                                </strong>
+                                {m.name_en ? (
+                                  <span className="text-muted-foreground">
+                                    {" "}
+                                    ({m.name_en})
+                                  </span>
+                                ) : null}
+                              </span>
+                            </label>
+                          ))}
+                        </RadioGroup>
+                      ) : null}
+                    </div>
+                  </fieldset>
+                )}
+
+                <div className="min-w-0 space-y-2">
+                  <Label className="min-w-0">{tPoems("category")}</Label>
+                  <CategorySelect
+                    categories={categories}
+                    defaultValue={initialCategoryId ?? ""}
+                  />
+                </div>
+                <div className="min-w-0 space-y-2">
+                  <Label className="min-w-0">{tMod("tagsSpaceSep")}</Label>
+                  <TagInput name="tags" initialTags={tags ?? []} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor={`source-${id}`}>{tPoems("source")}</Label>
+                  <Input
+                    id={`source-${id}`}
+                    type="text"
+                    name="source"
+                    required
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                  />
+                </div>
               </div>
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor={`source-${id}`}>{tPoems("source")}</Label>
-              <Input
-                id={`source-${id}`}
-                type="text"
-                name="source"
-                required
-                value={source}
-                onChange={(e) => setSource(e.target.value)}
-              />
-            </div>
-
-            <Separator />
-
-            <div className="space-y-3">
-              {/* Stacks on phones; the hint only sits beside the button from sm up. */}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <Button
-                  type="submit"
-                  disabled={updatePending}
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto"
-                >
-                  {updatePending ? <LoadingSpinner /> : null}
-                  {updatePending ? tCommon("saving") : tCommon("saveEdits")}
-                </Button>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {tMod("saveEditsHint")}
-                </p>
+            <div className="mt-6">
+              <div className="space-y-3">
+                {/* Stacks on phones; the hint only sits beside the button from sm up. */}
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                  <Button
+                    type="submit"
+                    disabled={updatePending}
+                    variant="outline"
+                    size="lg"
+                    className="w-full sm:w-auto"
+                  >
+                    {updatePending ? <LoadingSpinner /> : null}
+                    {updatePending ? tCommon("saving") : tCommon("saveEdits")}
+                  </Button>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {tMod("saveEditsHint")}
+                  </p>
+                </div>
+                {updateState.success ? (
+                  <Alert className="border-secondary/30 bg-secondary/10 text-secondary">
+                    <CheckCircle2 aria-hidden="true" />
+                    <AlertDescription className="text-secondary/90">
+                      {tCommon("editsSaved")}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                {updateState.error ? (
+                  <Alert variant="destructive">
+                    <AlertTriangle aria-hidden="true" />
+                    <AlertDescription><ActionError error={updateState.error} /></AlertDescription>
+                  </Alert>
+                ) : null}
               </div>
-              {updateState.success ? (
-                <Alert className="border-secondary/30 bg-secondary/10 text-secondary">
-                  <CheckCircle2 aria-hidden="true" />
-                  <AlertDescription className="text-secondary/90">
-                    {tCommon("editsSaved")}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-              {updateState.error ? (
-                <Alert variant="destructive">
-                  <AlertTriangle aria-hidden="true" />
-                  <AlertDescription><ActionError error={updateState.error} /></AlertDescription>
-                </Alert>
-              ) : null}
             </div>
+          </PanelBody>
 
-            <Separator />
-
+          <PanelFooter>
             {/* An implicit `auto` column track would be floored by the
                 attribution select's min-content (its option labels are long
                 sentences and the trigger is whitespace-nowrap), pushing BOTH
@@ -520,9 +507,9 @@ export function SubmissionReview({
                 ) : null}
               </div>
             </div>
-          </form>
-        </CardContent>
-      </Card>
+          </PanelFooter>
+        </form>
+      </Panel>
     </li>
   );
 }

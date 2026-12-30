@@ -70,7 +70,7 @@ export function PoetSelect({
 
       {value ? (
         <div
-          className={`flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-card px-3 py-3 text-sm shadow-sm ${value ? "mb-2" : ""}`}
+          className={`flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm ${value ? "mb-2" : ""}`}
         >
           <span className="flex min-w-0 items-center gap-2">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -121,7 +121,7 @@ export function PoetSelect({
         />
       </div>
       {open ? (
-        <ul className="absolute left-0 right-0 z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-primary/15 bg-card p-1 shadow-xl">
+        <ul className="absolute left-0 right-0 z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-lg">
           {searching && results.length === 0 ? (
             <li>
               <LoadingBlock className="py-4" />

@@ -2,7 +2,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { T } from "@/components/i18n/localized";
 import { PoemsToolbar } from "@/components/list-toolbar";
 import { PostPoemAction } from "@/components/post-poem-action";
-import { PageTitle } from "@/components/skeletonize";
+import { PageHeader, PageShell } from "@/components/page-shell";
 import type { CategorySearchItem } from "@/components/universal-search";
 
 // 12 poems per page: 3-column grid × 4 rows on desktop.
@@ -17,18 +17,17 @@ export function PoemsFrame({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
+    <PageShell>
       <Breadcrumbs
         items={[{ name: "ግጥሞች", href: "/poems", label: <T ns="Poems" k="heading" /> }]}
       />
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <PageTitle className="min-w-0 text-3xl font-bold"><T ns="Poems" k="heading" /></PageTitle>
+      <PageHeader title={<T ns="Poems" k="heading" />} className="mb-5 sm:mb-6">
         <PostPoemAction />
-      </div>
+      </PageHeader>
       <PoemsToolbar
         categories={categories.map(({ id, name_am, name_en }) => ({ id, name_am, name_en }))}
       />
       {children}
-    </div>
+    </PageShell>
   );
 }

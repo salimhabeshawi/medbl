@@ -41,18 +41,18 @@ export function RepeatMatches({
     [match.poem_number ? `#${match.poem_number}` : null, match.title].filter(Boolean).join(" ");
 
   return (
-    <fieldset className="min-w-0 rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+    <fieldset className="min-w-0 rounded-lg border border-destructive/40 bg-destructive/5 px-4 pt-1 pb-4">
       <legend className="px-1">
         <Badge variant="outline" className="gap-1 border-destructive/40 bg-card text-destructive">
           <AlertTriangle className="size-3" aria-hidden="true" />
           {t("looksLikeRepeat")}
         </Badge>
       </legend>
-      <ul className="flex flex-col gap-3">
+      <ul className="divide-y divide-border">
         {matches.map((match) => (
           <li
             key={`${match.source}-${match.id}`}
-            className="space-y-2 rounded-lg border border-border/70 bg-card p-3 text-sm"
+            className="space-y-2 py-3 text-sm"
           >
             <p className="break-words">
               <span className="font-medium">
@@ -151,7 +151,7 @@ export function RepeatMatches({
         <>
           <input type="hidden" name="duplicate_of" value={copyOf === NOT_A_COPY ? "" : copyOf} />
           <input type="hidden" name="shown_repeats" value={published.map(({ id }) => id).join(",")} />
-          <RadioGroup className="mt-4 gap-2" aria-label={t("ifApproved")} value={copyOf} onValueChange={setCopyOf}>
+          <RadioGroup className="gap-2 border-t border-border pt-4" aria-label={t("ifApproved")} value={copyOf} onValueChange={setCopyOf}>
             <p className="text-sm font-medium">{t("ifApproved")}</p>
             {[{ id: NOT_A_COPY, label: t("asNew") }, ...published.map((match) => ({
               id: match.id,

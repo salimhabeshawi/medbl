@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, FileCheck2, Flag } from "lucide-react";
-import { BackLink } from "@/components/back-link";
-import { CategoryManager, type CategoryRecord } from "@/components/category-manager";
+import { ArrowRight, CircleCheck, Copy, FileCheck2, Flag, Inbox } from "lucide-react";
+import { DashboardHeader, Panel } from "@/components/dashboard/parts";
 import { T } from "@/components/i18n/localized";
 import { LinkPending } from "@/components/link-pending";
-import { Card, CardContent } from "@/components/ui/card";
 
 export type RepeatCounts = { waiting: number; published: number };
 
@@ -12,80 +10,100 @@ export type RepeatCounts = { waiting: number; published: number };
 export function OverviewView({
   pendingSubmissions,
   openReports,
-  categories,
   repeats,
   glance,
 }: {
   pendingSubmissions: number | null;
   openReports: number | null;
-  categories: CategoryRecord[];
   repeats: RepeatCounts;
   /** The super admin's figures. */
   glance: React.ReactNode;
 }) {
-  const cards = [
+  const next = pendingSubmissions
+    ? { href: "/moderate/submissions", key: "waitingSubmissions", count: pendingSubmissions }
+    : openReports
+      ? { href: "/moderate/reports", key: "waitingReports", count: openReports }
+      : null;
+  const queues = [
     {
       href: "/moderate/submissions",
-      labelKey: "pendingSubmissionsCard",
+      icon: FileCheck2,
       value: pendingSubmissions,
-      hintKey: "pendingSubmissionsHint",
+      label: <T ns="Moderate" k="pendingSubmissionsCard" />,
+      hint:
+        repeats.waiting > 0 ? (
+          <span className="text-destructive">
+            <T ns="Repeats" k="waitingCount" values={{ count: repeats.waiting }} />
+          </span>
+        ) : (
+          <T ns="Moderate" k="pendingSubmissionsHint" />
+        ),
     },
     {
       href: "/moderate/reports",
-      labelKey: "openReportsCard",
+      icon: Flag,
       value: openReports,
-      hintKey: "openReportsHint",
+      label: <T ns="Moderate" k="openReportsCard" />,
+      hint: <T ns="Moderate" k="openReportsHint" />,
+    },
+    {
+      href: "/moderate/repeats",
+      icon: Copy,
+      value: repeats.published,
+      label: <T ns="Moderate" k="repeatsTab" />,
+      hint: <T ns="Repeats" k="publishedCount" values={{ count: repeats.published }} />,
     },
   ];
 
   return (
     <div>
-      <BackLink fallbackHref="/home"><T ns="Moderate" k="backHome" /></BackLink>
-      <h2 className="mb-6 font-serif text-2xl font-semibold">
-        <T ns="Moderate" k="overview" />
-      </h2>
-      {glance}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {cards.map((card) => (
-          <Link key={card.href} href={card.href} className="relative">
+      <DashboardHeader
+        title={<T ns="Moderate" k="overview" />}
+        intro={<T ns="Moderate" k="dashboardSubtitle" />}
+      />
+      <div className="space-y-6">
+        {next ? (
+          <Link
+            href={next.href}
+            className="relative flex items-center gap-4 rounded-xl bg-primary px-5 py-4 text-primary-foreground outline-none transition-colors hover:bg-[color-mix(in_oklch,var(--primary),var(--foreground)_15%)] focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
             <LinkPending />
-            <Card className="content-card h-full border-primary/15">
-              <CardContent className="p-6">
-                <div className="mb-5 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  {card.href.includes("reports") ? (
-                    <Flag className="size-5" />
-                  ) : (
-                    <FileCheck2 className="size-5" />
-                  )}
-                </div>
-                <p className="text-4xl font-semibold tracking-tight">
-                  {card.value === null ? "–" : card.value}
-                </p>
-                <p className="mt-2 font-medium"><T ns="Moderate" k={card.labelKey} /></p>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  <T ns="Moderate" k={card.hintKey} />
-                </p>
-                {repeats.waiting > 0 && card.href === "/moderate/submissions" ? (
-                  <p className="mt-2 text-sm font-medium text-destructive">
-                    <T ns="Repeats" k="waitingCount" values={{ count: repeats.waiting }} />
-                  </p>
-                ) : null}
-                <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary">
-                  <T ns="Moderate" k="openQueue" /> <ArrowRight className="size-4" />
+            <Inbox className="size-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 grow font-semibold">
+              <T ns="Moderate" k={next.key} values={{ count: next.count }} />
+            </span>
+            <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+              <span className="max-sm:sr-only"><T ns="Moderate" k="groupReview" /></span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </span>
+          </Link>
+        ) : pendingSubmissions === null || openReports === null || repeats.published > 0 ? null : (
+          <Panel className="flex items-center gap-3 px-5 py-4">
+            <CircleCheck className="size-5 shrink-0 text-secondary" aria-hidden="true" />
+            <p className="font-medium"><T ns="Moderate" k="nothingWaiting" /></p>
+          </Panel>
+        )}
+
+        <ul className="grid gap-4 md:grid-cols-3">
+          {queues.map(({ href, icon: Icon, value, label, hint }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="relative flex h-full flex-col rounded-xl border border-border bg-card p-5 outline-none transition-colors hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <LinkPending />
+                <span className="flex items-center justify-between gap-3">
+                  <span className="text-2xl font-semibold tabular-nums">{value ?? "–"}</span>
+                  <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
                 </span>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
+                <span className="mt-2 text-sm font-semibold">{label}</span>
+                <span className="mt-0.5 text-sm leading-6 text-muted-foreground">{hint}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {glance}
       </div>
-      {repeats.published > 0 ? (
-        <p className="mt-4 text-sm">
-          <Link href="/moderate/repeats" className="font-medium text-primary underline underline-offset-4">
-            <T ns="Repeats" k="publishedCount" values={{ count: repeats.published }} />
-          </Link>
-        </p>
-      ) : null}
-      <CategoryManager categories={categories} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { recallShape } from "@/components/remembered-shape";
 import { useSession } from "@/components/session-provider";
 import { Blank, LoadingBlock, LoadingView } from "@/components/skeletonize";
+import { FAVORITE_SORTS } from "@/lib/list-sorts";
 import { samplePoem, samplePoet } from "@/lib/sample-shapes";
 import { FavoritesFrame, FavoritesList, type FavoriteItem } from "./view";
 
@@ -26,19 +27,31 @@ function Items() {
   );
   return (
     <Blank>
-      <FavoritesList
-        items={items}
-        filters={{ categoryOptions: ANY, poetOptions: ANY, categoryValue: "", poetValue: "" }}
-      />
+      <FavoritesList items={items} />
     </Blank>
   );
 }
 
 export default function FavoritesLoading() {
-  const q = (useSearchParams().get("q") ?? "").trim();
+  const params = useSearchParams();
+  const { user, countFavorites } = useSession();
   return (
     <LoadingView>
-      <FavoritesFrame q={q}>
+      <FavoritesFrame
+        q={(params.get("q") ?? "").trim()}
+        filters={
+          user && countFavorites() !== 0
+            ? {
+                categoryOptions: ANY,
+                poetOptions: ANY,
+                categoryValue: params.get("category") ?? "",
+                poetValue: params.get("poet") ?? "",
+                sortValue:
+                  FAVORITE_SORTS.find((option) => option === params.get("sort")) ?? FAVORITE_SORTS[0],
+              }
+            : undefined
+        }
+      >
         <Items />
       </FavoritesFrame>
     </LoadingView>

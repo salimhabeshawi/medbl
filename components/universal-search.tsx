@@ -209,7 +209,7 @@ export function UniversalSearch({
           ) : mode === "poets" && !isEmpty ? (
             poets.map((poet) => (
               <Link key={poet.id} href={poet.href} className="block">
-                <Card className="content-card border-primary/15">
+                <Card className="content-card border border-border shadow-none ring-0">
                   <CardContent className="p-4">
                     <p className="font-serif font-semibold text-foreground">
                       {poet.nameAm}
@@ -226,7 +226,7 @@ export function UniversalSearch({
           ) : mode === "poems" && !isEmpty ? (
             poems.map((poem) => (
               <Link key={poem.href} href={poem.href} className="block">
-                <Card className="content-card border-primary/15">
+                <Card className="content-card border border-border shadow-none ring-0">
                   <CardContent className="p-4">
                     <p className="font-serif font-semibold text-foreground">
                       {poem.title}

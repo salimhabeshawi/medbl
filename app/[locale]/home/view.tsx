@@ -1,7 +1,7 @@
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { AlphabetIndex } from "@/components/alphabet-index";
 import { CardGrid } from "@/components/card-grid";
+import { LinkChips } from "@/components/link-chips";
+import { PageSection, PageShell } from "@/components/page-shell";
 import { UniversalSearch } from "@/components/universal-search";
 import { PoemCard } from "@/components/poem-card";
 import { PoetCard } from "@/components/poet-card";
@@ -110,12 +110,12 @@ export function HomeView({
   endings,
 }: HomeData) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
-      <section className="skeleton-keep -mx-4 mb-12 border-y border-border bg-accent px-4 py-8 text-center sm:mx-0 sm:rounded-lg sm:border">
-        <PageTitle className="mb-2 text-2xl font-semibold tracking-normal text-foreground">
+    <PageShell>
+      <section className="skeleton-keep -mx-4 -mt-8 border-b border-border bg-accent px-4 py-10 text-center sm:mx-0 sm:mt-0 sm:rounded-xl sm:border sm:px-8 sm:py-14">
+        <PageTitle className="mb-3 text-3xl leading-tight font-semibold tracking-tight text-foreground sm:text-4xl">
           <T ns="Home" k="heroTitle" />
         </PageTitle>
-        <p className="mx-auto max-w-2xl text-sm leading-6 text-secondary">
+        <p className="mx-auto max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
           <T ns="Home" k="heroSubtitle" />
         </p>
         <div className="mx-auto mt-6 max-w-2xl text-left">
@@ -126,13 +126,11 @@ export function HomeView({
         </div>
       </section>
 
-      <section className="mb-12">
-        <div className="skeleton-keep mb-4 flex items-baseline justify-between">
-          <h2 className="text-2xl font-semibold"><T ns="Home" k="recentPoems" /></h2>
-          <Link href="/poems" className="text-sm underline">
-            <T ns="Home" k="browsePoems" />
-          </Link>
-        </div>
+      <PageSection
+        title={<T ns="Home" k="recentPoems" />}
+        href="/poems"
+        linkLabel={<T ns="Home" k="browsePoems" />}
+      >
         {recentPoems.length > 0 ? (
           <CardGrid>
             {recentPoems.map((poem) => (
@@ -146,15 +144,13 @@ export function HomeView({
             descKey="noPoemsDesc"
           />
         )}
-      </section>
+      </PageSection>
 
-      <section className="mb-12">
-        <div className="skeleton-keep mb-4 flex items-baseline justify-between">
-          <h2 className="text-2xl font-semibold"><T ns="Home" k="featuredPoems" /></h2>
-          <Link href="/poems" className="text-sm underline">
-            <T ns="Home" k="browsePoems" />
-          </Link>
-        </div>
+      <PageSection
+        title={<T ns="Home" k="featuredPoems" />}
+        href="/poems"
+        linkLabel={<T ns="Home" k="browsePoems" />}
+      >
         {featuredPoems.length > 0 ? (
           <CardGrid>
             {featuredPoems.map((card) => (
@@ -168,40 +164,29 @@ export function HomeView({
             descKey="noPoemsDesc"
           />
         )}
-      </section>
+      </PageSection>
 
-      <section className="mb-12" aria-labelledby="alphabet-title">
-        <div className="skeleton-keep mb-4 flex items-baseline justify-between gap-4">
-          <h2 id="alphabet-title" className="text-2xl font-semibold">
-            <T ns="Home" k="discoverByAlphabet" />
-          </h2>
-          <Link href="/browse" className="shrink-0 text-sm underline">
-            <T ns="Home" k="fullIndex" />
-          </Link>
-        </div>
+      <PageSection
+        title={<T ns="Home" k="discoverByAlphabet" />}
+        titleId="alphabet-title"
+        href="/browse"
+        linkLabel={<T ns="Home" k="fullIndex" />}
+      >
         <AlphabetIndex poems={letters.poems} poets={letters.poets} endings={endings} />
-      </section>
+      </PageSection>
 
-      <section id="categories" className="mb-12 scroll-mt-24">
-        <h2 className="skeleton-keep mb-4 text-2xl font-semibold">
-          <T ns="Home" k="discoverByCategory" />
-        </h2>
+      <PageSection
+        id="categories"
+        className="scroll-mt-24"
+        title={<T ns="Home" k="discoverByCategory" />}
+      >
         {categories.length > 0 ? (
-          <div className="flex flex-wrap gap-3">
-            {categories.map((category) => (
-              <Link key={category.id} href={categoryPath(category.slug)}>
-                <Badge
-                  variant="outline"
-                  className="h-auto cursor-pointer rounded-lg px-4 py-2 text-sm hover:bg-accent"
-                >
-                  <LocalizedCategory
-                    nameAm={category.name_am}
-                    nameEn={category.name_en}
-                  />
-                </Badge>
-              </Link>
-            ))}
-          </div>
+          <LinkChips
+            items={categories.map((category) => ({
+              href: categoryPath(category.slug),
+              label: <LocalizedCategory nameAm={category.name_am} nameEn={category.name_en} />,
+            }))}
+          />
         ) : (
           <LocalizedEmptyState
             ns="Home"
@@ -209,15 +194,13 @@ export function HomeView({
             descKey="noCategoriesDesc"
           />
         )}
-      </section>
+      </PageSection>
 
-      <section className="mb-12">
-        <div className="skeleton-keep mb-4 flex items-baseline justify-between">
-          <h2 className="text-2xl font-semibold"><T ns="Home" k="featuredPoets" /></h2>
-          <Link href="/poets" className="text-sm underline">
-            <T ns="Home" k="viewAllPoets" />
-          </Link>
-        </div>
+      <PageSection
+        title={<T ns="Home" k="featuredPoets" />}
+        href="/poets"
+        linkLabel={<T ns="Home" k="viewAllPoets" />}
+      >
         {featuredPoets.length > 0 ? (
           <CardGrid>
             {featuredPoets.map(({ poet, highlight }) => (
@@ -231,7 +214,7 @@ export function HomeView({
             descKey="noPoetsDesc"
           />
         )}
-      </section>
-    </div>
+      </PageSection>
+    </PageShell>
   );
 }

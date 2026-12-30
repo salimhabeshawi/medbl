@@ -167,13 +167,14 @@ button:disabled {
 }
 
 .content-card {
+  transition: border-color 150ms ease, background-color 150ms ease;
   border-color: var(--border);
   background-color: var(--card);
 }
 
 .content-card:hover {
   border-color: color-mix(in oklch, var(--primary), transparent 45%);
-  background-color: color-mix(in oklch, var(--accent), transparent 45%);
+  background-color: color-mix(in oklch, var(--accent), var(--card) 75%);
 }
 
 .poem-preview-fade {
@@ -436,6 +437,40 @@ body:has(.marketing-landing) .site-footer-compact {
 body:has(.marketing-landing) .site-footer-full {
   display: block;
 }
+
+/* The dashboard at /moderate is a screen of its own, with its own menu. Its pages are a
+   tool, so headings use the interface font and controls are taller than on the site. */
+body:has([data-dashboard]) :is(.site-header, .site-footer, [data-install-app-prompt]) {
+  display: none;
+}
+
+[data-dashboard] :is(h1, h2, h3) {
+  font-family: var(--font-inter), var(--font-noto-ethiopic), var(--font-noto-ethiopic-extended), sans-serif;
+}
+
+[data-dashboard] :is([data-slot="input"], [data-slot="select-trigger"], [data-variant][data-size="default"], [data-variant][data-size="lg"]) {
+  min-height: 2.5rem;
+}
+
+[data-dashboard] [data-variant]:is([data-size="default"], [data-size="lg"]) {
+  padding-inline: 1rem;
+}
+
+@media (max-width: 1023px) {
+  [data-dashboard] :is([data-slot="input"], [data-slot="select-trigger"], [data-variant][data-size="default"], [data-variant][data-size="lg"]) {
+    min-height: 2.75rem;
+  }
+  [data-dashboard] [data-variant][data-size="sm"] { min-height: 2.25rem; }
+}
+
+/* Dark coffee in both themes: it carries the class "dark" itself, for cream and ochre. */
+.dashboard-menu {
+  --background: #2E2018;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .dashboard-menu { --background: #1B120E; }
 
 
 .landing-noise {

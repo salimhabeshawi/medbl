@@ -1,5 +1,4 @@
 import { createClient } from "@/lib/supabase/server";
-import type { CategoryRecord } from "@/components/category-manager";
 import { SuperAdminGlance } from "@/components/super-admin-glance";
 import { getCurrentRole } from "@/lib/auth/roles";
 import { RememberShape } from "@/components/remembered-shape";
@@ -37,10 +36,6 @@ export default async function ModerateOverviewPage() {
     waiting: Number(repeatRows?.[0]?.waiting ?? 0),
     published: Number(repeatRows?.[0]?.published ?? 0),
   };
-  const { data: categoryRows } = await supabase
-    .from("categories")
-    .select("id, name_am, name_en, slug, description_am")
-    .order("name_en");
 
   return (
     <>
@@ -49,11 +44,8 @@ export default async function ModerateOverviewPage() {
       repeats={repeats}
       pendingSubmissions={pendingSubmissions}
       openReports={openReports}
-      categories={(categoryRows ?? []) as CategoryRecord[]}
       glance={
-        role === "super_admin" ? (
-          <SuperAdminGlance pendingSubmissions={pendingSubmissions} openReports={openReports} />
-        ) : null
+        role === "super_admin" ? <SuperAdminGlance /> : null
       }
     />
     </>

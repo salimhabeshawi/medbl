@@ -9,6 +9,13 @@ export const POEM_SORTS = [
   "likes_asc",
 ] as const satisfies ListSort[];
 
+/** On /favorites the date is the day the reader liked the poem. */
+export const FAVORITE_SORTS = [
+  "date_desc",
+  "date_asc",
+  "alphabetical",
+] as const satisfies ListSort[];
+
 export const POET_SORTS = [
   "poems_desc",
   "poems_asc",

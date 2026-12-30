@@ -56,7 +56,7 @@ export function ListSearch({
         event.preventDefault();
         apply(value);
       }}
-      className="relative"
+      className="relative min-w-0 flex-1"
     >
       {pending ? (
         <LoadingSpinner className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

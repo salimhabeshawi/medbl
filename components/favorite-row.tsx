@@ -49,7 +49,7 @@ export function FavoriteRow({
   if (hidden) return null;
 
   return (
-    <Card className="content-card relative border-primary/15">
+    <Card className="content-card relative border border-border shadow-none ring-0">
       <Link href={poemPath({ number: poem.poem_number, slug: poem.slug })} className="absolute inset-0 z-0 rounded-xl" aria-label={`${tPoems("openPoem")}: ${title}`}><LinkPending /></Link>
       <CardHeader className="gap-2">
         {/* Poem number top-left, view/favorite stats top-right; the title gets
