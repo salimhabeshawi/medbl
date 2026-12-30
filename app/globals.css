@@ -167,13 +167,14 @@ button:disabled {
 }
 
 .content-card {
+  transition: border-color 150ms ease, background-color 150ms ease;
   border-color: var(--border);
   background-color: var(--card);
 }
 
 .content-card:hover {
   border-color: color-mix(in oklch, var(--primary), transparent 45%);
-  background-color: color-mix(in oklch, var(--accent), transparent 45%);
+  background-color: color-mix(in oklch, var(--accent), var(--card) 75%);
 }
 
 .poem-preview-fade {
