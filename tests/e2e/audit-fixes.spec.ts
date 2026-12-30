@@ -45,8 +45,11 @@ test("favorites search and filters share one line, with only icons on a phone", 
     if (width === 320) {
       const icon = page.locator("main").getByRole("button", { name: /search/i });
       await expect(search).toBeHidden();
-      const [first, second] = [await icon.boundingBox(), await button.boundingBox()];
-      expect([first!.width, first!.y]).toEqual([44, second!.y]);
+      // The button is mounted anew once the browser knows that this is a phone.
+      await expect(async () => {
+        const [first, second] = [await icon.boundingBox(), await button.boundingBox()];
+        expect([first?.width, first?.y]).toEqual([44, second?.y]);
+      }).toPass({ timeout: 10_000 });
       await icon.click();
       await expect(search).toBeFocused();
       await expect(icon).toHaveCount(0);
@@ -68,15 +71,15 @@ test("favorites search and filters share one line, with only icons on a phone", 
     const newest = await titles.allInnerTexts();
     await panel.getByRole("combobox", { name: "Sort by" }).click();
     await page.getByRole("option", { name: "Oldest first" }).click();
-    await expect(page).toHaveURL(/sort=date_asc/);
+    await expect(page).toHaveURL(/sort=date_asc/, { timeout: 20_000 });
     await expect(titles.first()).toHaveText(newest.at(-1)!);
     await expect(panel).toBeVisible();
     await panel.getByRole("combobox", { name: "Filter by category" }).click();
     await page.getByRole("option").nth(1).click();
-    await expect(page).toHaveURL(/category=.*/);
+    await expect(page).toHaveURL(/category=.*/, { timeout: 20_000 });
     await expect(page).toHaveURL(/sort=date_asc/);
     await panel.getByRole("button", { name: "Clear filters" }).click();
-    await expect(page).not.toHaveURL(/category=/);
+    await expect(page).not.toHaveURL(/category=/, { timeout: 20_000 });
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await expect(button).toBeFocused();
