@@ -560,7 +560,7 @@
     "dismissReport": "ቅሬታውን ዝጋ",
     "reportChoiceDesc": "መዝጋት ግጥሙን ሳይነካ ይህን ቅሬታ ብቻ ይዘጋል። አከራካሪ ማድረግ ለሁሉም የሚታይ ቀይ ምልክት ይጨምራል፤ ከዚያ ግጥሙን ዳግም መልቀቅ ወይም ማስወገድ ይችላሉ።",
     "repeatsTab": "ተደጋጋሚ",
-    "_dashboardNote": "DRAFT TRANSLATION — groupReview to submissionsIntro: review with a native Amharic speaker.",
+    "_dashboardNote": "DRAFT TRANSLATION — groupReview to submissionsIntro, and Removal.pageIntro: review with a native Amharic speaker.",
     "groupReview": "ግምገማ",
     "groupCollection": "ስብስብ",
     "groupControl": "ክትትል",
@@ -1013,7 +1013,8 @@
     "error_bothMembers": "ሁለቱም መዝገቦች የአባላት ስለሆኑ ማዋሃድ አይቻልም።",
     "error_notJoinable": "እነዚህን ማዋሃድ አይቻልም። ሌላ ገጣሚ ይምረጡ።",
     "error_changed": "ግጥሙን ከከፈቱት በኋላ አቅራቢው ቀይሮታል። ገጹን እንደገና ይጫኑ።",
-    "error_disputed": "ያ ግጥም አከራካሪ ተብሏል። መጀመሪያ እሱን ይወስኑ።"
+    "error_disputed": "ያ ግጥም አከራካሪ ተብሏል። መጀመሪያ እሱን ይወስኑ።",
+    "pageIntro": "የተወገዱ ግጥሞችና የታገዱ አባላት። ግጥምን እስከ 30 ቀን ድረስ መመለስ ይቻላል።"
   },
   "StaffPoets": {
     "_note": "DRAFT TRANSLATION — review this whole section with a native Amharic speaker.",

@@ -1,4 +1,4 @@
-import { BackLink } from "@/components/back-link";
+import { DashboardHeader } from "@/components/dashboard/parts";
 import { T } from "@/components/i18n/localized";
 import { StatsShell } from "@/components/stats/stats-shell";
 import { requireSuperAdmin } from "@/lib/auth/roles";
@@ -11,8 +11,10 @@ export default async function StatsLayout({ children }: Readonly<{ children: Rea
   const context = await getRangeContext();
   return (
     <div>
-      <BackLink fallbackHref="/moderate"><T ns="Moderate" k="backModeration" /></BackLink>
-      <h2 className="mb-4 font-serif text-2xl font-semibold"><T ns="Stats" k="title" /></h2>
+      <DashboardHeader
+        title={<T ns="Stats" k="title" />}
+        intro={<T ns="Moderate" k="statsHint" />}
+      />
       <StatsShell context={context}>{children}</StatsShell>
     </div>
   );

@@ -215,8 +215,8 @@ test("a moderator is warned about a copy, and marking it keeps one address for s
 
 test("a moderator can change a category's address, and the old one still works", async ({ browser, request }) => {
   const { page, context } = await signIn(browser, "moderator");
-  await page.goto("/moderate");
-  await page.locator("main div.rounded-lg").filter({ hasText: "ታሪክ" }).getByRole("button", { name: "Edit" }).click();
+  await page.goto("/moderate/categories");
+  await page.locator("main li").filter({ hasText: "ታሪክ" }).getByRole("button", { name: "Edit" }).click();
   const form = page.locator("form").filter({ has: page.locator('input[name="slug"][value="history"]') });
   await form.locator('input[name="slug"]').fill("tarik");
   await form.locator('textarea[name="description_am"]').fill("ስለ ታሪክ የተጻፉ ግጥሞች መግቢያ።");

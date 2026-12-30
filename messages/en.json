@@ -986,7 +986,8 @@
     "error_bothMembers": "Both records belong to members, so they cannot be joined.",
     "error_notJoinable": "These two cannot be joined. Choose another poet.",
     "error_changed": "The submitter changed this poem after you opened it. Reload the page.",
-    "error_disputed": "That poem is marked as disputed. Decide the dispute first."
+    "error_disputed": "That poem is marked as disputed. Decide the dispute first.",
+    "pageIntro": "What was taken down, and who is banned. A poem can be restored for 30 days."
   },
   "StaffPoets": {
     "heading": "Poets",

@@ -93,7 +93,7 @@ test("a submission reviewed elsewhere cannot be rejected from an old tab", async
 test("categories appear and disappear at once, and a refused delete says why", async ({ browser }) => {
   sql(`delete from public.categories where name_en = 'Zz e2e'`);
   const { page, context } = await signIn(browser, "moderator");
-  await page.goto("/moderate");
+  await page.goto("/moderate/categories");
   await page.locator('main input[name="name_am"]').first().fill("ሙከራ e2e");
   await page.locator('main input[name="name_en"]').first().fill("Zz e2e");
   await page.locator('main form:has(input[name="name_am"]) button[type="submit"]').first().click();

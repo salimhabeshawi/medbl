@@ -59,7 +59,6 @@ export function PanelFooter({ className, ...props }: React.ComponentProps<"div">
 export function PanelList({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
-      data-slot="card"
       className={cn(
         "divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-sm text-card-foreground",
         className,
@@ -78,11 +77,22 @@ export function PanelRow({
 }: React.ComponentProps<"li"> & { actions?: React.ReactNode }) {
   return (
     <li
+      data-slot="card"
       className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6", className)}
       {...props}
     >
       <div className="min-w-0 flex-1 basis-56">{children}</div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </li>
+  );
+}
+
+/** The choices that narrow a list, as links in one box. */
+export function FilterBar({ className, ...props }: React.ComponentProps<"nav">) {
+  return (
+    <nav
+      className={cn("flex w-fit flex-wrap gap-1 rounded-lg border border-border bg-card p-1", className)}
+      {...props}
+    />
   );
 }

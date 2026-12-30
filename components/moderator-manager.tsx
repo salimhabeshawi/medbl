@@ -28,10 +28,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PanelList } from "@/components/dashboard/parts";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Command,
   CommandGroup,
@@ -111,12 +111,10 @@ export function ModeratorManager({ moderators }: { moderators: ModeratorRow[] })
         }
       />
 
-      <h3 className="mt-10 mb-4 text-lg font-semibold">{t("currentModerators")}</h3>
-      <ul className="flex flex-col gap-3" aria-busy={pending || undefined}>
+      <h2 className="mt-8 mb-3 text-base font-semibold">{t("currentModerators")}</h2>
+      <PanelList aria-busy={pending || undefined}>
         {rows.map((row) => (
-          <li key={row.id}>
-            <Card className="border-border shadow-none">
-              <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+          <li key={row.id} data-slot="card" className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:px-6">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar>
                     <AvatarFallback className="bg-secondary text-secondary-foreground">
@@ -160,11 +158,9 @@ export function ModeratorManager({ moderators }: { moderators: ModeratorRow[] })
                     </Button>
                   )}
                 </div>
-              </CardContent>
-            </Card>
           </li>
         ))}
-      </ul>
+      </PanelList>
       {rows.every((row) => row.role === "super_admin") ? (
         <p className="mt-4 text-sm text-muted-foreground">{t("noModerators")}</p>
       ) : null}
