@@ -33,8 +33,7 @@
     "allCategories": "All categories",
     "allPoets": "All poets",
     "clearFilters": "Clear filters",
-    "filtersAndSort": "Filters & sort",
-    "filtersAndSortDescription": "Refine your submissions by category, poet, or order."
+    "filtersAndSort": "Filters & sort"
   },
   "Sort": {
     "label": "Sort by",

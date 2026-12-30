@@ -35,8 +35,7 @@
     "allCategories": "ሁሉም መደቦች",
     "allPoets": "ሁሉም ገጣሚዎች",
     "clearFilters": "ማጣሪያዎችን አጽዳ",
-    "filtersAndSort": "ማጣሪያ እና ደረጃ",
-    "filtersAndSortDescription": "ያስገቧቸውን ግጥሞች በመደብ፣ በገጣሚ ወይም በቅደም ተከተል ያጣሩ።"
+    "filtersAndSort": "ማጣሪያ እና ደረጃ"
   },
   "Sort": {
     "label": "በዚህ ደርድር",

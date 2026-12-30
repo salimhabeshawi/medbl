@@ -8,6 +8,7 @@ import { ListFilters } from "@/components/list-filters";
 import { ListSearch } from "@/components/list-search";
 import { RemovedFavoriteCard, type RemovedFavorite } from "@/components/removed-favorite-card";
 import { PageHeader, PageShell } from "@/components/page-shell";
+import { FAVORITE_SORTS } from "@/lib/list-sorts";
 
 /** Heading and search of /favorites, shared by the page and its loading state. */
 export function FavoritesFrame({
@@ -33,7 +34,7 @@ export function FavoritesFrame({
           placeholderKey={{ ns: "Favorites", k: "searchPlaceholder" }}
           collapsible
         />
-        {filters ? <ListFilters {...filters} toolbar className="shrink-0" /> : null}
+        {filters ? <ListFilters {...filters} sortOptions={FAVORITE_SORTS} toolbar className="shrink-0" /> : null}
       </div>
 
       {children}

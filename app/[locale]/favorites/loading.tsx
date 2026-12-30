@@ -5,6 +5,7 @@ import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { recallShape } from "@/components/remembered-shape";
 import { useSession } from "@/components/session-provider";
 import { Blank, LoadingBlock, LoadingView } from "@/components/skeletonize";
+import { FAVORITE_SORTS } from "@/lib/list-sorts";
 import { samplePoem, samplePoet } from "@/lib/sample-shapes";
 import { FavoritesFrame, FavoritesList, type FavoriteItem } from "./view";
 
@@ -45,6 +46,8 @@ export default function FavoritesLoading() {
                 poetOptions: ANY,
                 categoryValue: params.get("category") ?? "",
                 poetValue: params.get("poet") ?? "",
+                sortValue:
+                  FAVORITE_SORTS.find((option) => option === params.get("sort")) ?? FAVORITE_SORTS[0],
               }
             : undefined
         }

@@ -7,6 +7,7 @@ import { optionList, type ListFilterOption } from "@/lib/filter-options";
 import { LocalizedEmptyState } from "@/components/i18n/localized";
 import { RememberShape } from "@/components/remembered-shape";
 import { cardOutline, outlineOf } from "@/lib/outline";
+import { FAVORITE_SORTS } from "@/lib/list-sorts";
 import { displayTitle } from "@/lib/seo/text";
 import { FavoritesFrame, FavoritesList, type FavoriteItem } from "./view";
 
@@ -63,6 +64,10 @@ function param(value?: string | string[]): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
+function shownTitle(item: FavoriteItem) {
+  return "removed" in item ? item.removed.title : displayTitle(item.poem.title, item.poem.body);
+}
+
 export default async function FavoritesPage({
   searchParams,
 }: {
@@ -70,6 +75,7 @@ export default async function FavoritesPage({
     q?: string | string[];
     category?: string | string[];
     poet?: string | string[];
+    sort?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -77,6 +83,8 @@ export default async function FavoritesPage({
   const needle = q.toLocaleLowerCase();
   const category = param(params.category);
   const poet = param(params.poet);
+  const sort =
+    FAVORITE_SORTS.find((option) => option === param(params.sort)) ?? FAVORITE_SORTS[0];
   const supabase = await createClient();
 
   const {
@@ -172,7 +180,16 @@ export default async function FavoritesPage({
         }));
   const withNotices = (list: FavoriteDisplayRow[]): FavoriteItem[] =>
     [...list.map((row) => ({ savedAt: row.savedAt, item: toItem(row) })), ...removed]
-      .sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
+      .sort((a, b) => {
+        const newestFirst = Date.parse(b.savedAt) - Date.parse(a.savedAt);
+        if (sort === "alphabetical") {
+          // Notices whose title is hidden come last.
+          const [left, right] = [shownTitle(a.item), shownTitle(b.item)];
+          if (!left || !right) return Number(!left) - Number(!right) || newestFirst;
+          return left.localeCompare(right, "am") || newestFirst;
+        }
+        return sort === "date_asc" ? -newestFirst : newestFirst;
+      })
       .map(({ item }) => item);
 
   const toItem = ({ poem, poet }: FavoriteDisplayRow) => ({
@@ -198,7 +215,7 @@ export default async function FavoritesPage({
       q={q}
       filters={
         rows.length + removed.length > 0
-          ? { categoryOptions, poetOptions, categoryValue: category, poetValue: poet }
+          ? { categoryOptions, poetOptions, categoryValue: category, poetValue: poet, sortValue: sort }
           : undefined
       }
     >

@@ -94,6 +94,10 @@ spacing, or heading size by hand. Icons that are only decoration get no circle, 
 cannot be clicked must not look like a button. Buttons and fields are at least 44px high on
 phones (`max-md:min-h-11` in `components/ui/`). The landing page keeps its own layout.
 
+**Filters of a personal list** (`/favorites`, `/my-submissions`) are in `ListFilters`: a small
+panel under its button, on phones one that slides up from the bottom, never a full-height
+sidebar. On phones a search field beside it is an icon that opens (`ListSearch collapsible`).
+
 **Dashboard frame** (`/moderate`): a screen of its own with `components/dashboard/`.
 `DashboardShell` has the coffee menu (a `Sheet` below `lg`) and marks the page with
 `data-dashboard`, which hides the public header and footer in CSS; 404 and "not authorized"

@@ -60,7 +60,26 @@ test("favorites search and filters share one line, with only icons on a phone", 
       await expect(button.getByText("Filters & sort")).toBeHidden();
     }
     await button.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    const panel = page.getByRole("dialog");
+    await expect(panel).toBeVisible();
+    // Beside or below the list, never over the whole screen.
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(500);
+    const titles = page.locator("main [data-slot=card-title]");
+    const newest = await titles.allInnerTexts();
+    await panel.getByRole("combobox", { name: "Sort by" }).click();
+    await page.getByRole("option", { name: "Oldest first" }).click();
+    await expect(page).toHaveURL(/sort=date_asc/);
+    await expect(titles.first()).toHaveText(newest.at(-1)!);
+    await expect(panel).toBeVisible();
+    await panel.getByRole("combobox", { name: "Filter by category" }).click();
+    await page.getByRole("option").nth(1).click();
+    await expect(page).toHaveURL(/category=.*/);
+    await expect(page).toHaveURL(/sort=date_asc/);
+    await panel.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page).not.toHaveURL(/category=/);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(button).toBeFocused();
     await context.close();
   }
 });
