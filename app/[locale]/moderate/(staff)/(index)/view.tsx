@@ -77,7 +77,7 @@ export function OverviewView({
               <ArrowRight className="size-4" aria-hidden="true" />
             </span>
           </Link>
-        ) : pendingSubmissions === null || openReports === null ? null : (
+        ) : pendingSubmissions === null || openReports === null || repeats.published > 0 ? null : (
           <Panel className="flex items-center gap-3 px-5 py-4">
             <CircleCheck className="size-5 shrink-0 text-secondary" aria-hidden="true" />
             <p className="font-medium"><T ns="Moderate" k="nothingWaiting" /></p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/components/use-public-pathname";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -84,6 +84,8 @@ export function ListFilters({
   const pathname = usePublicPathname();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
+  // The spinner sits beside the choice that was just made.
+  const [changed, setChanged] = useState<"category" | "poet" | null>(null);
   const isPhone = useSyncExternalStore(
     onPhoneChange,
     () => window.matchMedia(PHONE).matches,
@@ -106,6 +108,7 @@ export function ListFilters({
   }
 
   function applyFilter(key: "category" | "poet", value: string) {
+    setChanged(key);
     const params = new URLSearchParams(searchParams.toString());
     if (value && value !== ALL) params.set(key, value);
     else params.delete(key);
@@ -115,6 +118,7 @@ export function ListFilters({
   }
 
   function clearFilters() {
+    setChanged(null);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("category");
     params.delete("poet");
@@ -145,7 +149,10 @@ export function ListFilters({
     <div className="flex flex-col gap-4 [&_[data-slot=select-trigger]]:w-full">
       {showCategory ? (
         <div className="flex flex-col gap-2 text-sm font-medium">
-          <span>{tFilters("filterCategory")}</span>
+          <span className="flex items-center gap-2">
+            {tFilters("filterCategory")}
+            {pending && changed === "category" ? <LoadingSpinner className="size-4 text-primary" /> : null}
+          </span>
           <Select
             value={categoryValue || ALL}
             onValueChange={(value) => applyFilter("category", value)}
@@ -177,7 +184,10 @@ export function ListFilters({
 
       {showPoet ? (
         <div className="flex flex-col gap-2 text-sm font-medium">
-          <span>{tFilters("filterPoet")}</span>
+          <span className="flex items-center gap-2">
+            {tFilters("filterPoet")}
+            {pending && changed === "poet" ? <LoadingSpinner className="size-4 text-primary" /> : null}
+          </span>
           <Select
             value={poetValue || ALL}
             onValueChange={(value) => applyFilter("poet", value)}

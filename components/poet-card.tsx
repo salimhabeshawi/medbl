@@ -29,10 +29,10 @@ export function PoetCard({
   const views = highlight?.views ?? 0;
 
   return (
-    <Card className="content-card h-full border border-border bg-card py-0 shadow-none ring-0">
+    <Card className="content-card border border-border bg-card py-0 shadow-none ring-0">
       <Link
         href={poetPath(poet.slug)}
-        className="relative flex h-full flex-col p-4 text-left"
+        className="relative flex flex-col p-4 text-left"
       >
         <LinkPending />
         <h3 className="text-base font-semibold">
@@ -63,7 +63,7 @@ export function PoetCard({
           </span>
         ) : null}
 
-        <span className="mt-auto flex flex-wrap gap-1.5 pt-4">
+        <span className="flex flex-wrap gap-1.5 pt-4">
           <Badge variant="outline">
             <BookOpen aria-hidden="true" />
             <T ns="Poets" k="poemCount" values={{ count: poet.poems }} />

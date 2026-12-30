@@ -53,7 +53,7 @@ export function DashboardMenu(props: Props) {
         <Brand />
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon-lg" aria-label={tNav("menu")}>
+            <Button variant="ghost" size="icon-lg" className="size-11" aria-label={tNav("menu")}>
               <Menu className="size-5" aria-hidden="true" />
             </Button>
           </SheetTrigger>
@@ -67,7 +67,7 @@ export function DashboardMenu(props: Props) {
             <div className="flex items-center justify-between">
               <Brand onNavigate={() => setOpen(false)} />
               <SheetClose asChild>
-                <Button variant="ghost" size="icon-lg" aria-label={tNav("closeMenu")}>
+                <Button variant="ghost" size="icon-lg" className="size-11" aria-label={tNav("closeMenu")}>
                   <X className="size-5" aria-hidden="true" />
                 </Button>
               </SheetClose>

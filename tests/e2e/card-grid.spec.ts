@@ -36,3 +36,17 @@ test("cards are as tall as their text, close up in each column, and keep their o
   const footer = await page.locator(".site-footer").evaluate((element) => element.getBoundingClientRect().top);
   expect(footer).toBeGreaterThanOrEqual(last);
 });
+
+test("poet cards are not stretched to the height of their row", async ({ page }) => {
+  await page.goto("/poets");
+  await expect(page.locator("[data-loading-view]")).toHaveCount(0);
+  const stretched = await page.locator("[data-card-grid] > [data-slot=card]").evaluateAll((cards) =>
+    cards.filter((card) => {
+      const { height } = card.getBoundingClientRect();
+      const inside = [...card.children].reduce((sum, child) => sum + (child as HTMLElement).offsetHeight, 0);
+      const last = card.querySelector("a")!.lastElementChild!.getBoundingClientRect();
+      return height - inside > 3 || card.getBoundingClientRect().bottom - last.bottom > 20;
+    }).length,
+  );
+  expect(stretched).toBe(0);
+});
