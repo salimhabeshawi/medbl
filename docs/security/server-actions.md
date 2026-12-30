@@ -8,7 +8,7 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `signup` | No | Public auth | Email/password | `signupIp` (5/1h) | `mapAuthError` |
 | `signOut` | No | Session signout | None | No | Redirect `/` |
 | `requestPasswordReset` | No | Public (neutral response) | `emailSchema` | `passwordReset` (5/1h/IP) | Always neutral success |
-| `completePasswordReset` | Yes | Valid recovery session | Min 8 chars | Via Auth | `mapAuthError` |
+| `completePasswordReset` | Yes | Valid recovery session | Min 8 chars | Via Auth | `mapAuthError`; sends the password email |
 | `GET /auth/callback` | No | Exchanges PKCE code | Code length + `safeRedirectPath` | `oauthCallbackIp` (20/5m) | Fixed error message; sends the sign-in email |
 | `POST /api/poems/[id]/view` | No | `Origin`/`Sec-Fetch-Site`, `isbot`, 6h `HttpOnly` cookie | UUID | `viewIncrement` (120/1h/IP) | Status-only JSON |
 | `POST /api/poems/[id]/share` | No | `Origin`/`Sec-Fetch-Site`; daily caps inside `record_poem_share()` | UUID | In the database (10/poem/day/user; 200/poem/day anonymous) | Status only |
@@ -21,7 +21,7 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `cancelMyReport` | Yes | Own + `open` + RLS | Poem ID | `cancelReport` (20/15m/user) | Friendly error |
 | `savePoetProfile` | Yes | `upsert_my_poet_profile` (`auth.uid()`) | Name/year + DB CHECKs | `profileUpdate` (10/1h/user) | Friendly error |
 | `changeEmail` | Yes | Authenticated + dual confirm | Email | `accountChange` (5/1h/user) | `mapAuthError` |
-| `changePassword` | Yes | Authenticated + current password | Password | `accountChange` (5/1h/user) | `mapAuthError` |
+| `changePassword` | Yes | Authenticated + current password | Password | `accountChange` (5/1h/user) | `mapAuthError`; sends the password email |
 | `exportMyData` | Yes | `export_my_data()` (`auth.uid()` only) | None | `accountExport` (5/1h/user) | `mapDbError` |
 | `deleteMyAccount` | Yes | `delete_my_account()` (refuses staff) | Typed `DELETE` | `accountDelete` (3/1h/user) | `mapDbError` + audit log |
 | `createCategory` / `updateCategory` / `deleteCategory` | Yes | `is_staff()` (server + RPC + RLS) | Required names + DB CHECKs | `moderationAction` (60/1m/user) | Friendly error |

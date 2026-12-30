@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormAction } from "@/components/use-form-action";
+import { keepValues, useFormAction } from "@/components/use-form-action";
 import { ActionError } from "@/components/action-error";
 import { useState } from "react";
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { NewPasswordFields } from "@/components/password-field";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 
 export function ForgotPasswordForm() {
@@ -68,57 +69,16 @@ export function ForgotPasswordForm() {
 
 export function ResetPasswordForm() {
   const t = useTranslations("Recovery");
-  const tProfile = useTranslations("Profile");
   const [state, action, pending] = useFormAction(completePasswordReset);
-  const [mismatch, setMismatch] = useState(false);
 
   return (
-    <form
-      action={action}
-      className="form-stack"
-      onSubmit={(e) => {
-        const fd = new FormData(e.currentTarget);
-        if (fd.get("password") !== fd.get("confirm_password")) {
-          e.preventDefault();
-          setMismatch(true);
-        } else {
-          setMismatch(false);
-        }
-      }}
-    >
-      {state.error || mismatch ? (
+    <form ref={keepValues} action={action} className="form-stack">
+      {state.error ? (
         <Alert variant="destructive">
-          <AlertDescription>
-            {mismatch ? (
-              t("passwordMismatch")
-            ) : state.error ? (
-              <ActionError error={state.error} />
-            ) : null}
-          </AlertDescription>
+          <AlertDescription><ActionError error={state.error} /></AlertDescription>
         </Alert>
       ) : null}
-      <div className="space-y-2">
-        <Label htmlFor="reset-password">{tProfile("newPasswordLabel")}</Label>
-        <Input
-          id="reset-password"
-          type="password"
-          name="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="reset-confirm">{t("confirmPasswordLabel")}</Label>
-        <Input
-          id="reset-confirm"
-          type="password"
-          name="confirm_password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-        />
-      </div>
+      <NewPasswordFields />
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? <LoadingSpinner /> : null}
         {t("resetBtn")}

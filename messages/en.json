@@ -412,7 +412,6 @@
     "accountHeading": "Account settings",
     "accountIntro": "Changes here involve an email confirmation step and stay on this page.",
     "currentEmail": "Currently {email}.",
-    "passwordMismatch": "Passwords do not match.",
     "emailLinksSent": "We sent a link to your current and your new address. The change is complete once you open both.",
     "passwordChanged": "Your password has been changed."
   },
@@ -1134,5 +1133,31 @@
     "sendAnyway": "Send anyway",
     "usedToComplete": "Your text completed a poem that was only partly on Medbl.",
     "openPublished": "Open the poem"
+  },
+  "Password": {
+    "strength": "Password strength",
+    "empty": "No password yet",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong",
+    "met": "(done)",
+    "rule_length": "At least {count} characters",
+    "rule_lower": "A lowercase letter (a–z)",
+    "rule_upper": "An uppercase letter (A–Z)",
+    "rule_number": "A number (0–9)",
+    "rule_symbol": "A symbol (such as ! @ # ?)",
+    "show": "Show password",
+    "hide": "Hide password",
+    "match": "The passwords match",
+    "noMatch": "The passwords do not match yet"
+  },
+  "PasswordEmail": {
+    "subject": "Your Medbl password was changed",
+    "heading": "Your password was changed",
+    "intro": "The password of your Medbl account was changed on {time}.",
+    "wasYou": "If this was you, you don't need to do anything.",
+    "notYou": "If this wasn't you, someone else may be using your account. Reset your password now, and reply to this email if you need help.",
+    "resetLink": "Reset your password"
   }
 }

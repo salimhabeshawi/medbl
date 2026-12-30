@@ -111,18 +111,26 @@ related to "who is this user as a poet" belongs exclusively on
 `/profile`, filled in after signup, only if and when the user actually
 wants to submit their own poem.
 
+Every password in the app is typed in `PasswordInput`, which has the eye to show it. Where
+a new one is chosen (sign-up, reset, `/profile`) it sits in `PasswordField`: once it is used
+it shows a strength bar and the rules, each ticked when met. Never show these on login.
+`NewPasswordFields` (reset and `/profile`) asks twice and says whether both match. The rules live in `lib/password.ts` and repeat the live
+Supabase Auth settings; change both together. A new password is not sent until
+all are met. The Amharic drafts in `Password` need native review.
+
 The `handle_new_user()` trigger on `auth.users` only creates a
 `profiles` row (`role` default `member`, `poet_id` null). It fires
 identically regardless of sign-in method (email/password or Google).
 Do not change this.
 
-**Sign-in email:** every completed sign-in emails the account owner through
-`sendSignInEmail()` (`lib/sign-in-email.ts`), called by `login()` and
-`/auth/callback`; any new sign-in path must call it too. It uses the Resend HTTP
+**Account emails** (`lib/account-emails.ts`): every completed sign-in emails the account
+owner through `sendSignInEmail()`, called by `login()` and `/auth/callback`, and every new
+password through `sendPasswordChangedEmail()`, called by `changePassword()` and
+`completePasswordReset()`; any new path must call them too. It uses the Resend HTTP
 API with the server-only `RESEND_API_KEY` (unset = no email), runs in `after()`,
 and must never delay or break signing in. It contains the time only, never an IP
 address or device. The privacy policy describes this; change both together. The
-Amharic drafts in `SignInEmail` and the privacy policy need native review.
+Amharic drafts in `SignInEmail`, `PasswordEmail`, and the privacy policy need native review.
 
 ## Internationalization (next-intl)
 

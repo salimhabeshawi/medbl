@@ -2,6 +2,8 @@ import Link from "next/link";
 import { login } from "@/app/actions";
 import { GoogleAuthButton } from "@/components/google-auth-button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/password-input";
 import { SubmitButton } from "@/components/submit-button";
 import { TurnstileField } from "@/components/turnstile-widget";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,15 +54,17 @@ export function LoginView({
                   autoComplete="email"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                <T ns="Auth" k="passwordLabel" />
-                <Input
-                  type="password"
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="login-password" className="leading-5">
+                  <T ns="Auth" k="passwordLabel" />
+                </Label>
+                <PasswordInput
+                  id="login-password"
                   name="password"
                   required
                   autoComplete="current-password"
                 />
-              </label>
+              </div>
               <TurnstileField />
               <SubmitButton
                 className="w-full"

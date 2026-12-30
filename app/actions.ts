@@ -11,7 +11,7 @@ import { safeRedirectPath } from "@/lib/safe-redirect";
 import { mapAuthError, mapDbError } from "@/lib/errors";
 import { firstIssue, rateLimitError, type ActionError } from "@/lib/action-errors";
 import { logSecurityEvent } from "@/lib/logger";
-import { sendSignInEmail } from "@/lib/sign-in-email";
+import { sendPasswordChangedEmail, sendSignInEmail } from "@/lib/account-emails";
 import { pingIndexNow } from "@/lib/seo/indexnow";
 import { categoryPath, isUuid, poetPath } from "@/lib/seo/urls";
 import type { PublishedRepeat } from "@/lib/repeats";
@@ -1439,6 +1439,7 @@ export async function changePassword(
   });
   if (error) return { error: humanAuthError(error) };
 
+  sendPasswordChangedEmail(user);
   return { success: true };
 }
 
@@ -1500,6 +1501,7 @@ export async function completePasswordReset(
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: mapAuthError(error) };
 
+  sendPasswordChangedEmail(user);
   // One link, one new password.
   cookieStore.delete(RECOVERY_COOKIE);
   // The link signed the reader in, so the confirmation is on their profile.

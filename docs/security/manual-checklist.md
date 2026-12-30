@@ -3,7 +3,7 @@
 These tasks require dashboard/account access and cannot be automated from the repo.
 
 ## 1. Supabase Auth (`hnyuperzyvewzoorhexe`)
-- [x] **Authentication → Sign In / Providers → Email:** Confirm email = **ON**; Secure email change = **ON**; Require current password when updating = **ON**; Minimum password length = **8+** *(Note: Leaked password protection is **Pro-only** — revisit on upgrade).*
+- [x] **Authentication → Sign In / Providers → Email:** Confirm email = **ON**; Secure email change = **ON**; Require current password when updating = **ON**; Minimum password length = **8+**; Password requirements = **lowercase, uppercase letters, digits and symbols** (the sign-up form lists the same rules from `lib/password.ts`; change both together) *(Note: Leaked password protection is **Pro-only** — revisit on upgrade).*
 - [x] **Authentication → Sign In / Providers:** Anonymous sign-ins = **OFF**; unused providers = **OFF**.
 - [x] **Authentication → Attack Protection:** Configured **Cloudflare Turnstile** with rotated secret key (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` set in Vercel, widget wired on `/login`, `/signup`, and `/forgot-password` via PR #12).
 - [x] **Authentication → URL Configuration:** Site URL and Redirect URLs restricted to `medbl.et` / `www.medbl.et` (`localhost` and `medbl.vercel.app` removed from production).

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { rateLimitError, type ActionError } from "@/lib/action-errors";
 import { RECOVERY_COOKIE, RECOVERY_SECONDS } from "@/lib/recovery";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { sendSignInEmail } from "@/lib/sign-in-email";
+import { sendSignInEmail } from "@/lib/account-emails";
 import {
   checkRateLimit,
   getClientIp,

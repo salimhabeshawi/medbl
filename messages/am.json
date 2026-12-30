@@ -422,7 +422,6 @@
     "accountHeading": "የመለያ ቅንብሮች",
     "accountIntro": "እዚህ የሚደረጉ ለውጦች የኢሜይል ማረጋገጫ ያስፈልጋቸዋል እና በዚህ ገጽ ላይ ይቆያሉ።",
     "currentEmail": "አሁን ያለዎ፦ {email}.",
-    "passwordMismatch": "የይለፍ ቃሎቹ አልገጠሙም።",
     "_accountNote": "DRAFT TRANSLATION — review with a native Amharic speaker: emailLinksSent, passwordChanged.",
     "emailLinksSent": "ወደ አሁኑና ወደ አዲሱ አድራሻዎ አገናኝ ልከናል። ሁለቱንም ሲከፍቱ ለውጡ ይጠናቀቃል።",
     "passwordChanged": "የይለፍ ቃልዎ ተቀይሯል።"
@@ -1163,5 +1162,33 @@
     "sendAnyway": "ቢሆንም ላክ",
     "usedToComplete": "ያቀረቡት ጽሑፍ በመድብል ላይ በከፊል ብቻ የነበረን ግጥም አሟልቷል።",
     "openPublished": "ግጥሙን ክፈት"
+  },
+  "Password": {
+    "_note": "DRAFT TRANSLATION — review this whole section with a native Amharic speaker.",
+    "strength": "የይለፍ ቃል ጥንካሬ",
+    "empty": "የይለፍ ቃል ገና አልገባም",
+    "weak": "ደካማ",
+    "fair": "መካከለኛ",
+    "good": "ጥሩ",
+    "strong": "ጠንካራ",
+    "met": "(ተሟልቷል)",
+    "rule_length": "ቢያንስ {count} ቁምፊዎች",
+    "rule_lower": "ትንሽ የእንግሊዝኛ ፊደል (a–z)",
+    "rule_upper": "ትልቅ የእንግሊዝኛ ፊደል (A–Z)",
+    "rule_number": "ቁጥር (0–9)",
+    "rule_symbol": "ምልክት (ለምሳሌ ! @ # ?)",
+    "show": "የይለፍ ቃል አሳይ",
+    "hide": "የይለፍ ቃል ደብቅ",
+    "match": "የይለፍ ቃሎቹ ይመሳሰላሉ",
+    "noMatch": "የይለፍ ቃሎቹ ገና አይመሳሰሉም"
+  },
+  "PasswordEmail": {
+    "_reviewNote": "DRAFT TRANSLATION — review with a native Amharic speaker.",
+    "subject": "የመድብል (Medbl) የይለፍ ቃልዎ ተቀይሯል",
+    "heading": "የይለፍ ቃልዎ ተቀይሯል",
+    "intro": "በ{time} የመድብል መለያዎ የይለፍ ቃል ተቀይሯል።",
+    "wasYou": "የቀየሩት እርስዎ ከሆኑ ምንም ማድረግ አያስፈልግዎትም።",
+    "notYou": "እርስዎ ካልሆኑ ሌላ ሰው መለያዎን እየተጠቀመ ሊሆን ይችላል። የይለፍ ቃልዎን አሁኑኑ ይቀይሩ፤ እርዳታ ከፈለጉ ለዚህ ኢሜይል ምላሽ ይስጡ።",
+    "resetLink": "የይለፍ ቃልዎን ይቀይሩ"
   }
 }
