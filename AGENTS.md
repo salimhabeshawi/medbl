@@ -142,6 +142,7 @@ wants to submit their own poem.
 Every password in the app is typed in `PasswordInput`, which has the eye to show it. Where
 a new one is chosen (sign-up, reset, `/profile`) it sits in `PasswordField`: once it is used
 it shows a strength bar and the rules, each ticked when met. Never show these on login.
+`/forgot-password` turns into "Check your email" once the link is sent (`ForgotPasswordCard`).
 `NewPasswordFields` (reset and `/profile`) asks twice and says whether both match. The rules live in `lib/password.ts` and repeat the live
 Supabase Auth settings; change both together. A new password is not sent until
 all are met. The Amharic drafts in `Password` need native review.

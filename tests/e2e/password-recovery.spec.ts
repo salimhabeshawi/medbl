@@ -72,6 +72,10 @@ test("a member changes the password, forgets it, and gets back in", async ({ bro
   await page.locator('input[name="email"]').fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText(/a password reset link has been sent/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your email");
+  await expect(page.getByText("Back to sign in")).toHaveCount(1);
+  await page.getByRole("button", { name: "Use another email address" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reset your password");
   const link = await resetLink(request, email);
   await page.goto(link);
   await expect(page).toHaveURL(/\/reset-password$/);
