@@ -37,6 +37,13 @@
     "clearFilters": "ማጣሪያዎችን አጽዳ",
     "filtersAndSort": "ማጣሪያ እና ደረጃ"
   },
+  "LaunchBar": {
+    "_note": "Draft: needs review by a native speaker.",
+    "label": "ግብዣ",
+    "text": "መድብል ገና እየጀመረ ነው። ከመጀመሪያዎቹ ገጣሚያን አንዱ ይሁኑ፣ የታሪኩም አካል ይሁኑ።",
+    "link": "ግጥም አስገባ",
+    "close": "ይህን ግብዣ ዝጋ"
+  },
   "Sort": {
     "label": "በዚህ ደርድር",
     "date_desc": "አዲስ መጀመሪያ",

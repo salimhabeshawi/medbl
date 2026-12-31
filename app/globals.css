@@ -50,6 +50,8 @@
 }
 
 :root {
+  --launch-bar: #8f4e14;
+  --launch-bar-foreground: #fffdf7;
   --radius: 0.5rem;
   --marketing-hero-ink: #2E2018;
   --marketing-hero-on-image: #fffdf7;
@@ -625,6 +627,12 @@ body:has([data-dashboard]) :is(.site-header, .site-footer, [data-install-app-pro
 /* Holds the account button's place until the session has been read. */
 .session-pending { display: none; }
 .has-session .session-pending { display: block; }
+
+/* The invitation above the header (components/launch-bar.tsx): the brand's terracotta, deep
+   enough for small cream text, the same in both themes. */
+.launch-bar { background: var(--launch-bar); color: var(--launch-bar-foreground); }
+.launch-bar-closed .launch-bar { display: none; }
+html:not(.js) .launch-bar-close { display: none; }
 
 /* The words that a search found. */
 .search-hit { background: color-mix(in oklch, var(--primary), transparent 78%); color: inherit; border-radius: 0.2rem; }

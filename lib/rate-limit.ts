@@ -18,16 +18,20 @@ export type RateLimitResult = {
 
 /**
  * Centralized rate-limit policies for Medbl's auth, search, and write paths.
+ *
+ * Mobile networks put many people behind one address, so limits per address are wide.
+ * Turnstile and the limits per email stop attacks on accounts. The database function
+ * accepts at most 1,000 per window and windows of one day.
  */
 export const RATE_LIMITS = {
-  loginIp: { limit: 10, windowSeconds: 15 * 60 },
+  loginIp: { limit: 100, windowSeconds: 15 * 60 },
   loginEmail: { limit: 8, windowSeconds: 15 * 60 },
-  signupIp: { limit: 5, windowSeconds: 60 * 60 },
-  oauthCallbackIp: { limit: 20, windowSeconds: 5 * 60 },
+  signupIp: { limit: 60, windowSeconds: 60 * 60 },
+  oauthCallbackIp: { limit: 150, windowSeconds: 5 * 60 },
   // One request per pause in typing, and many readers share one mobile address.
   search: { limit: 180, windowSeconds: 60 },
   toggleFavorite: { limit: 60, windowSeconds: 60 },
-  submitPoem: { limit: 10, windowSeconds: 60 * 60 },
+  submitPoem: { limit: 30, windowSeconds: 60 * 60 },
   editSubmission: { limit: 30, windowSeconds: 15 * 60 },
   cancelSubmission: { limit: 20, windowSeconds: 15 * 60 },
   reportPoem: { limit: 10, windowSeconds: 60 * 60 },
@@ -36,8 +40,12 @@ export const RATE_LIMITS = {
   accountChange: { limit: 5, windowSeconds: 60 * 60 },
   moderationAction: { limit: 60, windowSeconds: 60 },
   adminSearch: { limit: 120, windowSeconds: 60 },
-  viewIncrement: { limit: 120, windowSeconds: 60 * 60 },
-  passwordReset: { limit: 5, windowSeconds: 60 * 60 },
+  viewIncrement: { limit: 1000, windowSeconds: 60 * 60 },
+  passwordReset: { limit: 30, windowSeconds: 60 * 60 },
+  passwordResetEmail: { limit: 3, windowSeconds: 60 * 60 },
+  // For the whole site: Resend's free plan sends 100 emails a day, and confirmations
+  // and password resets need them more.
+  signInEmail: { limit: 30, windowSeconds: 24 * 60 * 60 },
   accountExport: { limit: 5, windowSeconds: 60 * 60 },
   accountDelete: { limit: 3, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

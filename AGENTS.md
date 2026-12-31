@@ -94,6 +94,11 @@ spacing, or heading size by hand. Icons that are only decoration get no circle, 
 cannot be clicked must not look like a button. Buttons and fields are at least 44px high on
 phones (`max-md:min-h-11` in `components/ui/`). The landing page keeps its own layout.
 
+**Launch bar** (`components/launch-bar.tsx`): the invitation above the header while Medbl is
+new. The X hides it for good on that device (`localStorage`, read in `<head>`). It is missing
+on sign-in pages, `/submit`, `/saved`, `/offline`, and the dashboard. `LAUNCH_BAR` in
+`lib/launch-bar.ts` retires it. The footer shows only social accounts that exist.
+
 **Filters of a personal list** (`/favorites`, `/my-submissions`) are in `ListFilters`: a small
 panel under its button, on phones one that slides up from the bottom, never a full-height
 sidebar. Beside a search field (`toolbar`) the button is only an icon on phones, and the
@@ -146,10 +151,12 @@ The `handle_new_user()` trigger on `auth.users` only creates a
 identically regardless of sign-in method (email/password or Google).
 Do not change this.
 
-**Account emails** (`lib/account-emails.ts`): every completed sign-in emails the account
-owner through `sendSignInEmail()`, called by `login()` and `/auth/callback`, and every new
-password through `sendPasswordChangedEmail()`, called by `changePassword()` and
-`completePasswordReset()`; any new path must call them too. It uses the Resend HTTP
+**Account emails** (`lib/account-emails.ts`): `sendSignInEmail()`, called by `login()` and
+`/auth/callback`, tells the owner about a sign-in, except someone who joined minutes ago
+(`justJoined()`) or opened a reset link. The whole site sends at most 30 a day
+(`signInEmail` in `lib/rate-limit.ts`), because Resend's free plan stops at 100 emails and
+confirmations need them. `sendPasswordChangedEmail()`, called by `changePassword()` and
+`completePasswordReset()`, is always sent. Any new path must call them too. It uses the Resend HTTP
 API with the server-only `RESEND_API_KEY` (unset = no email), runs in `after()`,
 and must never delay or break signing in. It contains the time only, never an IP
 address or device. The privacy policy describes this; change both together. The
@@ -773,7 +780,7 @@ existing linked poet row on subsequent saves.
 - **Database is the primary security boundary:** RLS is enabled on every `public` table. `TRUNCATE`, `REFERENCES`, and `TRIGGER` are revoked from `public`, `anon`, and `authenticated` (with matching `ALTER DEFAULT PRIVILEGES`). `poems` has no `INSERT` grant. Trigger/internal functions (`handle_new_user`, `rls_auto_enable`, `log_audit_event`, `enforce_*_caps`) have no client `EXECUTE` grant.
 - **`SECURITY DEFINER` rules:** Always pin `search_path = public, pg_temp` (or `''` with schema-qualified names), check `is_staff()` / `is_admin()` / `auth.uid()` inside the body, clamp `p_limit` / `p_offset`, and escape `%`, `_`, `\` in `ILIKE`.
 - **Input limits & validation:** Single source of truth in `lib/limits.ts` + `lib/validation.ts` (Zod, Unicode NFC normalization, control/zero-width stripping), mirrored by DB `CHECK` constraints and `BEFORE INSERT` per-user cap triggers (max 10 pending submissions, 20 submissions/24h, 10 reports/24h).
-- **Rate limiting:** `lib/rate-limit.ts` backed by atomic Postgres `public.check_rate_limit` RPC (`20261221000000_rate_limits.sql`) with SHA-256 hashed keys and bounded in-memory fallback.
+- **Rate limiting:** `lib/rate-limit.ts` backed by atomic Postgres `public.check_rate_limit` RPC (`20261221000000_rate_limits.sql`) with SHA-256 hashed keys and bounded in-memory fallback. Limits per IP address stay wide, because mobile networks put many people behind one; the database accepts at most 1,000 per window.
 - **Redirects & errors:** Always validate internal redirects through `lib/safe-redirect.ts`. Map errors via `lib/errors.ts` and log structured non-PII events via `lib/logger.ts`.
 - **Headers & CSP:** `next.config.ts` sets HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, `poweredByHeader: false`, `X-Robots-Tag: noindex` on private routes, and `Content-Security-Policy-Report-Only` (see `docs/security/csp.md`).
 - **Accountability & privacy:** Trigger-based `public.audit_log` (staff `SELECT` only, skips `view_count`-only updates), `profiles.banned_at`/`banned_reason` (`ban_user`, `unban_user`, enforced in write policies), `set_moderator` (super-admin-only; `set_user_role` is retired), `export_my_data()`, and `delete_my_account()` (refuses staff).
@@ -1291,6 +1298,10 @@ API. If Supabase returns an OAuth code to `/` instead of the callback path,
      "Dashboard frame"), with cards as tall as their text. No database change. Amharic drafts
      in `Moderate` (`_dashboardNote`) and `Removal.pageIntro` need review by a native
      speaker — done
+
+  54. Ready for launch: wider limits per address, fewer account emails, and the launch bar.
+     No database change. Amharic drafts in `LaunchBar` and the email paragraph of the privacy
+     policy need review by a native speaker — done
 
 ## Stats dashboard rules
 

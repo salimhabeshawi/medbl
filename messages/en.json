@@ -35,6 +35,12 @@
     "clearFilters": "Clear filters",
     "filtersAndSort": "Filters & sort"
   },
+  "LaunchBar": {
+    "label": "Invitation",
+    "text": "Medbl is just beginning. Be among its first poets and part of its history.",
+    "link": "Submit a poem",
+    "close": "Close this invitation"
+  },
   "Sort": {
     "label": "Sort by",
     "date_desc": "Newest first",

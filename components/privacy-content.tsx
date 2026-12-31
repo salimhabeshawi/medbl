@@ -137,7 +137,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
                 "Send account-related emails (e.g. email or password change confirmations) — these are handled automatically by our authentication provider.",
               ],
               [
-                "Email you each time your account is signed in to or its password is changed, so you can spot anything that wasn't you. The email contains the time it happened, not your IP address or device. Delivery can occasionally fail, so don't rely on it as your only warning.",
+                "Email you when your password is changed, and usually when your account is signed in to, so you can spot anything that wasn't you. We send no sign-in email when you have just joined, after a password reset link, or when many have already gone out that day. The email contains the time it happened, not your IP address or device. Delivery can occasionally fail, so don't rely on it as your only warning.",
               ],
               [
                 "Maintain the security and integrity of the Platform (e.g. investigating reported content or abuse).",
@@ -421,7 +421,7 @@ const PRIVACY_CONTENT: Record<PrivacyLocale, PrivacyDocument> = {
                 "ከመለያ ጋር የተያያዙ ኢሜይሎችን (ለምሳሌ የኢሜይል ወይም የይለፍ ቃል ለውጥ ማረጋገጫዎችን) ለመላክ — እነዚህ በማረጋገጫ አቅራቢያችን በራስ-ሰር ይላካሉ።",
               ],
               [
-                "ወደ መለያዎ በተገባ ወይም የይለፍ ቃልዎ በተቀየረ ቁጥር ኢሜይል ለመላክ፤ ይህም እርስዎ ያልፈጸሙትን ነገር እንዲያውቁ ይረዳዎታል። ኢሜይሉ ድርጊቱ የተፈጸመበትን ሰዓት ይይዛል፤ የIP አድራሻዎን ወይም የመሣሪያዎን መረጃ አይይዝም። አልፎ አልፎ ኢሜይሉ ላይደርስ ስለሚችል ብቸኛ ማስጠንቀቂያዎ አድርገው አይመኩበት።",
+                "የይለፍ ቃልዎ ሲቀየር፣ እንዲሁም አብዛኛውን ጊዜ ወደ መለያዎ ሲገባ ኢሜይል ለመላክ፤ ይህም እርስዎ ያልፈጸሙትን ነገር እንዲያውቁ ይረዳዎታል። ገና ሲመዘገቡ፣ በይለፍ ቃል መቀየሪያ ሊንክ ሲገቡ ወይም በዕለቱ ብዙ ኢሜይሎች ከተላኩ የመግቢያ ኢሜይል አንልክም። ኢሜይሉ ድርጊቱ የተፈጸመበትን ሰዓት ይይዛል፤ የIP አድራሻዎን ወይም የመሣሪያዎን መረጃ አይይዝም። አልፎ አልፎ ኢሜይሉ ላይደርስ ስለሚችል ብቸኛ ማስጠንቀቂያዎ አድርገው አይመኩበት።",
               ],
               [
                 "የመድረኩን ደህንነትና ታማኝነት ለመጠበቅ (ለምሳሌ ሪፖርት የተደረጉ ይዘቶችን ወይም አግባብ ያልሆነ አጠቃቀምን ለማጣራት)።",
