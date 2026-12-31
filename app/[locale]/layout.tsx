@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Lora, Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "@/app/globals.css";
+import { LaunchBar } from "@/components/launch-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -9,6 +10,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { InstallAppPrompt } from "@/components/install-app-prompt";
 import { LocaleProvider } from "@/components/locale-provider";
 import { SessionProvider } from "@/components/session-provider";
+import { LAUNCH_BAR_SCRIPT } from "@/lib/launch-bar";
 import { SESSION_HINT_SCRIPT } from "@/lib/session-hint";
 import { JsonLd } from "@/components/json-ld";
 import { setRequestLocale } from "next-intl/server";
@@ -103,7 +105,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `document.documentElement.classList.add('js');${SESSION_HINT_SCRIPT}`,
+            __html: `document.documentElement.classList.add('js');${SESSION_HINT_SCRIPT}${LAUNCH_BAR_SCRIPT}`,
           }}
         />
         <link
@@ -119,6 +121,7 @@ export default async function RootLayout({
         <LocaleProvider initialLocale={locale}>
           <SessionProvider>
           <ThemeProvider>
+            <LaunchBar />
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter categories={footerCategories} />
