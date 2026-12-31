@@ -23,7 +23,7 @@ These tasks require dashboard/account access and cannot be automated from the re
 - [x] **GitHub Actions automated encrypted backups** configured (`backup.yml`, post-quantum `age v1.4.0` + Cloudflare R2 `medbl-backups`, PRs #13 & #14) and verified green (`run 51536508787`).
 - [ ] Periodically review **Database → Advisors → Security Advisor & Performance Advisor**.
 - [ ] Decide **Free vs Pro** (Pro adds automated daily backups, disables project pausing, and unlocks `auth_leaked_password_protection`).
-- [ ] Perform one **restore drill** decrypting a backup from R2 into a scratch local DB (using offline `~/medbl-backup.key`).
+- [x] **Restore drill** passed on 2026-12-31 with the backup of 2026-12-30 (`scripts/restore-drill.sh`, see `docs/RUNBOOK.md` section 10). Repeat once there are real poems, then a few times a year.
 
 ## 5. Vercel
 - [x] **Project Settings → Deployment Protection:** Vercel Authentication enabled for Preview/Development deployments.
