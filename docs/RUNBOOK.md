@@ -76,6 +76,7 @@ access rights or the nightly `pg_cron` job. Never load it into an empty project 
 1. Create a new Supabase project and apply every migration (`npx supabase db push`). They bring
    the access rights and the nightly job.
 2. Load only the data, with `session_replication_role = replica`, the way steps 1 and 3 of
-   `scripts/restore-drill.sh` do it. Compare the counts.
+   `scripts/restore-drill.sh` do it. Compare the counts. If a column of an `auth` table is
+   missing, the new project has an older Auth version than the old one: update it first.
 3. Set up Auth again (Google, SMTP, Turnstile, addresses, rate limits), then point the Vercel
    variables and the GitHub secret `SUPABASE_DB_URL` at the new project.

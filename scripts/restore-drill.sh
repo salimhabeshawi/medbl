@@ -15,7 +15,7 @@ ENGINE="$(command -v podman || command -v docker)"
 [ -r "$KEY" ] || { echo "Cannot read the key $KEY"; exit 1; }
 
 inside() { "$ENGINE" exec -i -e PGPASSWORD=postgres -e PGHOST=127.0.0.1 -e PGUSER=supabase_admin \
-  -e PGOPTIONS="-c client_min_messages=error" "$CONTAINER" "$@"; }
+  -e PGOPTIONS="-c client_min_messages=error" "$CONTAINER" "$@" 2> >(grep -v oom_score >&2); }
 run() { inside psql -X -q -At -v ON_ERROR_STOP=1 -d "$@"; }
 cleanup() {
   run postgres -c "drop database if exists drill_backup with (force)" \
@@ -44,15 +44,23 @@ echo "    The backup is complete and readable."
 
 echo "2/4 Building an empty database from the migrations"
 prepare drill_restored
-inside pg_dump -d postgres --schema-only --schema=public --schema=auth | run drill_restored -f - >/dev/null
+# `public` comes from the migrations. `auth` belongs to Supabase, whose live version can be
+# newer than the local one, so its structure comes from the backup.
+structure() { # database, schema, section
+  inside pg_dump -d "$1" --schema="$2" --section="$3" --schema-only | run drill_restored -f - >/dev/null
+}
+structure drill_backup auth pre-data
+run drill_restored -c "grant usage on schema auth to anon, authenticated, service_role"
+structure postgres public pre-data
+structure drill_backup auth post-data
+structure postgres public post-data
 
 echo "3/4 Moving the data over"
 # Replica mode: triggers must not create profiles or numbers a second time.
 run drill_restored -c "alter database drill_restored set session_replication_role = replica;"
-run drill_restored -c "truncate auth.schema_migrations"
 # pg_dump warns that copies of poems point at other poems; replica mode allows that.
 inside pg_dump -d drill_backup --data-only --schema=public --schema=auth \
-  2> >(grep -vE "oom_score|^pg_dump: (warning: there are circular|detail|hint)" >&2) \
+  2> >(grep -vE "^pg_dump: (warning: there are circular|detail|hint)" >&2) \
   | run drill_restored --single-transaction -f - >/dev/null
 run drill_restored -c "alter database drill_restored reset session_replication_role;"
 
