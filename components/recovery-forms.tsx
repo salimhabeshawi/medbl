@@ -47,7 +47,7 @@ function ForgotPasswordAttempt({ notice, onAgain }: { notice?: ReactNode; onAgai
   return (
     <AuthCard back={back} title={t("forgotTitle")} intro={t("forgotSubtitle")}>
       {notice}
-      <form action={action} className="form-stack">
+      <form ref={keepValues} action={action} className="form-stack">
         <input type="hidden" name="captcha_token" value={captchaToken} />
         {state.error ? (
           <Alert variant="destructive">
@@ -58,7 +58,7 @@ function ForgotPasswordAttempt({ notice, onAgain }: { notice?: ReactNode; onAgai
           {tAuth("emailLabel")}
           <Input type="email" name="email" required autoComplete="email" />
         </label>
-        <TurnstileWidget onToken={setCaptchaToken} />
+        <TurnstileWidget onToken={setCaptchaToken} renewOn={state} />
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? <LoadingSpinner /> : null}
           {t("forgotBtn")}

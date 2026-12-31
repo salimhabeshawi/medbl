@@ -12,7 +12,7 @@ These tasks require dashboard/account access and cannot be automated from the re
 ## 2. Custom SMTP
 - [x] Configured **Resend** (`smtp.resend.com`, port `465`, sending-only API key scoped to `medbl.et`) with sender `no-reply@medbl.et` and Receiving **OFF** (Zoho Mail MX records preserved for `contact@medbl.et`).
 - [x] **SPF, DKIM, and DMARC** DNS records verified live for `medbl.et` (`_dmarc` TXT = `v=DMARC1; p=none; rua=mailto:contact@medbl.et`).
-- [ ] *(Optional polish)* Update branded bilingual email templates (confirmation, email change, password reset).
+- [ ] Paste `supabase/templates/confirmation.html` and `recovery.html` into Supabase → Authentication → Emails, after `/auth/confirm` is live. Without them the links only work in the browser that asked.
 
 ## 3. Google Cloud OAuth
 - [x] Consent screen status = **In production**.

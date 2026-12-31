@@ -7,9 +7,10 @@ All Server Actions are public POST endpoints. Every mutating action authenticate
 | `login` | No | Public auth | Email/password | `loginIp` (100/15m), `loginEmail` (8/15m) | `mapAuthError` + `logSecurityEvent`; sends the sign-in email |
 | `signup` | No | Public auth | Email/password | `signupIp` (60/1h) | `mapAuthError` |
 | `signOut` | No | Session signout | None | No | Redirect `/` |
-| `requestPasswordReset` | No | Public (neutral response) | `emailSchema` | `passwordReset` (30/1h/IP), `passwordResetEmail` (3/1h/email) | Always neutral success |
+| `requestPasswordReset` | No | Public (neutral response) | `emailSchema` | `passwordReset` (30/1h/IP), `passwordResetPause` (1/65s/email), `passwordResetEmail` (5/1h/email) | Neutral success; limits and a failed CAPTCHA are reported, and are the same with or without an account |
 | `completePasswordReset` | Yes | Valid recovery session | Min 8 chars | Via Auth | `mapAuthError`; sends the password email |
 | `GET /auth/callback` | No | Exchanges PKCE code | Code length + `safeRedirectPath` | `oauthCallbackIp` (150/5m) | Fixed error message; sends the sign-in email |
+| `GET /auth/confirm` | No | Checks the one-time hash of an emailed link | Length; fixed targets only | `oauthCallbackIp` (150/5m) | Fixed error message; sends the sign-in email |
 | `POST /api/poems/[id]/view` | No | `Origin`/`Sec-Fetch-Site`, `isbot`, 6h `HttpOnly` cookie | UUID | `viewIncrement` (1000/1h/IP) | Status-only JSON |
 | `POST /api/poems/[id]/share` | No | `Origin`/`Sec-Fetch-Site`; daily caps inside `record_poem_share()` | UUID | In the database (10/poem/day/user; 200/poem/day anonymous) | Status only |
 | `GET /api/health` | No | Read-only DB ping (2.5s timeout) | None | Vercel WAF recommended | `{status:"ok"/"error"}` |

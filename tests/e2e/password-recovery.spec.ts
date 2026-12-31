@@ -21,9 +21,9 @@ test("a member changes the password, forgets it, and gets back in", async ({ bro
   const hasMailbox = await request.get(`${MAILBOX}/api/v1/messages`).then((r) => r.ok(), () => false);
   test.skip(!hasMailbox, "the local stack has no mailbox");
   const email = `forgetful-${Date.now()}@example.test`;
-  const context = await browser.newContext();
+  let context = await browser.newContext();
   await setLanguage(context, "en");
-  const page = await context.newPage();
+  let page = await context.newPage();
 
   await page.goto("/signup");
   await loaded(page);
@@ -37,8 +37,8 @@ test("a member changes the password, forgets it, and gets back in", async ({ bro
   await page.goto("/profile");
   await loaded(page);
   const current = page.locator('input[name="current_password"]');
-  const next = page.locator('input[name="password"]');
-  const again = page.locator('input[name="confirm_password"]');
+  let next = page.locator('input[name="password"]');
+  let again = page.locator('input[name="confirm_password"]');
   const update = page.getByRole("button", { name: "Update Password" });
   await current.fill("First-pass-1");
   await next.fill("First-pass-1");
@@ -76,9 +76,24 @@ test("a member changes the password, forgets it, and gets back in", async ({ bro
   await expect(page.getByText("Back to sign in")).toHaveCount(1);
   await page.getByRole("button", { name: "Use another email address" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reset your password");
+  // Asking again at once sends nothing, and says so.
+  await page.locator('input[name="email"]').fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText(/Too many requests/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reset your password");
+
+  // The mail is read in another browser, and the link is opened twice.
   const link = await resetLink(request, email);
-  await page.goto(link);
-  await expect(page).toHaveURL(/\/reset-password$/);
+  await context.close();
+  context = await browser.newContext();
+  await setLanguage(context, "en");
+  page = await context.newPage();
+  next = page.locator('input[name="password"]');
+  again = page.locator('input[name="confirm_password"]');
+  for (let i = 0; i < 2; i += 1) {
+    await page.goto(link);
+    await expect(page).toHaveURL(/\/reset-password$/);
+  }
   await loaded(page);
   await next.fill("Third-pass-3");
   await again.fill("Third-pass-3");
