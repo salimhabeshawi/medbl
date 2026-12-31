@@ -61,3 +61,21 @@ What runs out first, and where to change it:
 - Confirming by email costs one email, joining with Google none. At most 30 emails a day are
   "you signed in" emails (`signInEmail`).
 - Turn off the bar above the header with `LAUNCH_BAR` in `lib/launch-bar.ts`.
+
+## 10. Restore a backup
+Backups are in Cloudflare R2 (`medbl-backups/daily`, one per night). The private key is only in
+`~/medbl-backup.key` and its offline copy; without it no backup can be read.
+
+**Test it** a few times a year, on this computer only: download the newest file from Cloudflare,
+start a local Supabase stack with all migrations, then
+`bash scripts/restore-drill.sh <file>`. It prints only numbers and cleans up after itself.
+
+**In an emergency:** a backup holds the data and structure of `public` and `auth`, but NOT the
+access rights or the nightly `pg_cron` job. Never load it into an empty project by itself:
+
+1. Create a new Supabase project and apply every migration (`npx supabase db push`). They bring
+   the access rights and the nightly job.
+2. Load only the data, with `session_replication_role = replica`, the way steps 1 and 3 of
+   `scripts/restore-drill.sh` do it. Compare the counts.
+3. Set up Auth again (Google, SMTP, Turnstile, addresses, rate limits), then point the Vercel
+   variables and the GitHub secret `SUPABASE_DB_URL` at the new project.
