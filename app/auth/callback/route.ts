@@ -50,14 +50,15 @@ export async function GET(request: NextRequest) {
       : errorRedirect(origin, "confirmElsewhere");
   }
 
-  // Every code exchanged here signs the user in: Google, and the links in
-  // confirmation and password-reset emails.
-  sendSignInEmail(data.user);
+  // Whoever opened a reset link was just in the inbox, and gets an email about the new
+  // password instead.
+  const isRecovery = (data as { redirectType?: string | null }).redirectType === "recovery";
+  if (!isRecovery) sendSignInEmail(supabase, data.user);
 
   const target = safeRedirectPath(next, "/home");
   const response = NextResponse.redirect(`${origin}${target}`);
   // Only a link that was just opened may set a password without the current one.
-  if ((data as { redirectType?: string | null }).redirectType === "recovery") {
+  if (isRecovery) {
     response.cookies.set(RECOVERY_COOKIE, data.user.id, {
       httpOnly: true,
       sameSite: "lax",

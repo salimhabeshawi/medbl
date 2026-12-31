@@ -126,7 +126,7 @@ export async function login(formData: FormData) {
     redirect(authUrl("/login", { error: humanAuthError(error), next }));
   }
 
-  sendSignInEmail(signInData.user);
+  sendSignInEmail(supabase, signInData.user);
 
   ownDataChanged();
   redirect(next ?? "/home");
@@ -1455,6 +1455,11 @@ export async function requestPasswordReset(
   const parsed = emailSchema.safeParse(String(formData.get("email") ?? ""));
   if (!parsed.success) {
     return { error: firstIssue(parsed.error) };
+  }
+
+  // Answered like any other request: a refusal would show that someone asked before.
+  if (await enforceRateLimit(supabase, "passwordResetEmail", parsed.data)) {
+    return { success: true };
   }
 
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
