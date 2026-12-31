@@ -5,9 +5,10 @@ where a step says "Vercel".
 
 ## 1. Choose one address (before the new version goes live)
 
+**Done on 2026-12-31.** Kept here in case the domain has to be set up again.
+
 Search engines must see one site, not two. The site calls itself
-`https://medbl.et`, but Vercel now sends visitors from `medbl.et` to
-`www.medbl.et`. Turn that around:
+`https://medbl.et`, so `www.medbl.et` has to forward there:
 
 1. Supabase → Authentication → URL Configuration: the Site URL is
    `https://medbl.et`, and both `https://medbl.et/**` and `https://www.medbl.et/**`

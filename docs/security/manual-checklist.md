@@ -27,7 +27,7 @@ These tasks require dashboard/account access and cannot be automated from the re
 
 ## 5. Vercel
 - [x] **Project Settings → Deployment Protection:** Vercel Authentication enabled for Preview/Development deployments.
-- [x] **Domains:** `www.medbl.et` primary; `medbl.et` and `medbl.vercel.app` both `308`-redirect to `https://www.medbl.et/`.
+- [x] **Domains:** `medbl.et` primary; `www.medbl.et` `308`-redirects to `https://medbl.et/` (since 2026-12-31).
 - [x] **Environment Variables:** `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set via Vercel CLI. *(Note: Supabase env vars are shared with Preview until a staging project is created.)*
 - [x] **Firewall / WAF:** Enabled **Block scanners** rule + **Rate limit auth POST** rule (Hobby allows 1 rate-limit rule; `/api/*` is already rate-limited in Postgres).
 - [x] **2FA** enabled on Vercel account.
@@ -42,7 +42,7 @@ These tasks require dashboard/account access and cannot be automated from the re
 - [x] 2FA + offline recovery codes confirmed on GitHub, Vercel, Supabase, Google Cloud, Domain Registrar, Cloudflare, Resend, Zoho Mail.
 - [x] Domain registrar lock + auto-renew ON.
 - [x] DNS **CAA** record added (`0 issue "letsencrypt.org"`, verified live).
-- [x] Free uptime monitor configured on `https://www.medbl.et/api/health` → alert `contact@medbl.et`.
+- [ ] Free uptime monitor configured on `https://medbl.et/api/health` (it was set to `www`, which now redirects) → alert `contact@medbl.et`.
 - [x] `contact@medbl.et` actively monitored (48h response SLA).
 
 ## 8. Final Real-Device, Accessibility & Legal Checks

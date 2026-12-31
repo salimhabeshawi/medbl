@@ -44,3 +44,20 @@
 
 ## 8. Outage communication template
 > "Medbl is currently experiencing intermittent availability. Our team is investigating and working to restore normal service. Thank you for your patience."
+
+## 9. Launch day and other busy days
+What runs out first, and where to change it:
+
+| Limit | Value | Where |
+|---|---|---|
+| Emails | 100 a day, 3,000 a month (Resend, free plan) | Resend → Usage. Pro removes the daily limit |
+| Account emails per hour | default 30; raise to 100 before announcing | Supabase → Authentication → Rate Limits |
+| Sign-ups and sign-ins at Supabase | default 30 per 5 minutes; raise to 300 before announcing. Our server calls Supabase, so many people can count as one address | the same page |
+| Sign-ups and sign-ins per address | `signupIp`, `loginIp`, `oauthCallbackIp` | `lib/rate-limit.ts` |
+| Posts to the sign-in forms per address | Vercel firewall rule "Rate limit auth POST" | Vercel → Firewall |
+
+- People say no confirmation email arrives: look at Resend first. If the 100 are used up, they
+  can join with Google, or wait until midnight UTC (03:00 in Addis Ababa).
+- Confirming by email costs one email, joining with Google none. At most 30 emails a day are
+  "you signed in" emails (`signInEmail`).
+- Turn off the bar above the header with `LAUNCH_BAR` in `lib/launch-bar.ts`.
