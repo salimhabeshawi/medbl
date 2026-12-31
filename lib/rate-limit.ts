@@ -42,7 +42,9 @@ export const RATE_LIMITS = {
   adminSearch: { limit: 120, windowSeconds: 60 },
   viewIncrement: { limit: 1000, windowSeconds: 60 * 60 },
   passwordReset: { limit: 30, windowSeconds: 60 * 60 },
-  passwordResetEmail: { limit: 3, windowSeconds: 60 * 60 },
+  passwordResetEmail: { limit: 5, windowSeconds: 60 * 60 },
+  // Supabase sends one email a minute to an address, and says nothing about the others.
+  passwordResetPause: { limit: 1, windowSeconds: 65 },
   // For the whole site: Resend's free plan sends 100 emails a day, and confirmations
   // and password resets need them more.
   signInEmail: { limit: 30, windowSeconds: 24 * 60 * 60 },

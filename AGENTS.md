@@ -142,6 +142,7 @@ wants to submit their own poem.
 Every password in the app is typed in `PasswordInput`, which has the eye to show it. Where
 a new one is chosen (sign-up, reset, `/profile`) it sits in `PasswordField`: once it is used
 it shows a strength bar and the rules, each ticked when met. Never show these on login.
+`/forgot-password` turns into "Check your email" once the link is sent (`ForgotPasswordCard`).
 `NewPasswordFields` (reset and `/profile`) asks twice and says whether both match. The rules live in `lib/password.ts` and repeat the live
 Supabase Auth settings; change both together. A new password is not sent until
 all are met. The Amharic drafts in `Password` need native review.
@@ -151,7 +152,12 @@ The `handle_new_user()` trigger on `auth.users` only creates a
 identically regardless of sign-in method (email/password or Google).
 Do not change this.
 
-**Account emails** (`lib/account-emails.ts`): `sendSignInEmail()`, called by `login()` and
+**Links in emails** go to `/auth/confirm`, which checks them on the server, so they work in
+every browser. The texts are in `supabase/templates/` and are pasted by hand into Supabase
+(Authentication → Emails); change both together. A reset request that sent nothing must say
+so, except when that would show whether an address has an account.
+
+**Account emails** (`lib/account-emails.ts`): `sendSignInEmail()`, called by `login()`, `/auth/confirm`, and
 `/auth/callback`, tells the owner about a sign-in, except someone who joined minutes ago
 (`justJoined()`) or opened a reset link. The whole site sends at most 30 a day
 (`signInEmail` in `lib/rate-limit.ts`), because Resend's free plan stops at 100 emails and
@@ -617,7 +623,8 @@ liking, and reporting. The member's poems stay unless the moderator chooses othe
   `/login` when signed out.
 - `/profile` — poet details + account settings (see below).
 - `/login`, `/signup` — minimal auth forms + Google OAuth button.
-- `/auth/callback` — OAuth code-exchange route handler.
+- `/auth/callback` — OAuth code-exchange route handler. `/auth/confirm` — opens the links in
+  confirmation and reset emails.
 - `/moderate` — dashboard overview: what waits, and for the super admin a short summary.
 - `/moderate/categories` — add, rename, and delete categories (`CategoryManager`).
 - `/moderate/submissions` — review queue; inline poem/proposed-poet
@@ -705,7 +712,7 @@ Category administration lives on `/moderate/categories`.
   answer also gets `ref={keepValues}`, or its selects jump back to their first value.
 - A moderator's save carries what the card was opened with (`seen_title`, `seen_body`). If the
   submitter changed the poem meanwhile, it is refused with `submissionChanged`.
-- `/reset-password` needs the short-lived `medbl-recovery` cookie that `/auth/callback` sets
+- `/reset-password` needs the short-lived `medbl-recovery` cookie that `/auth/confirm` (or `/auth/callback`) sets
   when a reset link was opened. Being signed in is not enough.
 
 ## Loading states (follow for every page and feature)

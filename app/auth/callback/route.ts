@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimitError, type ActionError } from "@/lib/action-errors";
-import { RECOVERY_COOKIE, RECOVERY_SECONDS } from "@/lib/recovery";
+import { isRecovering, startRecovery } from "@/lib/recovery";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { sendSignInEmail } from "@/lib/account-emails";
 import {
@@ -17,12 +17,14 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
   const next = searchParams.get("next");
+  const isReset = next?.startsWith("/reset-password");
 
   if (!code || code.length > 512) {
     // Supabase says so when an emailed link is too old or was opened before.
     return errorRedirect(
       origin,
       searchParams.get("error_code") === "otp_expired" ? "linkExpired" : "signInIncomplete",
+      isReset ? "/forgot-password" : "/login",
     );
   }
 
@@ -41,11 +43,15 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
+    // The same link opened twice, before the new password was chosen.
+    if (isReset && (await isRecovering(request, supabase))) {
+      return NextResponse.redirect(`${origin}/reset-password`);
+    }
     // An emailed link only signs in the browser that asked for it. Elsewhere, such as
     // in the installed app, the address is confirmed all the same.
     const elsewhere = ["pkce_code_verifier_not_found", "bad_code_verifier"].includes(error.code ?? "");
-    if (!elsewhere) return errorRedirect(origin, "linkExpired");
-    return next?.startsWith("/reset-password")
+    if (!elsewhere) return errorRedirect(origin, "linkExpired", isReset ? "/forgot-password" : "/login");
+    return isReset
       ? errorRedirect(origin, "resetElsewhere", "/forgot-password")
       : errorRedirect(origin, "confirmElsewhere");
   }
@@ -57,15 +63,5 @@ export async function GET(request: NextRequest) {
 
   const target = safeRedirectPath(next, "/home");
   const response = NextResponse.redirect(`${origin}${target}`);
-  // Only a link that was just opened may set a password without the current one.
-  if (isRecovery) {
-    response.cookies.set(RECOVERY_COOKIE, data.user.id, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: RECOVERY_SECONDS,
-    });
-  }
-  return response;
+  return isRecovery ? startRecovery(response, data.user.id) : response;
 }

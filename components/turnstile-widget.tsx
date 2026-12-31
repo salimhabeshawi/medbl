@@ -32,8 +32,11 @@ const SCRIPT_ID = "cf-turnstile-script";
  */
 export function TurnstileWidget({
   onToken,
+  renewOn,
 }: {
   onToken?: (token: string) => void;
+  /** Each check counts once: a new value here asks for a new one. */
+  renewOn?: unknown;
 }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -103,7 +106,7 @@ export function TurnstileWidget({
         onTokenRef.current?.("");
       }
     };
-  }, [siteKey, theme, loadingView]);
+  }, [siteKey, theme, loadingView, renewOn]);
 
   if (!siteKey) return null;
 

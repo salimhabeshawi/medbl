@@ -1457,15 +1457,18 @@ export async function requestPasswordReset(
     return { error: firstIssue(parsed.error) };
   }
 
-  // Answered like any other request: a refusal would show that someone asked before.
-  if (await enforceRateLimit(supabase, "passwordResetEmail", parsed.data)) {
-    return { success: true };
-  }
-
   const captchaToken = String(formData.get("captcha_token") ?? "").trim();
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken) return { error: "captcha" };
+
+  // Counted for every address, with or without an account, so saying it reveals nothing.
+  const tooMany =
+    (await enforceRateLimit(supabase, "passwordResetPause", parsed.data)) ??
+    (await enforceRateLimit(supabase, "passwordResetEmail", parsed.data));
+  if (tooMany) return { error: tooMany };
+
   const redirectTo = `${getSiteUrl()}/auth/callback?next=/reset-password`;
 
-  // Always return neutral success so attackers cannot enumerate registered emails.
+  // Success is neutral, so that nobody can find out which addresses have an account.
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo,
     ...(captchaToken ? { captchaToken } : {}),
@@ -1475,6 +1478,8 @@ export async function requestPasswordReset(
       route: "forgot-password",
       code: (error as { code?: string }).code,
     });
+    // This one is the same for every address, and nothing was sent.
+    if ((error as { code?: string }).code === "captcha_failed") return { error: "captcha" };
   } else {
     logSecurityEvent("auth_password_reset_requested", {
       route: "forgot-password",
